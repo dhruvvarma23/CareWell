@@ -1120,18 +1120,220 @@
 
         <!-- ── SECTION 6: MY ACCOUNT ── -->
         <section id="sec-account" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring">
-              <i data-lucide="user" style="width:34px; height:34px;"></i>
+          <div style="max-width:520px;margin:0 auto;padding:30px 18px;">
+
+            <!-- Section Header -->
+            <div style="text-align:center;margin-bottom:28px;">
+              <div style="width:64px;height:64px;border-radius:50%;background:rgba(244,114,182,0.12);border:2px solid rgba(244,114,182,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                <i data-lucide="shield-check" style="width:30px;height:30px;color:#f472b6;"></i>
+              </div>
+              <h2 style="font-size:1.35rem;font-weight:700;color:#fff;margin:0 0 6px;">My Account & Security</h2>
+              <p style="font-size:0.82rem;color:rgba(255,255,255,0.5);margin:0;">Manage your login credentials securely.</p>
             </div>
-            <h2 class="placeholder-title">My Nurse Account & Profile</h2>
-            <p class="placeholder-subtitle">
-              Manage your personal credentials, contact numbers, residential area, nursing certifications, documents, and password.
-            </p>
-            <div class="placeholder-status-tag">
-              <i data-lucide="user-check" style="width:14px; height:14px;"></i>
-              <span>Account Section Ready</span>
+
+            <!-- Current Profile Info Card -->
+            <div id="nurseAccProfileCard" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:18px 20px;margin-bottom:22px;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                <i data-lucide="user-circle" style="width:18px;height:18px;color:#f472b6;"></i>
+                <span style="font-size:0.82rem;font-weight:600;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">Current Profile</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Name</span>
+                  <div id="nurseAccName" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;">—</div>
+                </div>
+                <div>
+                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Role</span>
+                  <div style="font-size:0.88rem;color:#f472b6;font-weight:500;margin-top:2px;">Nurse</div>
+                </div>
+                <div>
+                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Username</span>
+                  <div id="nurseAccUsername" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;">—</div>
+                </div>
+                <div>
+                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Email</span>
+                  <div id="nurseAccEmail" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;word-break:break-all;">—</div>
+                </div>
+              </div>
             </div>
+
+            <!-- ══ MAIN ACTIONS: Two buttons ══ -->
+            <div id="nurseAccMainActions" style="display:flex;flex-direction:column;gap:12px;">
+              <!-- Change Credentials Button -->
+              <button type="button" id="nurseChangeCredBtn"
+                style="width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;font-size:0.92rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity 0.2s,transform 0.15s;">
+                <i data-lucide="key-round" style="width:18px;height:18px;"></i>
+                <span>Change Credentials</span>
+              </button>
+              <!-- Forgot Password Link -->
+              <button type="button" id="nurseForgotBtn"
+                style="background:none;border:none;color:rgba(244,114,182,0.7);font-size:0.84rem;cursor:pointer;text-decoration:underline;padding:6px 0;">
+                🔒 Forgot Username / Password?
+              </button>
+            </div>
+
+            <!-- ══ STEP WIZARD: Change Credentials Flow ══ -->
+            <div id="nurseChangeFlow" style="display:none;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:22px 20px;margin-top:16px;">
+
+              <!-- Step 1: Verify Current Credentials -->
+              <div id="nurseStep1" style="display:block;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">1</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Verify Current Credentials</span>
+                </div>
+                <div style="margin-bottom:12px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">Current Username</label>
+                  <input type="text" id="nurseCurUsername" placeholder="Enter current username" autocomplete="off"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='rgba(244,114,182,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">Current Password</label>
+                  <input type="password" id="nurseCurPassword" placeholder="Enter current password" autocomplete="off"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='rgba(244,114,182,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                </div>
+                <button type="button" id="nurseVerifyCurBtn"
+                  style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+                  <span>Verify & Send OTP</span>
+                </button>
+              </div>
+
+              <!-- Step 2: OTP Verification -->
+              <div id="nurseStep2" style="display:none;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#fbbf24;color:#1e293b;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">2</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Verify OTP</span>
+                </div>
+                <div style="text-align:center;margin-bottom:12px;">
+                  <span id="nurseOtpSentMsg" style="font-size:0.78rem;color:rgba(255,255,255,0.5);">📧 OTP sent to your email</span>
+                </div>
+                <input type="text" id="nurseOtpInput" placeholder="● ● ● ● ● ●" maxlength="6" autocomplete="one-time-code"
+                  style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fbbf24;font-size:1.3rem;font-weight:700;text-align:center;letter-spacing:10px;outline:none;box-sizing:border-box;"
+                  onfocus="this.style.borderColor='rgba(251,191,36,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                <button type="button" id="nurseVerifyOtpBtn"
+                  style="width:100%;margin-top:14px;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1e293b;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+                  <span>Verify OTP</span>
+                </button>
+                <div style="text-align:center;margin-top:8px;">
+                  <button type="button" id="nurseResendOtpBtn" style="background:none;border:none;color:rgba(244,114,182,0.7);font-size:0.78rem;cursor:pointer;text-decoration:underline;">Resend OTP</button>
+                </div>
+              </div>
+
+              <!-- Step 3: Enter New Credentials -->
+              <div id="nurseStep3" style="display:none;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">3</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Set New Credentials</span>
+                </div>
+                <div style="margin-bottom:12px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">New Username <span style="color:rgba(255,255,255,0.3);font-style:italic;">(leave blank to keep current)</span></label>
+                  <input type="text" id="nurseNewUsername" placeholder="Enter new username" autocomplete="off"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='rgba(16,185,129,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                </div>
+                <div style="margin-bottom:14px;position:relative;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">New Password <span style="color:rgba(255,255,255,0.3);font-style:italic;">(leave blank to keep current)</span></label>
+                  <div style="position:relative;">
+                    <input type="password" id="nurseNewPassword" placeholder="Enter new password" autocomplete="new-password"
+                      style="width:100%;padding:10px 14px;padding-right:42px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                      onfocus="this.style.borderColor='rgba(16,185,129,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                    <button type="button" id="nurseTogglePwdBtn" title="Toggle password visibility"
+                      style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.4);padding:4px;">
+                      <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" id="nurseUpdateCredsBtn"
+                  style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#34d399);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+                  <span>Update Credentials</span>
+                </button>
+              </div>
+
+              <!-- Back / Cancel -->
+              <div style="text-align:center;margin-top:14px;">
+                <button type="button" id="nurseBackBtn" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:0.78rem;cursor:pointer;">← Back to Account</button>
+              </div>
+            </div>
+
+            <!-- ══ FORGOT FLOW ══ -->
+            <div id="nurseForgotFlow" style="display:none;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:22px 20px;margin-top:16px;">
+
+              <!-- Forgot Step 1: Enter Email -->
+              <div id="nurseForgotStep1" style="display:block;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#8b5cf6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">1</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Enter Registered Email</span>
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">Your Registered Email</label>
+                  <input type="email" id="nurseForgotEmail" placeholder="Enter your registered email" autocomplete="email"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='rgba(139,92,246,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                </div>
+                <button type="button" id="nurseForgotSendBtn"
+                  style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#8b5cf6,#a78bfa);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="mail" style="width:16px;height:16px;"></i>
+                  <span>Send OTP</span>
+                </button>
+              </div>
+
+              <!-- Forgot Step 2: Verify OTP -->
+              <div id="nurseForgotStep2" style="display:none;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#fbbf24;color:#1e293b;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">2</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Verify OTP</span>
+                </div>
+                <div style="text-align:center;margin-bottom:12px;">
+                  <span id="nurseForgotOtpMsg" style="font-size:0.78rem;color:rgba(255,255,255,0.5);">📧 OTP sent to your email</span>
+                </div>
+                <input type="text" id="nurseForgotOtpInput" placeholder="● ● ● ● ● ●" maxlength="6" autocomplete="one-time-code"
+                  style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fbbf24;font-size:1.3rem;font-weight:700;text-align:center;letter-spacing:10px;outline:none;box-sizing:border-box;" />
+                <button type="button" id="nurseForgotVerifyOtpBtn"
+                  style="width:100%;margin-top:14px;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1e293b;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="shield-check" style="width:16px;height:16px;"></i>
+                  <span>Verify OTP</span>
+                </button>
+                <div style="text-align:center;margin-top:8px;">
+                  <button type="button" id="nurseForgotResendBtn" style="background:none;border:none;color:rgba(139,92,246,0.7);font-size:0.78rem;cursor:pointer;text-decoration:underline;">Resend OTP</button>
+                </div>
+              </div>
+
+              <!-- Forgot Step 3: Set New Credentials -->
+              <div id="nurseForgotStep3" style="display:none;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                  <div style="width:26px;height:26px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">3</div>
+                  <span style="font-size:0.85rem;font-weight:600;color:rgba(255,255,255,0.8);">Set New Credentials</span>
+                </div>
+                <div style="margin-bottom:12px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">New Username <span style="color:rgba(255,255,255,0.3);font-style:italic;">(leave blank to keep current)</span></label>
+                  <input type="text" id="nurseForgotNewUsername" placeholder="Enter new username" autocomplete="off"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;" />
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block;font-size:0.75rem;color:rgba(255,255,255,0.5);margin-bottom:5px;font-weight:500;">New Password <span style="color:rgba(255,255,255,0.3);font-style:italic;">(leave blank to keep current)</span></label>
+                  <input type="password" id="nurseForgotNewPassword" placeholder="Enter new password" autocomplete="new-password"
+                    style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.25);color:#fff;font-size:0.88rem;outline:none;box-sizing:border-box;" />
+                </div>
+                <button type="button" id="nurseForgotUpdateBtn"
+                  style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#34d399);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+                  <span>Update Credentials</span>
+                </button>
+              </div>
+
+              <!-- Back / Cancel -->
+              <div style="text-align:center;margin-top:14px;">
+                <button type="button" id="nurseForgotBackBtn" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:0.78rem;cursor:pointer;">← Back to Account</button>
+              </div>
+            </div>
+
+            <!-- Snackbar Status Message -->
+            <div id="nurseAccStatusMsg" style="display:none;margin-top:14px;padding:12px 16px;border-radius:10px;font-size:0.82rem;text-align:center;font-weight:500;"></div>
+
           </div>
         </section>
 
@@ -1326,7 +1528,468 @@
       if (hash && document.getElementById(`sec-${hash}`)) {
         switchSection(hash);
       }
+
+      // Initialize account section
+      initNurseAccountSection();
     });
+
+    // ═══════════════════════════════════════════════════════════
+    //  7. MY ACCOUNT — CHANGE CREDENTIALS & FORGOT PASSWORD
+    // ═══════════════════════════════════════════════════════════
+    function initNurseAccountSection() {
+      const API = window.location.origin;
+      let _profile = null;
+      let _verifiedEmail = '';
+      let _verifiedIdentifier = '';
+      let _forgotIdentifier = '';
+      let _forgotEmail = '';
+
+      // Load profile
+      try {
+        const raw = sessionStorage.getItem('carewell_nurse_profile') || localStorage.getItem('carewell_nurse_profile');
+        if (raw) _profile = JSON.parse(raw);
+      } catch(e) {}
+
+      function populateProfile() {
+        if (!_profile) return;
+        const n = document.getElementById('nurseAccName');
+        const u = document.getElementById('nurseAccUsername');
+        const e = document.getElementById('nurseAccEmail');
+        if (n) n.textContent = _profile.name || _profile.fullName || '—';
+        if (u) u.textContent = _profile.username || _profile.nurseId || '—';
+        if (e) e.textContent = _profile.email || '—';
+      }
+      populateProfile();
+
+      if (!_profile || !_profile.username) {
+        const id = _profile?.nurseId || _profile?.username || '';
+        if (id) {
+          fetch(`${API}/api/auth/staff/profile?role=nurse&identifier=${encodeURIComponent(id)}`)
+            .then(r => r.json()).then(d => {
+              if (d.ok && d.staff) { _profile = { ..._profile, ...d.staff }; populateProfile(); }
+            }).catch(() => {});
+        }
+      }
+
+      // Snackbar helper
+      function showStatus(msg, type) {
+        const el = document.getElementById('nurseAccStatusMsg');
+        if (!el) return;
+        el.style.display = 'block';
+        el.textContent = msg;
+        el.style.background = type === 'success' ? 'rgba(16,185,129,0.12)' : type === 'error' ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)';
+        el.style.color = type === 'success' ? '#34d399' : type === 'error' ? '#f87171' : '#60a5fa';
+        el.style.border = `1px solid ${type === 'success' ? 'rgba(16,185,129,0.2)' : type === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(59,130,246,0.2)'}`;
+        setTimeout(() => { el.style.display = 'none'; }, 8000);
+      }
+
+      function resetAllFlows() {
+        document.getElementById('nurseChangeFlow').style.display = 'none';
+        document.getElementById('nurseForgotFlow').style.display = 'none';
+        document.getElementById('nurseAccMainActions').style.display = 'flex';
+        // Reset steps
+        ['nurseStep1','nurseStep2','nurseStep3'].forEach((id,i) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = i === 0 ? 'block' : 'none';
+        });
+        ['nurseForgotStep1','nurseForgotStep2','nurseForgotStep3'].forEach((id,i) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = i === 0 ? 'block' : 'none';
+        });
+        // Clear inputs
+        ['nurseCurUsername','nurseCurPassword','nurseOtpInput','nurseNewUsername','nurseNewPassword',
+         'nurseForgotEmail','nurseForgotOtpInput','nurseForgotNewUsername','nurseForgotNewPassword'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      }
+
+      function setBtn(btn, text, disabled) {
+        if (!btn) return;
+        btn.disabled = disabled;
+        btn.style.opacity = disabled ? '0.6' : '1';
+        const sp = btn.querySelector('span');
+        if (sp) sp.textContent = text;
+      }
+
+      let _resetToken = '';
+      let _forgotResetToken = '';
+
+      // ── CHANGE CREDENTIALS FLOW ──
+      document.getElementById('nurseChangeCredBtn')?.addEventListener('click', () => {
+        document.getElementById('nurseAccMainActions').style.display = 'none';
+        document.getElementById('nurseChangeFlow').style.display = 'block';
+        const curUserInp = document.getElementById('nurseCurUsername');
+        if (curUserInp && _profile) {
+          curUserInp.value = _profile.username || _profile.nurseId || '';
+        }
+        document.getElementById('nurseCurPassword')?.focus();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Step 1: Verify current creds → send OTP
+      document.getElementById('nurseVerifyCurBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseVerifyCurBtn');
+        const curUser = document.getElementById('nurseCurUsername')?.value.trim();
+        const curPass = document.getElementById('nurseCurPassword')?.value.trim();
+
+        if (!curUser || !curPass) {
+          showStatus('Please enter both current username and password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-current-creds`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              role: 'nurse',
+              currentUsername: curUser,
+              identifier: _profile?.username || _profile?.nurseId || '',
+              currentPassword: curPass
+            })
+          });
+          const data = await res.json();
+
+          if (!data.ok) {
+            showStatus(data.message || 'Current username or password incorrect.', 'error');
+            setBtn(btn, 'Verify & Send OTP', false);
+            return;
+          }
+
+          _verifiedEmail = data.email;
+          _verifiedIdentifier = data.identifier || curUser;
+
+          showStatus('✅ Credentials verified! Sending OTP...', 'success');
+
+          // Send OTP
+          const otpRes = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', identifier: _verifiedIdentifier, email: _verifiedEmail })
+          });
+          const otpData = await otpRes.json();
+
+          if (otpData.ok) {
+            document.getElementById('nurseOtpSentMsg').textContent = `📧 OTP sent to ${data.maskedEmail || 'your email'}`;
+            document.getElementById('nurseStep1').style.display = 'none';
+            document.getElementById('nurseStep2').style.display = 'block';
+            showStatus('✅ OTP sent! Check your email inbox.', 'success');
+            document.getElementById('nurseOtpInput')?.focus();
+            if (window.lucide) lucide.createIcons();
+          } else {
+            showStatus(otpData.message || 'Failed to send OTP.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error. Backend not reachable.', 'error');
+        }
+        setBtn(btn, 'Verify & Send OTP', false);
+      });
+
+      // Step 2: Verify OTP
+      document.getElementById('nurseVerifyOtpBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseVerifyOtpBtn');
+        const otp = document.getElementById('nurseOtpInput')?.value.trim();
+
+        if (!otp || otp.length !== 6) {
+          showStatus('Please enter the 6-digit OTP code.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: _verifiedEmail, otp })
+          });
+          const data = await res.json();
+
+          if (data.ok && data.resetToken) {
+            _resetToken = data.resetToken;
+            document.getElementById('nurseStep2').style.display = 'none';
+            document.getElementById('nurseStep3').style.display = 'block';
+            showStatus('✅ OTP verified! Now set your new credentials.', 'success');
+            document.getElementById('nurseNewUsername')?.focus();
+            if (window.lucide) lucide.createIcons();
+          } else {
+            showStatus(data.message || 'Invalid or expired OTP code.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error verifying OTP.', 'error');
+        }
+        setBtn(btn, 'Verify OTP', false);
+      });
+
+      // Step 3: Update credentials
+      document.getElementById('nurseUpdateCredsBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseUpdateCredsBtn');
+        const newUser = document.getElementById('nurseNewUsername')?.value.trim();
+        const newPass = document.getElementById('nurseNewPassword')?.value.trim();
+
+        if (!newUser && !newPass) {
+          showStatus('Please enter at least a new username or password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Updating...', true);
+
+        try {
+          const body = {
+            role: 'nurse',
+            identifier: _verifiedIdentifier,
+            email: _verifiedEmail,
+            resetToken: _resetToken
+          };
+          if (newUser) body.newUsername = newUser;
+          if (newPass) body.newPassword = newPass;
+
+          const res = await fetch(`${API}/api/auth/staff/verify-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            showStatus('🎉 Credentials updated successfully!', 'success');
+            if (newUser && _profile) {
+              _profile.username = newUser;
+              document.getElementById('nurseAccUsername').textContent = newUser;
+              try { sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(_profile)); } catch(e) {}
+            }
+            showNurseToast('Credentials updated! 🎉');
+            setTimeout(() => resetAllFlows(), 2500);
+          } else {
+            showStatus(data.message || 'Update failed.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error updating credentials.', 'error');
+        }
+        setBtn(btn, 'Update Credentials', false);
+      });
+
+      // Resend OTP (change flow)
+      document.getElementById('nurseResendOtpBtn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', identifier: _verifiedIdentifier, email: _verifiedEmail })
+          });
+          const data = await res.json();
+          showStatus(data.ok ? '✅ Fresh OTP sent to your email!' : (data.message || 'Failed to resend OTP.'), data.ok ? 'success' : 'error');
+        } catch(e) { showStatus('Network error.', 'error'); }
+      });
+
+      // Toggle password
+      document.getElementById('nurseTogglePwdBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('nurseNewPassword');
+        if (inp) {
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          const icon = document.getElementById('nurseTogglePwdBtn').querySelector('i');
+          if (icon) {
+            icon.setAttribute('data-lucide', inp.type === 'password' ? 'eye' : 'eye-off');
+            if (window.lucide) lucide.createIcons();
+          }
+        }
+      });
+
+      // Back button (change flow)
+      document.getElementById('nurseBackBtn')?.addEventListener('click', resetAllFlows);
+
+      // ── FORGOT PASSWORD FLOW ──
+      document.getElementById('nurseForgotBtn')?.addEventListener('click', () => {
+        document.getElementById('nurseAccMainActions').style.display = 'none';
+        document.getElementById('nurseForgotFlow').style.display = 'block';
+        document.getElementById('nurseForgotEmail')?.focus();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Forgot Step 1: Send OTP to email
+      document.getElementById('nurseForgotSendBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseForgotSendBtn');
+        const email = document.getElementById('nurseForgotEmail')?.value.trim();
+
+        if (!email || !email.includes('@')) {
+          showStatus('Please enter a valid email address.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Finding account...', true);
+
+        try {
+          const findRes = await fetch(`${API}/api/auth/staff/forgot-find-by-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', email })
+          });
+          const findData = await findRes.json();
+
+          if (!findData.ok) {
+            showStatus(findData.message || 'No account found with this email.', 'error');
+            setBtn(btn, 'Send OTP', false);
+            return;
+          }
+
+          _forgotIdentifier = findData.identifier;
+          _forgotEmail = findData.email || email;
+
+          // Send OTP
+          const otpRes = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', identifier: _forgotIdentifier, email: _forgotEmail })
+          });
+          const otpData = await otpRes.json();
+
+          if (otpData.ok) {
+            document.getElementById('nurseForgotOtpMsg').textContent = `📧 OTP sent to ${email}`;
+            document.getElementById('nurseForgotStep1').style.display = 'none';
+            document.getElementById('nurseForgotStep2').style.display = 'block';
+            showStatus('✅ Account found! OTP sent to your email.', 'success');
+            document.getElementById('nurseForgotOtpInput')?.focus();
+            if (window.lucide) lucide.createIcons();
+          } else {
+            showStatus(otpData.message || 'Failed to send OTP.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Send OTP', false);
+      });
+
+      // Forgot Step 2: Verify OTP
+      document.getElementById('nurseForgotVerifyOtpBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseForgotVerifyOtpBtn');
+        const otp = document.getElementById('nurseForgotOtpInput')?.value.trim();
+
+        if (!otp || otp.length !== 6) {
+          showStatus('Please enter the 6-digit OTP.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: _forgotEmail, otp })
+          });
+          const data = await res.json();
+
+          if (data.ok && data.resetToken) {
+            _forgotResetToken = data.resetToken;
+            document.getElementById('nurseForgotStep2').style.display = 'none';
+            document.getElementById('nurseForgotStep3').style.display = 'block';
+            showStatus('✅ OTP verified! Now set your new credentials.', 'success');
+            document.getElementById('nurseForgotNewUsername')?.focus();
+            if (window.lucide) lucide.createIcons();
+          } else {
+            showStatus(data.message || 'Invalid or expired OTP code.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Verify OTP', false);
+      });
+
+      // Forgot Step 3: Update
+      document.getElementById('nurseForgotUpdateBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('nurseForgotUpdateBtn');
+        const newUser = document.getElementById('nurseForgotNewUsername')?.value.trim();
+        const newPass = document.getElementById('nurseForgotNewPassword')?.value.trim();
+
+        if (!newUser && !newPass) {
+          showStatus('Please enter at least a new username or password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Updating...', true);
+
+        try {
+          const body = {
+            role: 'nurse',
+            identifier: _forgotIdentifier,
+            email: _forgotEmail,
+            resetToken: _forgotResetToken
+          };
+          if (newUser) body.newUsername = newUser;
+          if (newPass) body.newPassword = newPass;
+
+          const res = await fetch(`${API}/api/auth/staff/verify-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            showStatus('🎉 Credentials updated successfully!', 'success');
+            if (newUser && _profile) {
+              _profile.username = newUser;
+              document.getElementById('nurseAccUsername').textContent = newUser;
+              try { sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(_profile)); } catch(e) {}
+            }
+            showNurseToast('Credentials updated! 🎉');
+            setTimeout(() => resetAllFlows(), 2500);
+          } else {
+            showStatus(data.message || 'Update failed.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Update Credentials', false);
+      });
+
+      // Forgot resend
+      document.getElementById('nurseForgotResendBtn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', identifier: _forgotIdentifier, email: _forgotEmail })
+          });
+          const data = await res.json();
+          showStatus(data.ok ? '✅ Fresh OTP sent!' : (data.message || 'Failed'), data.ok ? 'success' : 'error');
+        } catch(e) { showStatus('Network error.', 'error'); }
+      });
+
+      // Forgot back button
+      document.getElementById('nurseForgotBackBtn')?.addEventListener('click', resetAllFlows);
+              try { sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(_profile)); } catch(e) {}
+            }
+            showNurseToast('Credentials updated! 🎉');
+            setTimeout(() => resetAllFlows(), 2000);
+          } else {
+            showStatus(data.message || 'Update failed.', 'error');
+          }
+        } catch(err) {
+          showStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Update Credentials', false);
+      });
+
+      // Forgot resend
+      document.getElementById('nurseForgotResendBtn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'nurse', identifier: _forgotIdentifier, email: _forgotEmail })
+          });
+          const data = await res.json();
+          showStatus(data.ok ? '✅ OTP re-sent!' : (data.message || 'Failed'), data.ok ? 'success' : 'error');
+        } catch(e) { showStatus('Network error.', 'error'); }
+      });
+
+      // Forgot back button
+      document.getElementById('nurseForgotBackBtn')?.addEventListener('click', resetAllFlows);
+    }
   </script>
 </body>
 </html>

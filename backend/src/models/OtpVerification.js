@@ -13,6 +13,10 @@ const otpVerificationSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    resetToken: {
+      type: String,
+      default: "",
+    },
     expiresAt: {
       type: Date,
       required: true,

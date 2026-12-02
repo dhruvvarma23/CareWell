@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <!-- CareWell API Base URL Config -->
   <script src="carewell-config.js"></script>
+  <!-- Client-Side PDF Generation Engine -->
+  <script src="html2pdf.bundle.min.js"></script>
   <!-- Immediate Section Restore (Zero Flash on Refresh) -->
   <script>
     (function() {
@@ -1573,9 +1575,10 @@
       flex-direction: column;
       gap: 14px;
       backdrop-filter: blur(10px);
-      transition: transform 250ms ease, background 250ms ease, box-shadow 250ms ease;
+      transition: transform 250ms ease, background 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
       animation: dashFadeUp 0.5s ease both;
-      cursor: default;
+      cursor: pointer;
+      user-select: none;
       position: relative;
       overflow: hidden;
     }
@@ -1583,15 +1586,23 @@
       content: '';
       position: absolute;
       top: 0; left: 0; right: 0;
-      height: 2px;
+      height: 3px;
       background: var(--svc-stat-accent, rgba(122,32,64,0.6));
       border-radius: 20px 20px 0 0;
     }
     .svc-stat-card:hover {
       transform: translateY(-4px);
-      background: rgba(255,255,255,0.07);
-      box-shadow: 0 16px 40px rgba(122,32,64,0.20);
-      border-color: rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
+      box-shadow: 0 16px 40px rgba(122,32,64,0.25);
+      border-color: rgba(255,255,255,0.20);
+    }
+    .svc-stat-card:active {
+      transform: scale(0.97);
+    }
+    .svc-stat-card.is-active-filter {
+      background: linear-gradient(145deg, rgba(122,32,64,0.35), rgba(255,255,255,0.07));
+      border-color: var(--svc-stat-accent, rgba(249,168,184,0.7));
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5), 0 0 22px var(--svc-stat-accent, rgba(122,32,64,0.3));
     }
     .svc-stat-top {
       display: flex;
@@ -1855,58 +1866,74 @@
     }
     .svc-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
     }
 
     /* =============================================
-       SERVICE CARD — reusable component template
+       SERVICE CARD — Sleek Rectangular Component
     ============================================= */
     .svc-card {
-      background: rgba(255,255,255,0.045);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 22px;
-      padding: 22px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 16px;
-      backdrop-filter: blur(10px);
-      transition: transform 250ms ease, background 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
-      animation: dashFadeUp 0.5s ease both;
-      cursor: default;
+      min-height: 185px;
+      backdrop-filter: blur(12px);
+      transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), background 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
+      animation: dashFadeUp 0.45s ease both;
+      cursor: pointer;
       position: relative;
       overflow: hidden;
     }
+    .svc-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(122, 32, 64, 0.8), transparent);
+      opacity: 0;
+      transition: opacity 250ms ease;
+    }
     .svc-card:hover {
-      transform: translateY(-5px);
-      background: rgba(255,255,255,0.07);
-      box-shadow: 0 16px 40px rgba(122,32,64,0.25);
-      border-color: rgba(122,32,64,0.35);
+      transform: translateY(-4px);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(122, 32, 64, 0.08));
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 24px rgba(122, 32, 64, 0.22);
+      border-color: rgba(122, 32, 64, 0.50);
+    }
+    .svc-card:hover::before {
+      opacity: 1;
     }
     /* Card top: icon + status badge */
     .svc-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
     /* Service icon container */
     .svc-card-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: rgba(122,32,64,0.25);
-      border: 1px solid rgba(122,32,64,0.40);
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(122, 32, 64, 0.35), rgba(74, 18, 40, 0.25));
+      border: 1px solid rgba(122, 32, 64, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(122, 32, 64, 0.25);
     }
     .svc-card-icon svg {
       width: 26px;
       height: 26px;
-      stroke: rgba(249,168,184,0.90);
+      stroke: #f9a8b8;
       stroke-width: 1.8;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -1917,55 +1944,61 @@
       height: 100%;
       object-fit: contain;
     }
-    /* Status controls area */
-    .svc-card-badges {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 6px;
-      flex-shrink: 0;
+    /* Inactive State — Pure Black & White Grayscale */
+    .svc-card.is-inactive {
+      filter: grayscale(100%) contrast(0.92);
+      opacity: 0.50;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.008));
+      border-color: rgba(255, 255, 255, 0.06);
     }
-    .svc-status-badge {
+    .svc-card.is-inactive::before {
+      display: none;
+    }
+    .svc-card.is-inactive:hover {
+      filter: grayscale(100%) contrast(1);
+      opacity: 0.78;
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+      transform: translateY(-3px);
+    }
+    .svc-card.is-inactive .svc-card-icon {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: none;
+    }
+    .svc-card.is-inactive .svc-card-icon svg {
+      stroke: rgba(255, 255, 255, 0.60);
+    }
+    .svc-card.is-inactive .svc-card-category {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.55);
+    }
+    .svc-card.is-inactive .svc-card-price {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    /* Inactive Pill on Card */
+    .svc-inactive-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 50px;
-      font-size: 0.70rem;
-      font-weight: 600;
+      font-size: 0.68rem;
+      font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.65);
     }
-    .svc-status-badge.active {
-      background: rgba(108,191,67,0.15);
-      border: 1px solid rgba(108,191,67,0.30);
-      color: #86efac;
-    }
-    .svc-status-badge.inactive {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.45);
-    }
-    .svc-status-badge::before {
+    .svc-inactive-pill::before {
       content: '';
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: currentColor;
-      flex-shrink: 0;
-    }
-    .svc-247-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 50px;
-      font-size: 0.65rem;
-      font-weight: 600;
-      background: rgba(6,182,212,0.12);
-      border: 1px solid rgba(6,182,212,0.25);
-      color: #67e8f9;
-      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.5);
     }
     /* Card info: name, category, description */
     .svc-card-body {
@@ -2135,18 +2168,307 @@
       .svc-empty-wrap { padding: 40px 16px; }
     }
     @media (max-width: 600px) {
+      .svc-body { padding: 14px 12px 32px; gap: 14px; }
       .svc-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .svc-stat-card { padding: 18px 16px; }
-      .svc-stat-count { font-size: 1.6rem; }
-      .svc-search-wrap { min-width: unset; flex: 1 1 100%; }
-      .svc-filters { flex-wrap: wrap; }
-      .svc-filter-select { flex: 1; }
-      .svc-reset-btn { flex: 0 0 auto; }
-      .svc-grid { grid-template-columns: 1fr; }
-      .svc-card { padding: 18px; }
+      .svc-stat-card { padding: 14px 14px; gap: 8px; border-radius: 16px; }
+      .svc-stat-top { margin-bottom: 2px; }
+      .svc-stat-icon { width: 36px; height: 36px; border-radius: 10px; }
+      .svc-stat-icon svg { width: 18px; height: 18px; }
+      .svc-stat-count { font-size: 1.45rem; }
+      .svc-stat-label { font-size: 0.72rem; }
+      .svc-search-wrap { min-width: 100%; flex: 1 1 100%; }
+      .svc-filters { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; border-radius: 16px; }
+      .svc-filter-select { width: 100%; flex: none; }
+      .svc-reset-btn { width: 100%; justify-content: center; }
+      .svc-grid { grid-template-columns: 1fr; gap: 14px; }
+      .svc-card { padding: 18px 18px; min-height: 165px; border-radius: 16px; }
+      .svc-card-name { font-size: 1rem; }
+      .svc-card-price { font-size: 1.05rem; }
       .svc-empty-title { font-size: 1.1rem; }
       .svc-empty-sub { font-size: 0.83rem; }
       .svc-snackbar { left: 12px; right: 12px; bottom: 16px; max-width: unset; }
+
+      /* Detail modal on phone */
+      .svc-detail-overlay { padding: 10px; }
+      .svc-detail-card { max-height: 94vh; border-radius: 20px; }
+      .svc-detail-hero { padding: 18px 16px 14px; gap: 12px; }
+      .svc-detail-hero-icon { width: 48px; height: 48px; min-width: 48px; border-radius: 12px; }
+      .svc-detail-hero-icon svg { width: 22px; height: 22px; }
+      .svc-detail-hero-name { font-size: 1.05rem; }
+      .svc-detail-hero-price { font-size: 1.1rem; }
+      .svc-detail-close-btn { top: 14px; right: 14px; width: 34px; height: 34px; }
+      .svc-detail-body { padding: 14px 16px 20px; gap: 14px; }
+      .svc-detail-section-title { font-size: 0.72rem; }
+      .svc-detail-section-content { font-size: 0.84rem; padding: 12px 14px; }
+      .svc-detail-edit-row { display: flex; flex-direction: row; gap: 8px; width: 100%; }
+      .svc-detail-price-input { flex: 1; width: 100%; max-width: 100%; height: 40px; font-size: 0.95rem; }
+      .svc-detail-save-btn { flex-shrink: 0; height: 40px; padding: 0 16px; font-size: 0.82rem; }
+    }
+
+    /* =============================================
+       SERVICE — DETAIL MODAL (read + edit for Head Admin)
+    ============================================= */
+    .svc-detail-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 5, 12, 0.80);
+      backdrop-filter: blur(12px);
+      z-index: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 300ms ease, visibility 300ms ease;
+    }
+    .svc-detail-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .svc-detail-card {
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(145deg, rgba(28, 15, 25, 0.99), rgba(16, 9, 18, 0.99));
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 24px;
+      padding: 0;
+      box-shadow: 0 30px 70px rgba(0,0,0,0.65), 0 0 40px rgba(122,32,64,0.18);
+      transform: scale(0.92) translateY(16px);
+      transition: transform 300ms cubic-bezier(0.34,1.56,0.64,1);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.12) transparent;
+    }
+    .svc-detail-overlay.open .svc-detail-card {
+      transform: scale(1) translateY(0);
+    }
+    .svc-detail-hero {
+      position: relative;
+      padding: 28px 28px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .svc-detail-hero-icon {
+      width: 64px;
+      height: 64px;
+      min-width: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(122,32,64,0.35), rgba(90,20,50,0.25));
+      border: 1px solid rgba(122,32,64,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .svc-detail-hero-icon svg {
+      width: 30px;
+      height: 30px;
+      stroke: rgba(249,168,184,0.90);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+    .svc-detail-hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .svc-detail-hero-name {
+      font-family: Poppins, sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+    .svc-detail-hero-cat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 12px;
+      border-radius: 50px;
+      background: rgba(122,32,64,0.22);
+      border: 1px solid rgba(122,32,64,0.38);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(255,180,195,0.80);
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+    .svc-detail-hero-price {
+      font-family: Poppins, sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .svc-detail-hero-price span {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.40);
+      font-family: Inter, sans-serif;
+    }
+    .svc-detail-close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.65);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 200ms, color 200ms;
+    }
+    .svc-detail-close-btn:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .svc-detail-close-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      fill: none;
+    }
+    .svc-detail-body {
+      padding: 22px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .svc-detail-unavailable-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.20), rgba(122, 32, 64, 0.25));
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.15);
+      animation: dashFadeUp 0.3s ease both;
+    }
+    .svc-detail-unavailable-banner svg {
+      width: 22px;
+      height: 22px;
+      stroke: #fca5a5;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .svc-detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .svc-detail-section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.45);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .svc-detail-section-content {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.78);
+      line-height: 1.65;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .svc-detail-clinical-note {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.6;
+      font-style: italic;
+      border-left: 3px solid rgba(122,32,64,0.50);
+      padding-left: 14px;
+    }
+    /* Price edit row */
+    .svc-detail-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .svc-detail-price-input {
+      flex: 1;
+      max-width: 180px;
+      height: 42px;
+      padding: 0 14px;
+      background: rgba(255,255,255,0.055);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: Poppins, sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 200ms;
+    }
+    .svc-detail-price-input:focus {
+      border-color: rgba(122,32,64,0.65);
+    }
+    .svc-detail-save-btn {
+      height: 42px;
+      padding: 0 20px;
+      background: linear-gradient(135deg, #7a2040, #5c1a2e);
+      border: 1px solid rgba(122,32,64,0.65);
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: Inter, sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 200ms, transform 200ms, box-shadow 200ms;
+      white-space: nowrap;
+    }
+    .svc-detail-save-btn:hover {
+      background: linear-gradient(135deg, #9a2850, #7a2040);
+      box-shadow: 0 6px 20px rgba(122,32,64,0.40);
+      transform: translateY(-1px);
+    }
+    .svc-detail-save-btn:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    /* Toggle row */
+    .svc-detail-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+    }
+    .svc-detail-toggle-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.85);
+    }
+    .svc-detail-toggle-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .svc-detail-status-text {
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-width: 55px;
+      text-align: right;
     }
 
     /* Safety fallback for nurse-snackbar if referenced */
@@ -6479,6 +6801,371 @@ body.doc-view-active .dash-header {
   gap: 16px;
 }
 
+/* ═══════ APPLICATION NOTIFICATIONS & FEED STYLES ═══════ */
+#notification-section .svc-body {
+  padding: 16px 18px 36px !important;
+}
+#notification-section .svc-topbar {
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+  justify-content: flex-start !important;
+}
+#notification-section .svc-page-title {
+  text-align: left !important;
+  margin-left: 0 !important;
+}
+.notif-app-search {
+  width: 100%;
+  padding: 10px 16px 10px 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: #fff;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.notif-app-search:focus {
+  border-color: rgba(56,189,248,0.6);
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+}
+.notif-app-search::placeholder { color: rgba(255,255,255,0.35); }
+.notif-app-tabs { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.notif-app-tab {
+  padding: 7px 18px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: transparent;
+  color: rgba(255,255,255,0.6);
+  transition: all 0.2s;
+}
+.notif-app-tab.active {
+  background: linear-gradient(135deg,#7a2040,#5c1a2e);
+  color: #fff;
+  border-color: rgba(122,32,64,0.5);
+}
+.notif-app-tab:hover:not(.active) {
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.85);
+}
+.notif-app-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.notif-app-card:hover {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.15);
+  transform: translateY(-1px);
+}
+.notif-app-card.status-pending { border-left: 3px solid #facc15; }
+.notif-app-card.status-verified { border-left: 3px solid #4ade80; }
+.notif-app-card.status-rejected { border-left: 3px solid #f87171; }
+.notif-app-card-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: rgba(122,32,64,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 700; color: #e8a0b8;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.notif-app-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.notif-app-card-info { flex: 1; min-width: 0; }
+.notif-app-card-name {
+  font-size: 0.95rem; font-weight: 700; color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.notif-app-card-role {
+  font-size: 0.78rem; color: rgba(255,255,255,0.5); margin-top: 2px;
+}
+.notif-app-card-status {
+  font-size: 0.72rem; font-weight: 700; padding: 4px 10px;
+  border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.notif-app-card-status.pending {
+  background: rgba(250,204,21,0.15); color: #facc15;
+  border: 1px solid rgba(250,204,21,0.3);
+}
+.notif-app-card-status.verified {
+  background: rgba(74,222,128,0.15); color: #4ade80;
+  border: 1px solid rgba(74,222,128,0.3);
+}
+.notif-app-card-status.rejected {
+  background: rgba(248,113,113,0.15); color: #f87171;
+  border: 1px solid rgba(248,113,113,0.3);
+}
+.notif-detail-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px); z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.notif-detail-panel {
+  background: #151928;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  max-width: 560px; width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 28px;
+  position: relative;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+}
+.notif-detail-close {
+  position: absolute; top: 14px; right: 14px;
+  background: rgba(255,255,255,0.08); border: none;
+  color: rgba(255,255,255,0.6); font-size: 1.3rem;
+  width: 36px; height: 36px; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.notif-detail-close:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.notif-detail-row {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  font-size: 0.85rem;
+}
+.notif-detail-label { color: rgba(255,255,255,0.5); min-width: 110px; }
+.notif-detail-value { color: #fff; text-align: right; word-break: break-word; }
+.notif-detail-actions {
+  display: flex; gap: 12px; margin-top: 22px;
+  flex-wrap: wrap;
+}
+.notif-detail-actions button {
+  flex: 1; min-width: 140px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.notif-btn-verify {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(16,185,129,0.35);
+}
+.notif-btn-verify:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,185,129,0.5); }
+.notif-btn-reject {
+  background: rgba(220,38,38,0.2);
+  color: #f87171;
+  border: 1px solid rgba(239,68,68,0.4) !important;
+}
+.notif-btn-reject:hover { background: rgba(220,38,38,0.35); }
+.notif-empty-state {
+  text-align: center; padding: 60px 20px;
+  color: rgba(255,255,255,0.4);
+}
+.notif-empty-state svg { margin-bottom: 16px; opacity: 0.3; }
+
+/* ═══════ NOTIFICATION PDF EXPORT & SHARE STYLES ═══════ */
+.notif-make-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
+  color: #fff;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.notif-make-pdf-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #0369a1, #1e40af);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.5);
+}
+
+/* ═══════ REAL-TIME LIVE NOTIFICATION TOAST & BADGE ═══════ */
+@keyframes liveNotifPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+  50% { transform: scale(1.18); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.sb-badge.live-pulse {
+  animation: liveNotifPulse 1.8s infinite ease-in-out !important;
+  background: #ef4444 !important;
+  color: #fff !important;
+}
+.live-notif-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999999;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-left: 4px solid #38bdf8;
+  border-radius: 14px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.25);
+  cursor: pointer;
+  animation: liveToastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s ease;
+  max-width: 400px;
+}
+.live-notif-toast:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.8);
+}
+@keyframes liveToastIn {
+  from { opacity: 0; transform: translateX(50px) scale(0.92); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.notif-pdf-select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #0f1320;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+.notif-pdf-select:focus {
+  border-color: #38bdf8;
+}
+.notif-pdf-btn-sm {
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.notif-pdf-btn-sm:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.notif-pdf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.notif-pdf-chk-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.notif-pdf-chk-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+.notif-pdf-chk-card input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #0284c7;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.notif-pdf-chk-card .chk-text {
+  display: flex;
+  flex-direction: column;
+}
+.notif-pdf-chk-card .chk-text strong {
+  font-size: 0.80rem;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.notif-pdf-chk-card .chk-text small {
+  font-size: 0.70rem;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.notif-pdf-gen-btn {
+  padding: 10px 22px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  transition: all 0.2s;
+}
+.notif-pdf-gen-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.5);
+  background: linear-gradient(135deg, #059669, #047857);
+}
+.notif-pdf-action-btn {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: all 0.2s;
+  color: #fff;
+}
+.notif-pdf-action-btn.download-btn {
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+.notif-pdf-action-btn.download-btn:hover {
+  background: linear-gradient(135deg, #0369a1, #1e40af);
+  transform: translateY(-1px);
+}
+.notif-pdf-action-btn.share-btn {
+  background: linear-gradient(135deg, #10b981, #047857);
+  border-color: rgba(74, 222, 128, 0.4);
+}
+.notif-pdf-action-btn.share-btn:hover {
+  background: linear-gradient(135deg, #059669, #065f46);
+  transform: translateY(-1px);
+}
+@media (max-width: 768px) {
+  .notif-app-card { padding: 10px 12px; gap: 10px; }
+  .notif-app-card-avatar { width: 36px; height: 36px; font-size: 0.9rem; }
+  .notif-detail-panel { padding: 20px; margin: 10px; }
+  .notif-detail-actions { flex-direction: column; }
+  .notif-detail-actions button { min-width: 100%; }
+}
+
 
 </style>
 </head>
@@ -6575,13 +7262,12 @@ body.doc-view-active .dash-header {
           <span class="sb-label">Doctors</span>
         </button>
 
-        <!-- 8. Add Staff & Verification -->
+        <!-- 8. Add Staff -->
         <button class="sb-item" role="menuitem" aria-label="Add Staff" data-section="add-staff" tabindex="0">
           <span class="sb-icon-wrap">
             <i data-lucide="user-plus"></i>
           </span>
           <span class="sb-label">Add Staff</span>
-          <span id="sbVerifyBadge" style="display:none; margin-left:auto; font-size:0.68rem; background:#ef4444; color:#fff; border-radius:999px; padding:1px 6px; font-weight:800;">0</span>
         </button>
 
         
@@ -6687,7 +7373,7 @@ body.doc-view-active .dash-header {
             <i data-lucide="bell"></i>
           </span>
           <span class="sb-label">Notification</span>
-          <span class="sb-badge" id="sbNotifBadge" aria-hidden="true">3</span>
+          <span class="sb-badge" id="sbNotifBadge" aria-hidden="true" style="display:none;">0</span>
         </button>
 
         <!-- 24. Settings -->
@@ -7158,11 +7844,11 @@ body.doc-view-active .dash-header {
         </button>
       </div>
 
-      <!-- ── STATS OVERVIEW CARDS ── -->
+      <!-- ── STATS OVERVIEW CARDS (Clickable Filters) ── -->
       <div class="svc-stats-grid" aria-label="Service statistics">
 
         <!-- Card 1: Total Services -->
-        <div class="svc-stat-card" style="--svc-stat-accent:rgba(122,32,64,0.60);">
+        <div class="svc-stat-card is-active-filter" id="svcStatCardTotal" role="button" tabindex="0" title="Click to show All Services" style="--svc-stat-accent:rgba(122,32,64,0.60);">
           <div class="svc-stat-top">
             <div class="svc-stat-icon wine">
               <svg viewBox="0 0 24 24">
@@ -7176,7 +7862,7 @@ body.doc-view-active .dash-header {
         </div>
 
         <!-- Card 2: Active Services -->
-        <div class="svc-stat-card" style="--svc-stat-accent:rgba(108,191,67,0.55);">
+        <div class="svc-stat-card" id="svcStatCardActive" role="button" tabindex="0" title="Click to filter Active Services" style="--svc-stat-accent:rgba(108,191,67,0.55);">
           <div class="svc-stat-top">
             <div class="svc-stat-icon green">
               <svg viewBox="0 0 24 24">
@@ -7190,7 +7876,7 @@ body.doc-view-active .dash-header {
         </div>
 
         <!-- Card 3: Inactive Services -->
-        <div class="svc-stat-card" style="--svc-stat-accent:rgba(245,158,11,0.50);">
+        <div class="svc-stat-card" id="svcStatCardInactive" role="button" tabindex="0" title="Click to filter Inactive Services" style="--svc-stat-accent:rgba(245,158,11,0.50);">
           <div class="svc-stat-top">
             <div class="svc-stat-icon amber">
               <svg viewBox="0 0 24 24">
@@ -7205,7 +7891,7 @@ body.doc-view-active .dash-header {
         </div>
 
         <!-- Card 4: 24×7 Services -->
-        <div class="svc-stat-card" style="--svc-stat-accent:rgba(6,182,212,0.50);">
+        <div class="svc-stat-card" id="svcStatCard247" role="button" tabindex="0" title="Click to filter 24×7 Services" style="--svc-stat-accent:rgba(6,182,212,0.50);">
           <div class="svc-stat-top">
             <div class="svc-stat-icon cyan">
               <svg viewBox="0 0 24 24">
@@ -7242,20 +7928,23 @@ body.doc-view-active .dash-header {
         <!-- Category filter -->
         <select class="svc-filter-select" id="svcCategoryFilter" aria-label="Filter by category">
           <option value="">All Categories</option>
-          <option value="nursing">Nursing Care</option>
-          <option value="elderly">Elderly Care</option>
-          <option value="icu">ICU Care</option>
-          <option value="doctor">Doctor Consultation</option>
-          <option value="physio">Physiotherapy</option>
-          <option value="emergency">Emergency</option>
-          <option value="other">Other</option>
+          <option value="Basic Nursing">Basic Nursing</option>
+          <option value="Injection & IV">Injection & IV</option>
+          <option value="Wound Care">Wound Care</option>
+          <option value="Catheter & Tube">Catheter & Tube</option>
+          <option value="Elderly Care">Elderly Care</option>
+          <option value="Post-Operative">Post-Operative</option>
+          <option value="Physiotherapy">Physiotherapy</option>
+          <option value="Mother & Baby">Mother & Baby</option>
+          <option value="Diagnostics">Diagnostics</option>
         </select>
 
         <!-- Status filter -->
         <select class="svc-filter-select" id="svcStatusFilter" aria-label="Filter by status">
           <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="active">Active Services</option>
+          <option value="inactive">Inactive Services</option>
+          <option value="247">24×7 Services</option>
         </select>
 
         <!-- Reset -->
@@ -7667,7 +8356,7 @@ body.doc-view-active .dash-header {
         </div>
       </div>
 
-      <!-- 3 Sub-Tabs Switcher -->
+      <!-- 2 Sub-Tabs Switcher -->
       <div class="add-staff-tabs">
         <button type="button" class="add-staff-tab-btn active" id="addTabBtnNurse" onclick="switchAddStaffTab('nurse')">
           <i data-lucide="heart-pulse" style="width: 16px; height: 16px;"></i>
@@ -7676,11 +8365,6 @@ body.doc-view-active .dash-header {
         <button type="button" class="add-staff-tab-btn" id="addTabBtnDoctor" onclick="switchAddStaffTab('doctor')">
           <i data-lucide="stethoscope" style="width: 16px; height: 16px;"></i>
           <span>Add Doctor</span>
-        </button>
-        <button type="button" class="add-staff-tab-btn" id="addTabBtnVerify" onclick="switchAddStaffTab('verify')">
-          <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
-          <span>Verify Applications</span>
-          <span class="add-tab-badge" id="verifyTabBadge" style="display: none;">0</span>
         </button>
       </div>
 
@@ -8064,21 +8748,23 @@ body.doc-view-active .dash-header {
           <div class="svc-form-row">
             <div class="svc-form-group">
               <label class="svc-form-label" for="svcPriceInput">Price (₹) *</label>
-              <input class="svc-form-input" id="svcPriceInput" type="number" placeholder="Enter price" min="0" step="any" required />
-              <div id="svcPriceError" style="font-size:0.75rem;color:#fca5a5;display:none;">Valid price is required.</div>
+              <input class="svc-form-input" id="svcPriceInput" type="number" placeholder="Enter price (0 - 10000)" min="0" max="10000" step="any" required />
+              <div id="svcPriceError" style="font-size:0.75rem;color:#fca5a5;display:none;">Valid price between ₹0 and ₹10,000 is required.</div>
             </div>
 
             <div class="svc-form-group">
               <label class="svc-form-label" for="svcCatInput">Category *</label>
               <select class="svc-form-select" id="svcCatInput" required>
                 <option value="">Select category</option>
-                <option value="nursing">Nursing Care</option>
-                <option value="elderly">Elderly Care</option>
-                <option value="icu">ICU Care</option>
-                <option value="doctor">Doctor Consultation</option>
-                <option value="physio">Physiotherapy</option>
-                <option value="emergency">Emergency</option>
-                <option value="other">Other</option>
+                <option value="Basic Nursing">Basic Nursing</option>
+                <option value="Injection & IV">Injection & IV</option>
+                <option value="Wound Care">Wound Care</option>
+                <option value="Catheter & Tube">Catheter & Tube</option>
+                <option value="Elderly Care">Elderly Care</option>
+                <option value="Post-Operative">Post-Operative</option>
+                <option value="Physiotherapy">Physiotherapy</option>
+                <option value="Mother & Baby">Mother & Baby</option>
+                <option value="Diagnostics">Diagnostics</option>
               </select>
               <div id="svcCatError" style="font-size:0.75rem;color:#fca5a5;display:none;">Category is required.</div>
             </div>
@@ -8140,6 +8826,73 @@ body.doc-view-active .dash-header {
   </div>
 
 
+
+  <!-- ========== SERVICE DETAIL MODAL (Head Admin) ========== -->
+  <div class="svc-detail-overlay" id="svcDetailModal" role="dialog" aria-modal="true" aria-labelledby="svcDetailName">
+    <div class="svc-detail-card">
+      <!-- Hero Header -->
+      <div class="svc-detail-hero">
+        <div class="svc-detail-hero-icon" id="svcDetailIcon"></div>
+        <div class="svc-detail-hero-info">
+          <div class="svc-detail-hero-name" id="svcDetailName">Service Name</div>
+          <span class="svc-detail-hero-cat" id="svcDetailCategory">Category</span>
+          <div class="svc-detail-hero-price" id="svcDetailPrice">₹0 <span>/ Visit</span></div>
+        </div>
+        <button class="svc-detail-close-btn" id="svcDetailCloseBtn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="svc-detail-body">
+        <!-- Inactive Notice Banner -->
+        <div class="svc-detail-unavailable-banner" id="svcDetailUnavailableBanner" style="display:none;">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <div style="font-weight:700;color:#fca5a5;font-size:0.92rem;line-height:1.2;">This service is not available right now</div>
+            <div style="font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:2px;">This service is currently switched OFF by Head Administration and hidden from active booking.</div>
+          </div>
+        </div>
+
+        <!-- Description / Bio -->
+        <div class="svc-detail-section">
+          <div class="svc-detail-section-title">What's Included</div>
+          <div class="svc-detail-section-content" id="svcDetailDesc">—</div>
+        </div>
+
+        <!-- Clinical Notes -->
+        <div class="svc-detail-section" id="svcDetailClinicalWrap">
+          <div class="svc-detail-section-title">Clinical Guidelines</div>
+          <div class="svc-detail-clinical-note" id="svcDetailClinical">—</div>
+        </div>
+
+        <!-- Price Edit -->
+        <div class="svc-detail-section">
+          <div class="svc-detail-section-title">Edit Price (₹)</div>
+          <div class="svc-detail-edit-row">
+            <input type="number" class="svc-detail-price-input" id="svcDetailPriceInput" min="0" max="10000" step="1" placeholder="₹ Price (0 - 10,000)" />
+            <button class="svc-detail-save-btn" id="svcDetailPriceSaveBtn" type="button">Update Price</button>
+          </div>
+          <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);margin-top:2px;">Allowed price range: ₹0 to ₹10,000</div>
+        </div>
+
+        <!-- Active / Inactive Toggle -->
+        <div class="svc-detail-section">
+          <div class="svc-detail-section-title">Service Status</div>
+          <div class="svc-detail-toggle-row">
+            <span class="svc-detail-toggle-label">Active / Inactive</span>
+            <div class="svc-detail-toggle-right">
+              <span class="svc-detail-status-text" id="svcDetailStatusText" style="color:#86efac;">Active</span>
+              <label class="svc-toggle-switch">
+                <input type="checkbox" class="svc-toggle-input" id="svcDetailStatusToggle" checked />
+                <span class="svc-toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ========== ADD NEW NURSE MODAL ========== -->
   <div class="svc-modal-overlay" id="addNurseModal" role="dialog" aria-modal="true" aria-labelledby="addNurseModalTitle">
@@ -10359,58 +11112,224 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
   </section>
 
   <!-- ========================================================
-       MODERN NOTIFICATION COMMAND FEED
+       APPLICATION NOTIFICATION FEED
   ========================================================= -->
   <section id="notification-section" class="svc-section" style="display:none;" aria-label="Notification Center">
-    <div class="svc-body">
-      <!-- Topbar with Badges -->
-      <div class="svc-topbar" style="margin-bottom:18px;">
-        <div>
-          <div style="display:flex; align-items:center; gap:12px;">
-            <div class="svc-page-title" style="margin:0;">Notification Command Feed</div>
-            <span id="notifUnreadBadge" style="font-size:0.75rem; font-weight:700; background:rgba(220,38,38,0.2); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:999px; padding:3px 10px;">3 Unread</span>
-            <span id="notifTotalBadge" style="font-size:0.75rem; font-weight:600; background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:999px; padding:3px 10px;">3 Total</span>
+    <div class="svc-body" style="padding-left:16px !important; padding-right:16px !important;">
+      <!-- Topbar -->
+      <div class="svc-topbar" style="margin-bottom:18px; padding-left:0 !important; justify-content:flex-start !important;">
+        <div style="text-align:left;">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:flex-start;">
+            <div class="svc-page-title" style="margin:0; text-align:left;">Application Notifications</div>
+            <span id="notifAppPendingBadge" style="font-size:0.75rem; font-weight:700; background:rgba(250,204,21,0.18); color:#facc15; border:1px solid rgba(250,204,21,0.35); border-radius:999px; padding:3px 10px;">0 Pending</span>
+            <span id="notifAppTotalBadge" style="font-size:0.75rem; font-weight:600; background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:999px; padding:3px 10px;">0 Total</span>
           </div>
-          <div class="svc-page-sub" style="margin-top:4px;">Central log of emergency alarms, clinical dispatches, duty telemetry &amp; security notices</div>
+          <div class="svc-page-sub" style="margin-top:4px; text-align:left;">Review &amp; verify doctor and nurse applications submitted through the Contribute form</div>
         </div>
       </div>
 
-      <!-- Action & Controls Toolbar -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:18px; padding:12px 18px; margin-bottom:18px; backdrop-filter:blur(12px);">
-        <!-- Filter Tabs -->
-        <div style="display:flex; align-items:center; gap:8px;" id="notifFilterTabs">
-          <button type="button" class="notif-filter-tab active" data-filter="all" style="padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:none; background:linear-gradient(135deg,#7a2040,#5c1a2e); color:#fff; transition:all 0.2s;">All</button>
-          <button type="button" class="notif-filter-tab" data-filter="unread" style="padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:rgba(255,255,255,0.65); transition:all 0.2s;">Unread</button>
-          <button type="button" class="notif-filter-tab" data-filter="emergency" style="padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:rgba(255,255,255,0.65); transition:all 0.2s;">Emergency SOS</button>
+      <!-- Search & Filter Controls Toolbar -->
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+        <div style="position:relative; flex:1; min-width:220px;">
+          <svg viewBox="0 0 24 24" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; stroke:rgba(255,255,255,0.35); fill:none; stroke-width:2;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="notifAppSearchInput" class="notif-app-search" placeholder="Search by name... (prefix doctor: or nurse:)" />
         </div>
-
-        <!-- Action Buttons -->
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.82rem; color:rgba(255,255,255,0.8); cursor:pointer; user-select:none; margin-right:4px;">
-            <input type="checkbox" id="notifSelectAllChk" style="width:16px; height:16px; accent-color:#7a2040; cursor:pointer;" />
-            <span>Select All</span>
-          </label>
-          <button type="button" id="notifDeleteSelectedBtn" style="display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:1px solid rgba(239,68,68,0.4); background:rgba(220,38,38,0.18); color:#fca5a5; transition:all 0.2s;">
-            <svg viewBox="0 0 24 24" style="width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            <span>Delete Selected (<span id="notifSelectedCount">0</span>)</span>
-          </button>
-          <button type="button" id="notifDeleteAllBtn" style="display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.7); transition:all 0.2s;">
-            <svg viewBox="0 0 24 24" style="width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-            <span>Delete All</span>
-          </button>
-          <button type="button" id="notifMarkAllReadBtn" style="display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:10px; font-size:0.82rem; font-weight:600; cursor:pointer; border:1px solid rgba(56,189,248,0.3); background:rgba(2,132,199,0.14); color:#38bdf8; transition:all 0.2s;">
-            <svg viewBox="0 0 24 24" style="width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2;"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Mark All Read</span>
-          </button>
+        <div class="notif-app-tabs" id="notifAppTabs">
+          <button type="button" class="notif-app-tab active" data-tab="all" onclick="switchNotifTab(this,'all')">All</button>
+          <button type="button" class="notif-app-tab" data-tab="Doctor" onclick="switchNotifTab(this,'Doctor')">Doctors</button>
+          <button type="button" class="notif-app-tab" data-tab="Nurse" onclick="switchNotifTab(this,'Nurse')">Nurses</button>
+          <button type="button" class="notif-app-tab" data-tab="Pending" onclick="switchNotifTab(this,'Pending')">Pending</button>
+          <button type="button" class="notif-app-tab" data-tab="Verified" onclick="switchNotifTab(this,'Verified')">Verified</button>
+          <button type="button" class="notif-app-tab" data-tab="Rejected" onclick="switchNotifTab(this,'Rejected')">Rejected</button>
         </div>
+        <button type="button" id="notifMakePdfBtn" class="notif-make-pdf-btn" onclick="openNotifPdfModal()" style="display:inline-flex;" title="Export filtered applications as PDF report">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span id="notifMakePdfBtnText">Make PDF Report</span>
+        </button>
       </div>
 
-      <!-- Modern Notifications Container -->
-      <div id="modernNotifList" style="display:flex; flex-direction:column; gap:12px;">
-        <!-- Dynamically rendered via renderModernNotifications() -->
+      <!-- Cards Container -->
+      <div id="notifAppCardList" style="display:flex; flex-direction:column; gap:10px;">
+        <!-- Dynamically rendered -->
       </div>
     </div>
   </section>
+
+  <!-- Application Detail Modal -->
+  <div id="notifAppDetailModal" class="notif-detail-modal" style="display:none;">
+    <div class="notif-detail-panel">
+      <button class="notif-detail-close" onclick="closeNotifAppDetailModal()">&times;</button>
+      <div id="notifAppDetailContent">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification PDF Export Filter Modal -->
+  <div id="notifPdfConfigModal" class="notif-detail-modal" style="display:none; z-index:99999;">
+    <div class="notif-detail-panel" style="max-width:620px; width:95%; max-height:90vh; overflow-y:auto; padding:24px;">
+      <button class="notif-detail-close" onclick="closeNotifPdfConfigModal()">&times;</button>
+      
+      <!-- Modal Header -->
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+        <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, rgba(56,189,248,0.2), rgba(30,58,138,0.3)); border:1px solid rgba(56,189,248,0.4); display:flex; align-items:center; justify-content:center; color:#38bdf8; font-size:1.3rem;">
+          📄
+        </div>
+        <div>
+          <h3 style="margin:0; font-size:1.15rem; font-weight:700; color:#fff;" id="notifPdfModalTitle">Generate Candidates PDF Report</h3>
+          <p style="margin:2px 0 0; font-size:0.80rem; color:rgba(255,255,255,0.6);" id="notifPdfModalSubtitle">Choose which information fields to include in the exported document</p>
+        </div>
+      </div>
+
+      <!-- Scope / Filter Bar -->
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; margin-bottom:18px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div>
+          <label style="display:block; font-size:0.75rem; font-weight:700; color:rgba(255,255,255,0.6); text-transform:uppercase; margin-bottom:6px;">Target Status</label>
+          <select id="notifPdfStatusSelect" class="notif-pdf-select" onchange="updatePdfCandidatePreviewCount()">
+            <option value="Verified">Verified Candidates Only</option>
+            <option value="Rejected">Rejected Applications Only</option>
+            <option value="Pending">Pending Applications Only</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; font-weight:700; color:rgba(255,255,255,0.6); text-transform:uppercase; margin-bottom:6px;">Role Filter</label>
+          <select id="notifPdfRoleSelect" class="notif-pdf-select" onchange="updatePdfCandidatePreviewCount()">
+            <option value="all">All Roles (Doctors &amp; Nurses)</option>
+            <option value="doctor">Doctors Only</option>
+            <option value="nurse">Nurses Only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quick Count & Selection Toggle -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <div style="font-size:0.82rem; font-weight:600; color:#38bdf8;" id="notifPdfPreviewCountText">
+          Loading candidate count...
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="notif-pdf-btn-sm" onclick="toggleAllPdfFields(true)">Select All</button>
+          <button type="button" class="notif-pdf-btn-sm" onclick="toggleAllPdfFields(false)">Deselect All</button>
+        </div>
+      </div>
+
+      <!-- Fields Checkbox Grid -->
+      <div style="font-size:0.75rem; font-weight:700; color:rgba(255,255,255,0.5); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Select Information To Include:</div>
+      <div class="notif-pdf-grid" id="notifPdfFieldsContainer">
+        <!-- Field Checkboxes (All checked by default, deselectable) -->
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_photo" checked />
+          <span class="chk-text"><strong>Doctor/Nurse Photo</strong><small>Avatar or profile picture</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_name" checked />
+          <span class="chk-text"><strong>Candidate Name</strong><small>Full registered name</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_role" checked />
+          <span class="chk-text"><strong>Role &amp; Badge</strong><small>Doctor / Clinical Nurse</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_status" checked />
+          <span class="chk-text"><strong>Status Badge</strong><small>Verified / Rejected label</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_email" checked />
+          <span class="chk-text"><strong>Email Address</strong><small>Official contact mail</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_phone" checked />
+          <span class="chk-text"><strong>Phone Number</strong><small>Mobile / telephone</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_clinic" checked />
+          <span class="chk-text"><strong>Clinic / Hospital Name</strong><small>Workplace affiliation</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_specialty" checked />
+          <span class="chk-text"><strong>Specialty / Expertise</strong><small>Medical specialization</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_hours" checked />
+          <span class="chk-text"><strong>Working Hours</strong><small>12hr shift &amp; schedule</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_place" checked />
+          <span class="chk-text"><strong>Location / Place</strong><small>City, practice address</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_experience" checked />
+          <span class="chk-text"><strong>Clinical Experience</strong><small>Years in service</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_age" checked />
+          <span class="chk-text"><strong>Age / Demographics</strong><small>Candidate age</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_statement" checked />
+          <span class="chk-text"><strong>Candidate Statement</strong><small>Submitted bio / summary</small></span>
+        </label>
+        <label class="notif-pdf-chk-card">
+          <input type="checkbox" id="pdfField_date" checked />
+          <span class="chk-text"><strong>Application Date</strong><small>Submission &amp; audit timestamp</small></span>
+        </label>
+        <label class="notif-pdf-chk-card" id="pdfField_reason_wrap">
+          <input type="checkbox" id="pdfField_reason" checked />
+          <span class="chk-text"><strong>Rejection Reason</strong><small>Notes for rejected profiles</small></span>
+        </label>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid rgba(255,255,255,0.08); padding-top:16px;">
+        <button type="button" class="notif-pdf-btn-sm" onclick="closeNotifPdfConfigModal()" style="padding:10px 20px; font-size:0.85rem;">Cancel</button>
+        <button type="button" id="notifPdfGenerateBtn" class="notif-pdf-gen-btn" onclick="executeGeneratePdfReport()">
+          <span>📄</span> Generate &amp; Build PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification PDF Ready & Share Modal -->
+  <div id="notifPdfReadyModal" class="notif-detail-modal" style="display:none; z-index:99999;">
+    <div class="notif-detail-panel" style="max-width:520px; width:95%; padding:26px; text-align:center;">
+      <button class="notif-detail-close" onclick="closeNotifPdfReadyModal()">&times;</button>
+
+      <div style="width:60px; height:60px; border-radius:50%; background:rgba(16,185,129,0.18); border:2px solid rgba(16,185,129,0.4); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:2rem; margin:0 auto 16px;">
+        ✓
+      </div>
+
+      <h3 style="margin:0 0 6px; font-size:1.25rem; font-weight:800; color:#fff;" id="notifPdfReadyTitle">PDF Report Ready!</h3>
+      <p style="margin:0 0 16px; font-size:0.82rem; color:rgba(255,255,255,0.65); word-break:break-all;" id="notifPdfReadyFilename">CareWell_Candidates_Report.pdf</p>
+
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; margin-bottom:20px; text-align:left; font-size:0.82rem; line-height:1.6; color:rgba(255,255,255,0.85);" id="notifPdfReadyStats">
+        <!-- Rendered summary info -->
+      </div>
+
+      <!-- Action Buttons Grid -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+        <button type="button" class="notif-pdf-action-btn download-btn" onclick="downloadCurrentPdf()">
+          <span style="font-size:1.3rem;">📥</span>
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">Download PDF</div>
+            <div style="font-size:0.72rem; opacity:0.8;">Save to computer / mobile</div>
+          </div>
+        </button>
+
+        <button type="button" class="notif-pdf-action-btn share-btn" onclick="shareCurrentPdf()">
+          <span style="font-size:1.3rem;">📤</span>
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">Share PDF</div>
+            <div style="font-size:0.72rem; opacity:0.8;">WhatsApp / Email / Apps</div>
+          </div>
+        </button>
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="notif-pdf-btn-sm" style="padding:8px 14px;" onclick="printCurrentPdfPreview()">🖨️ Print Report</button>
+        <button type="button" class="notif-pdf-btn-sm" style="padding:8px 14px;" onclick="previewCurrentPdf()">👁️ Open New Tab</button>
+        <button type="button" class="notif-pdf-btn-sm" style="padding:8px 14px; background:rgba(255,255,255,0.08);" onclick="closeNotifPdfReadyModal()">Done / Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================
        SETTINGS SECTION
@@ -10741,12 +11660,93 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
     let editingServiceId = null;
     let deletingServiceId = null;
     let currentUploadedIcon = '';
+    let viewingServiceId = null;
+
+    /* =============================================
+       SERVICE SVG ICON MAP — Professional Clinical Icons
+    ============================================= */
+    function getServiceSvg(iconKey) {
+      const icons = {
+        // Basic Nursing
+        'nursing-general':  '<path d="M12 2a3 3 0 0 0-3 3v1H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3V5a3 3 0 0 0-3-3z"/><path d="M10 12h4M12 10v4"/>',
+        'vitals-monitor':   '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 11h4l2-4 3 8 2-4h9"/><circle cx="12" cy="20" r="1"/>',
+        'bp-monitor':       '<path d="M6 20V10a6 6 0 1 1 12 0v10"/><path d="M6 12h12"/><circle cx="12" cy="12" r="2"/><path d="M9 20h6"/>',
+        'glucose-check':    '<path d="M14 2l-4 6h4l-4 6"/><rect x="6" y="14" width="12" height="8" rx="2"/><path d="M10 18h4"/>',
+        'med-assist':       '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 10h6M9 14h4"/><circle cx="15" cy="18" r="1.5"/>',
+        'oral-med':         '<path d="M10.5 2a3.5 3.5 0 0 0 0 7h3a3.5 3.5 0 0 0 0-7z"/><path d="M12 9v4"/><rect x="8" y="13" width="8" height="9" rx="2"/><path d="M10 17h4"/>',
+        'bed-bath':         '<path d="M3 12h18v4a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-4z"/><path d="M3 12V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/><circle cx="16" cy="8" r="2"/>',
+        'hygiene-grooming': '<path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><path d="M10 9h4M12 7v4"/>',
+        'repositioning':    '<circle cx="12" cy="5" r="3"/><path d="M5 22l3-9h8l3 9"/><path d="M8 13l-3 2M16 13l3 2"/>',
+        'mobility-assist':  '<circle cx="10" cy="5" r="2"/><path d="M14 22l-2-7-4-2v-4l3-1"/><path d="M18 18l-4-7"/><path d="M6 22l2-7"/>',
+        // Injection & IV
+        'inj-im':           '<path d="M18 2l4 4-9.5 9.5-4-4L18 2z"/><path d="M12.5 7.5l4 4"/><path d="M4 16l4 4"/><path d="M2 22l6-6"/>',
+        'inj-sc':           '<path d="M17 3l4 4-10 10-4-4L17 3z"/><path d="M3 21l4-4"/><circle cx="6" cy="18" r="1"/>',
+        'inj-id':           '<path d="M17 3l4 4-10 10-4-4L17 3z"/><path d="M3 21l4-4"/><path d="M11 7l4 4"/><path d="M6 17h2v2"/>',
+        'inj-iv':           '<path d="M18 2l4 4-9 9-5-5L18 2z"/><path d="M4 16l4 4L2 22z"/>',
+        'iv-cannula':       '<path d="M12 2v8"/><rect x="8" y="10" width="8" height="12" rx="2"/><path d="M10 14h4M10 18h4"/><circle cx="12" cy="5" r="1"/>',
+        'iv-fluid':         '<path d="M10 2h4v4l2 2v8a4 4 0 0 1-8 0V8l2-2V2z"/><path d="M12 10v4"/><path d="M10 12h4"/>',
+        'iv-removal':       '<path d="M12 2v6"/><rect x="8" y="8" width="8" height="12" rx="2"/><path d="M15 14l-6 0"/><path d="M4 4l16 16"/>',
+        'inj-multiple':     '<path d="M6 2l3 3L4 10l-2-2L6 2z"/><path d="M12 2l3 3-5 5-3-3 5-5z"/><path d="M18 2l3 3-5 5-3-3 5-5z"/><path d="M4 14v8M12 12v10M20 10v12"/>',
+        // Dressing & Wound Care
+        'dress-simple':     '<rect x="4" y="8" width="16" height="10" rx="3"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/><path d="M10 13h4"/>',
+        'dress-medium':     '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8 7V4a4 4 0 0 1 8 0v3"/><path d="M10 13h4M12 11v4"/>',
+        'dress-large':      '<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M7 6V3a5 5 0 0 1 10 0v3"/><path d="M9 13h6M12 10v6"/>',
+        'dress-postop':     '<rect x="4" y="8" width="16" height="10" rx="3"/><path d="M12 8v10"/><path d="M8 13h8"/><path d="M9 4l6 0"/>',
+        'dress-diabetic':   '<circle cx="12" cy="16" r="5"/><path d="M12 2v6"/><path d="M10 14h4M12 12v4"/><path d="M12 11a5 5 0 0 1 5 5"/>',
+        'dress-bedsore':    '<ellipse cx="12" cy="14" rx="8" ry="6"/><path d="M12 8v2"/><path d="M8 14h8"/><circle cx="12" cy="14" r="2"/>',
+        'suture-removal':   '<path d="M5 12h14"/><path d="M8 8l2 4-2 4"/><path d="M16 8l-2 4 2 4"/><path d="M2 12h2M20 12h2"/>',
+        'wound-review':     '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/><path d="M9 12h6"/>',
+        // Catheter & Tube
+        'cath-care':        '<path d="M8 2v6a4 4 0 0 0 8 0V2"/><path d="M12 12v10"/><circle cx="12" cy="16" r="2"/><path d="M8 20h8"/>',
+        'cath-insert':      '<path d="M12 2v20"/><path d="M8 6h8"/><path d="M6 10h12"/><circle cx="12" cy="18" r="3"/>',
+        'cath-removal':     '<path d="M12 2v14"/><path d="M8 6h8"/><path d="M4 18l16-16"/><path d="M8 20h8"/>',
+        'cath-bag':         '<rect x="6" y="10" width="12" height="12" rx="3"/><path d="M12 2v8"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/><path d="M10 16h4"/>',
+        'tube-feeding':     '<path d="M12 2a4 4 0 0 0-4 4v4h8V6a4 4 0 0 0-4-4z"/><path d="M8 10v6a4 4 0 0 0 8 0v-6"/><path d="M12 16v6"/>',
+        'tube-care':        '<path d="M6 2c0 6 6 6 6 12s6 6 6 12"/><circle cx="6" cy="2" r="2"/><circle cx="18" cy="22" r="2"/><path d="M10 12h4"/>',
+        // Elderly Care
+        'elderly-visit':    '<circle cx="12" cy="5" r="3"/><path d="M9 22V12l-3 3"/><path d="M15 22V12l3 3"/><path d="M12 8v14"/>',
+        'attendant-2h':     '<circle cx="12" cy="5" r="3"/><path d="M12 8v14"/><path d="M8 22h8"/><circle cx="19" cy="8" r="3"/><path d="M19 5V3"/>',
+        'attendant-4h':     '<circle cx="12" cy="5" r="3"/><path d="M12 8v14"/><path d="M8 22h8"/><rect x="16" y="3" width="6" height="6" rx="1"/><path d="M19 5v2"/>',
+        'attendant-8h':     '<circle cx="10" cy="5" r="3"/><path d="M10 8v14"/><path d="M6 22h8"/><circle cx="19" cy="9" r="4"/><path d="M19 7v2h2"/>',
+        'attendant-12h':    '<circle cx="10" cy="5" r="3"/><path d="M10 8v14"/><path d="M6 22h8"/><circle cx="19" cy="9" r="4"/><path d="M19 5v4h3"/>',
+        'attendant-night':  '<circle cx="10" cy="5" r="3"/><path d="M10 8v14"/><path d="M6 22h8"/><path d="M18 3a5 5 0 0 0 4 8 5 5 0 1 1-4-8z"/>',
+        'feeding-assist':   '<path d="M6 2v20"/><path d="M6 8c3-3 6 0 6 3v11"/><circle cx="18" cy="8" r="4"/><path d="M18 12v10"/>',
+        'diaper-hygiene':   '<path d="M5 10a7 7 0 0 1 14 0v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-6z"/><path d="M9 10h6"/><path d="M12 10v6"/>',
+        // Post-Operative
+        'postop-nursing':   '<path d="M12 2l-2 4h4l-2 4"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M10 16h4M12 14v4"/>',
+        'discharge-care':   '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/><path d="M15 19l3 3"/>',
+        'recovery-monitor': '<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 11h5l2-3 2 6 2-3h9"/><path d="M8 20h8"/>',
+        'postop-walking':   '<circle cx="12" cy="4" r="2"/><path d="M14 22l-2-7-5 2v-6l3-3h4l3 3v6l-5-2 2 7"/>',
+        'postop-hygiene':   '<path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/><rect x="8" y="8" width="8" height="6" rx="1"/><path d="M10 11h4"/>',
+        // Physiotherapy
+        'physio-assessment':'<circle cx="12" cy="5" r="3"/><path d="M12 8v8"/><path d="M8 12h8"/><path d="M8 20c0-2 2-4 4-4s4 2 4 4"/>',
+        'physio-session':   '<circle cx="10" cy="5" r="2"/><path d="M10 7v7"/><path d="M6 14h8"/><path d="M18 8l-5 6"/><path d="M6 20h12"/>',
+        'physio-ortho':     '<path d="M8 2v20"/><path d="M16 2v20"/><path d="M8 7h8"/><path d="M8 12h8"/><path d="M8 17h8"/>',
+        'physio-geriatric': '<circle cx="10" cy="5" r="2"/><path d="M10 7v15"/><path d="M6 22h8"/><path d="M14 10c2-2 5-1 5 2v10"/>',
+        'physio-postop':    '<circle cx="12" cy="4" r="2"/><path d="M12 6v8"/><path d="M7 14h10"/><path d="M9 14v8M15 14v8"/>',
+        'physio-spine':     '<path d="M12 2v20"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="9" r="1.5"/><circle cx="12" cy="13" r="1.5"/><circle cx="12" cy="17" r="1.5"/><path d="M8 7l4 2M16 7l-4 2M8 15l4 2M16 15l-4 2"/>',
+        'physio-stroke':    '<circle cx="12" cy="5" r="3"/><path d="M12 8v14"/><path d="M8 12l-3-2"/><path d="M16 12l3-2"/><path d="M8 20h8"/><path d="M5 8l2 1M19 8l-2 1"/>',
+        // Mother & Baby
+        'mother-care':      '<circle cx="9" cy="6" r="3"/><path d="M9 9v5"/><path d="M5 20c0-3 2-6 4-6s4 3 4 6"/><circle cx="17" cy="10" r="2"/><path d="M17 12v3"/>',
+        'baby-care':        '<circle cx="12" cy="8" r="4"/><path d="M8 12c0 5 2 10 4 10s4-5 4-10"/><path d="M9 7h6"/>',
+        'breastfeeding':    '<circle cx="10" cy="6" r="3"/><path d="M10 9v4"/><circle cx="16" cy="12" r="2"/><path d="M10 13c1 0 4 0 4 3v6"/><path d="M6 20h8"/>',
+        'postnatal-nurse':  '<circle cx="9" cy="5" r="3"/><path d="M9 8v14"/><path d="M5 22h8"/><path d="M14 8l3-3M14 8l3 3"/><circle cx="17" cy="13" r="2"/>',
+        // Sample Collection & Diagnostics
+        'sample-blood':     '<path d="M12 2v8l-3 3v5a3 3 0 0 0 6 0v-5l-3-3V2"/><circle cx="12" cy="16" r="1.5"/>',
+        'sample-urine':     '<rect x="7" y="6" width="10" height="14" rx="2"/><path d="M9 2h6v4H9z"/><path d="M10 12h4"/><path d="M12 10v4"/>',
+        'ecg-home':         '<rect x="2" y="3" width="20" height="16" rx="2"/><path d="M2 10h5l1.5-3 2 6 1.5-3H22"/><circle cx="12" cy="21" r="1"/>',
+        'pulse-ox':         '<path d="M6 10a6 6 0 0 1 12 0v4a6 6 0 0 1-12 0v-4z"/><path d="M12 6v4"/><circle cx="12" cy="12" r="2"/><path d="M9 18h6M12 18v4"/>'
+      };
+      return icons[iconKey] || '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>';
+    }
 
     function getApiCandidates() {
       const origin = typeof window !== 'undefined' && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:') ? window.location.origin : '';
+      const isLiveServer = /:(5500|5501|5502|5503|5504|5505|5510|8080|5000)\b/.test(origin);
       const bases = [
         typeof window !== 'undefined' ? window.CAREWELL_API_BASE_URL : '',
         ...(typeof window !== 'undefined' && Array.isArray(window.CAREWELL_API_BASE_URLS) ? window.CAREWELL_API_BASE_URLS : []),
+        ...(isLiveServer ? ['http://localhost:3000', 'http://127.0.0.1:3000'] : []),
         origin,
         'http://localhost:3000',
         'http://127.0.0.1:3000',
@@ -10763,9 +11763,12 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
           const baseUrl = base.replace(/\/+$/, '');
           const url = baseUrl + (endpoint.startsWith('/') ? endpoint : '/' + endpoint);
           const res = await fetch(url, options);
-          if (res.ok || res.status < 500) {
+          const contentType = res.headers.get('content-type') || '';
+          // If response is OK (200-299) OR if it is a JSON API error response (like 400 Bad Request from our backend)
+          if (res.ok || (res.status < 500 && contentType.includes('application/json'))) {
             return res;
           }
+          // If Live Server or dev static server returned 404 HTML, continue loop to try localhost:3000
         } catch (err) {
           lastError = err;
         }
@@ -10808,6 +11811,38 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       if (el('dashSnapServicesCount'))  el('dashSnapServicesCount').textContent  = total;
     }
 
+    let currentSvcStatFilter = 'all';
+
+    function setSvcStatusFilter(filterType) {
+      currentSvcStatFilter = filterType;
+      const statusSelect = document.getElementById('svcStatusFilter');
+      if (statusSelect) {
+        if (filterType === 'all') statusSelect.value = '';
+        else if (filterType === 'active') statusSelect.value = 'active';
+        else if (filterType === 'inactive') statusSelect.value = 'inactive';
+        else if (filterType === '247') statusSelect.value = '247';
+      }
+      updateStatCardActiveClasses();
+      renderServiceCards();
+    }
+
+    function updateStatCardActiveClasses() {
+      const cards = {
+        'all': document.getElementById('svcStatCardTotal'),
+        'active': document.getElementById('svcStatCardActive'),
+        'inactive': document.getElementById('svcStatCardInactive'),
+        '247': document.getElementById('svcStatCard247')
+      };
+      Object.keys(cards).forEach(key => {
+        if (!cards[key]) return;
+        if (key === currentSvcStatFilter) {
+          cards[key].classList.add('is-active-filter');
+        } else {
+          cards[key].classList.remove('is-active-filter');
+        }
+      });
+    }
+
     function getFilteredServices() {
       const searchVal   = (document.getElementById('svcSearch')?.value || '').toLowerCase().trim();
       const categoryVal = (document.getElementById('svcCategoryFilter')?.value || '');
@@ -10815,58 +11850,49 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
 
       return serviceStore.filter(s => {
         const matchSearch   = !searchVal ||
-          s.serviceName.toLowerCase().includes(searchVal) ||
+          (s.serviceName||'').toLowerCase().includes(searchVal) ||
           (s.description||'').toLowerCase().includes(searchVal) ||
-          (s.category||'').toLowerCase().includes(searchVal);
-        const matchCategory = !categoryVal || s.category === categoryVal;
+          (s.category||'').toLowerCase().includes(searchVal) ||
+          (s.categoryLabel||'').toLowerCase().includes(searchVal) ||
+          (s.clinicalNotes||'').toLowerCase().includes(searchVal);
+        const matchCategory = !categoryVal || s.category === categoryVal || s.categoryLabel === categoryVal;
         const matchStatus   = !statusVal ||
           (statusVal === 'active' && s.isActive) ||
-          (statusVal === 'inactive' && !s.isActive);
+          (statusVal === 'inactive' && !s.isActive) ||
+          (statusVal === '247' && s.isAvailable24x7);
         return matchSearch && matchCategory && matchStatus;
       });
     }
 
     function buildServiceCardHTML(service) {
-      const statusClass = service.isActive ? 'active' : 'inactive';
-      const statusLabel = service.isActive ? 'Active' : 'Inactive';
-      const badge247    = service.isAvailable24x7
-        ? '<span class="svc-247-badge">24×7</span>' : '';
-      const iconUrl = service.serviceIcon || service.iconUrl || '';
-      const iconContent = iconUrl
-        ? `<img src="${iconUrl}" alt="${service.serviceName} icon" />`
-        : `<svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`;
+      const isInactive = service.isActive === false;
+      const cardClass  = isInactive ? 'svc-card is-inactive' : 'svc-card';
+      
+      // Use SVG icon from map, fallback to default heartbeat
+      const iconKey = service.serviceIcon || '';
+      const svgPath = getServiceSvg(iconKey);
+      const iconContent = `<svg viewBox="0 0 24 24">${svgPath}</svg>`;
+
       const price = service.price !== undefined
         ? `<div class="svc-card-price">&#8377;${Number(service.price).toLocaleString('en-IN')}<span> / ${service.priceUnit || 'Visit'}</span></div>`
         : `<div class="svc-card-price" style="color:rgba(255,255,255,0.35);font-size:0.82rem;">Price TBD</div>`;
 
+      const inactiveTag = isInactive
+        ? `<span class="svc-inactive-pill">Unavailable</span>`
+        : '';
+
       return `
-        <article class="svc-card" data-id="${service._id || ''}" role="listitem">
+        <article class="${cardClass}" data-id="${service._id || ''}" role="listitem" onclick="handleServiceCardClick('${service._id || ''}')">
           <div class="svc-card-top">
             <div class="svc-card-icon">${iconContent}</div>
-            <div class="svc-card-badges">
-              <span class="svc-status-badge ${statusClass}">${statusLabel}</span>
-              ${badge247}
-            </div>
+            ${inactiveTag}
           </div>
           <div class="svc-card-body">
             <div class="svc-card-name">${service.serviceName}</div>
             ${service.category ? `<span class="svc-card-category">${service.category}</span>` : ''}
-            ${service.description ? `<div class="svc-card-desc">${service.description}</div>` : ''}
           </div>
           <div class="svc-card-footer">
             ${price}
-            <div class="svc-card-actions">
-              <label class="svc-toggle-switch" title="Toggle Active Status">
-                <input type="checkbox" class="svc-toggle-input" ${service.isActive ? 'checked' : ''} data-id="${service._id}">
-                <span class="svc-toggle-slider"></span>
-              </label>
-              <button class="svc-action-btn edit" aria-label="Edit ${service.serviceName}" title="Edit" data-id="${service._id}">
-                <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-              </button>
-              <button class="svc-action-btn del" aria-label="Delete ${service.serviceName}" title="Delete" data-id="${service._id}">
-                <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-              </button>
-            </div>
           </div>
         </article>`;
     }
@@ -11010,11 +12036,11 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
         });
         const data = await res.json();
         if (data.success) {
-          showSvcSnackbar(`Service ${newStatus ? 'activated' : 'deactivated'} successfully!`, 'success');
+          showSvcSnackbar(newStatus ? 'Service activated successfully!' : 'Service deactivated (Unavailable)', newStatus ? 'success' : 'error');
         }
       } catch (err) {
         console.warn("Status update fallback to local:", err);
-        showSvcSnackbar(`Service ${newStatus ? 'activated' : 'deactivated'} successfully!`, 'success');
+        showSvcSnackbar(newStatus ? 'Service activated successfully!' : 'Service deactivated (Unavailable)', newStatus ? 'success' : 'error');
       }
     }
 
@@ -11094,7 +12120,7 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
           document.getElementById('svcDescError').style.display = 'none';
         }
 
-        if (priceVal === '' || isNaN(priceVal) || Number(priceVal) < 0) {
+        if (priceVal === '' || isNaN(priceVal) || Number(priceVal) < 0 || Number(priceVal) > 10000) {
           document.getElementById('svcPriceError').style.display = 'block';
           isValid = false;
         } else {
@@ -11206,39 +12232,171 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
         }
       });
 
-      // Delegate edit/delete/toggle events on cards grid
-      document.getElementById('svcGrid')?.addEventListener('click', function(e) {
-        const editBtn = e.target.closest('.svc-action-btn.edit');
-        const delBtn  = e.target.closest('.svc-action-btn.del');
+      // Top Stat Cards interactive filtering
+      document.getElementById('svcStatCardTotal')?.addEventListener('click', () => setSvcStatusFilter('all'));
+      document.getElementById('svcStatCardActive')?.addEventListener('click', () => setSvcStatusFilter('active'));
+      document.getElementById('svcStatCardInactive')?.addEventListener('click', () => setSvcStatusFilter('inactive'));
+      document.getElementById('svcStatCard247')?.addEventListener('click', () => setSvcStatusFilter('247'));
 
-        if (editBtn) {
-          const id = editBtn.getAttribute('data-id');
-          const service = serviceStore.find(s => String(s._id) === String(id));
-          if (service) openAddServiceModal(service);
-        } else if (delBtn) {
-          const id = delBtn.getAttribute('data-id');
-          if (id) openDeleteModal(id);
+      // Detail modal controls & events
+      document.getElementById('svcDetailCloseBtn')?.addEventListener('click', closeServiceDetail);
+      document.getElementById('svcDetailModal')?.addEventListener('click', function(e) {
+        if (e.target === this) closeServiceDetail();
+      });
+
+      // Price update inside detail modal
+      document.getElementById('svcDetailPriceSaveBtn')?.addEventListener('click', async function() {
+        if (!viewingServiceId) return;
+        const priceInput = document.getElementById('svcDetailPriceInput');
+        const newPrice = Number(priceInput?.value);
+        if (isNaN(newPrice) || newPrice < 0 || newPrice > 10000) {
+          showSvcSnackbar('Price ₹0 se ₹10,000 ke beech hona chahiye (Min ₹0, Max ₹10,000)', 'error');
+          return;
+        }
+
+        const saveBtn = this;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Updating...';
+
+        try {
+          const res = await apiFetch(`/api/services/${viewingServiceId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ price: newPrice })
+          });
+          const data = await res.json();
+          if (data.success) {
+            const svc = serviceStore.find(s => String(s._id) === String(viewingServiceId));
+            if (svc) {
+              svc.price = newPrice;
+              const priceEl = document.getElementById('svcDetailPrice');
+              if (priceEl) priceEl.innerHTML = `&#8377;${newPrice.toLocaleString('en-IN')} <span>/ ${svc.priceUnit || 'Visit'}</span>`;
+            }
+            renderServiceCards();
+            showSvcSnackbar(`Price updated to ₹${newPrice.toLocaleString('en-IN')} successfully!`, 'success');
+          } else {
+            throw new Error(data.message || 'Update failed');
+          }
+        } catch (err) {
+          console.warn("Price update fallback to local:", err);
+          const svc = serviceStore.find(s => String(s._id) === String(viewingServiceId));
+          if (svc) {
+            svc.price = newPrice;
+            const priceEl = document.getElementById('svcDetailPrice');
+            if (priceEl) priceEl.innerHTML = `&#8377;${newPrice.toLocaleString('en-IN')} <span>/ ${svc.priceUnit || 'Visit'}</span>`;
+          }
+          renderServiceCards();
+          showSvcSnackbar(`Price updated to ₹${newPrice.toLocaleString('en-IN')} successfully!`, 'success');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Update Price';
         }
       });
 
-      document.getElementById('svcGrid')?.addEventListener('change', function(e) {
-        const toggleInput = e.target.closest('.svc-toggle-input');
-        if (toggleInput) {
-          const id = toggleInput.getAttribute('data-id');
-          const isChecked = toggleInput.checked;
-          if (id) toggleServiceStatus(id, isChecked);
+      // Status toggle inside detail modal
+      document.getElementById('svcDetailStatusToggle')?.addEventListener('change', async function() {
+        if (!viewingServiceId) return;
+        const isChecked = this.checked;
+        const statusText = document.getElementById('svcDetailStatusText');
+        const unavailableBanner = document.getElementById('svcDetailUnavailableBanner');
+        if (statusText) {
+          statusText.textContent = isChecked ? 'Active' : 'Inactive';
+          statusText.style.color = isChecked ? '#86efac' : 'rgba(255,255,255,0.45)';
         }
+        if (unavailableBanner) {
+          unavailableBanner.style.display = isChecked ? 'none' : 'flex';
+        }
+        await toggleServiceStatus(viewingServiceId, isChecked);
       });
 
       // Fetch services from DB on initial load
       fetchServicesFromDB();
     });
 
+    // Handle clicking a service card
+    function handleServiceCardClick(id) {
+      const service = serviceStore.find(s => String(s._id) === String(id));
+      if (!service) return;
+
+      if (service.isActive === false) {
+        showSvcSnackbar('This service is not available right now', 'error');
+      }
+      openServiceDetail(id);
+    }
+
+    // Global detail modal functions
+    function openServiceDetail(id) {
+      const service = serviceStore.find(s => String(s._id) === String(id));
+      if (!service) return;
+      viewingServiceId = id;
+
+      const modal = document.getElementById('svcDetailModal');
+      const iconWrap = document.getElementById('svcDetailIcon');
+      const nameEl = document.getElementById('svcDetailName');
+      const catEl = document.getElementById('svcDetailCategory');
+      const priceEl = document.getElementById('svcDetailPrice');
+      const descEl = document.getElementById('svcDetailDesc');
+      const clinicalEl = document.getElementById('svcDetailClinical');
+      const clinicalWrap = document.getElementById('svcDetailClinicalWrap');
+      const priceInput = document.getElementById('svcDetailPriceInput');
+      const statusToggle = document.getElementById('svcDetailStatusToggle');
+      const statusText = document.getElementById('svcDetailStatusText');
+      const unavailableBanner = document.getElementById('svcDetailUnavailableBanner');
+
+      if (iconWrap) {
+        const svgPath = getServiceSvg(service.serviceIcon);
+        iconWrap.innerHTML = `<svg viewBox="0 0 24 24">${svgPath}</svg>`;
+      }
+      if (nameEl) nameEl.textContent = service.serviceName || 'Service';
+      if (catEl) catEl.textContent = service.categoryLabel || service.category || 'General Care';
+      if (priceEl) priceEl.innerHTML = `&#8377;${Number(service.price || 0).toLocaleString('en-IN')} <span>/ ${service.priceUnit || 'Visit'}</span>`;
+      if (descEl) descEl.textContent = service.description || 'Professional home healthcare service delivered by verified CareWell personnel.';
+      
+      if (clinicalEl && clinicalWrap) {
+        if (service.clinicalNotes) {
+          clinicalEl.textContent = service.clinicalNotes;
+          clinicalWrap.style.display = 'flex';
+        } else {
+          clinicalWrap.style.display = 'none';
+        }
+      }
+
+      if (priceInput) priceInput.value = service.price !== undefined ? service.price : '';
+      const isActive = service.isActive !== false;
+      if (statusToggle) statusToggle.checked = isActive;
+      if (statusText) {
+        statusText.textContent = isActive ? 'Active' : 'Inactive';
+        statusText.style.color = isActive ? '#86efac' : 'rgba(255,255,255,0.45)';
+      }
+      if (unavailableBanner) {
+        unavailableBanner.style.display = isActive ? 'none' : 'flex';
+      }
+
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeServiceDetail() {
+      const modal = document.getElementById('svcDetailModal');
+      if (modal) modal.classList.remove('open');
+      viewingServiceId = null;
+    }
+
     // Filter event listeners
-    ['svcSearch', 'svcCategoryFilter', 'svcStatusFilter'].forEach(id => {
+    ['svcSearch', 'svcCategoryFilter'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', renderServiceCards);
       document.getElementById(id)?.addEventListener('change', renderServiceCards);
     });
+
+    document.getElementById('svcStatusFilter')?.addEventListener('change', function() {
+      const val = this.value;
+      if (!val) currentSvcStatFilter = 'all';
+      else if (val === 'active') currentSvcStatFilter = 'active';
+      else if (val === 'inactive') currentSvcStatFilter = 'inactive';
+      else if (val === '247') currentSvcStatFilter = '247';
+      updateStatCardActiveClasses();
+      renderServiceCards();
+    });
+
     document.getElementById('svcResetBtn')?.addEventListener('click', () => {
       const search = document.getElementById('svcSearch');
       const cat    = document.getElementById('svcCategoryFilter');
@@ -11246,6 +12404,8 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       if (search) search.value = '';
       if (cat)    cat.value    = '';
       if (status) status.value = '';
+      currentSvcStatFilter = 'all';
+      updateStatCardActiveClasses();
       renderServiceCards();
     });
 
@@ -14072,9 +15232,12 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       },
       'notification': {
         elId: 'notification-section',
-        headerTitle: 'Notification Command Feed',
-        headerSub: 'Central log of emergency alerts, clinical dispatches, duty telemetry &amp; security notices',
-        onShow: () => { if (typeof renderModernNotifications === 'function') renderModernNotifications(); }
+        headerTitle: 'Application Notifications &amp; Candidate Registry',
+        headerSub: 'Central portal to review, verify and audit candidate applications submitted through the contribute form',
+        onShow: () => {
+          if (typeof markNotifAsSeen === 'function') markNotifAsSeen();
+          if (typeof loadNotifAppData === 'function') loadNotifAppData();
+        }
       },
       'settings': {
         elId: 'settings-section',
@@ -14102,6 +15265,11 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
         document.body.classList.add('doc-view-active');
       } else {
         document.body.classList.remove('doc-view-active');
+      }
+
+      // If navigating to notification section, clear badge immediately
+      if (sectionKey === 'notification' && typeof markNotifAsSeen === 'function') {
+        markNotifAsSeen();
       }
 
       // 1. Hide all main panel sections
@@ -15448,7 +16616,7 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       return list.filter(d => d.doctorId !== 'HD-101' && d.role !== 'Head Doctor' && d.username !== 'head_doctor');
     }
 
-    let DOCTOR_STAFF_MEMBERS = sanitizeDoctorsList(JSON.parse(localStorage.getItem('carewell_doctors') || '[]'));
+    var DOCTOR_STAFF_MEMBERS = sanitizeDoctorsList(JSON.parse(localStorage.getItem('carewell_doctors') || '[]'));
     try { localStorage.setItem('carewell_doctors', JSON.stringify(DOCTOR_STAFF_MEMBERS)); } catch(e){}
 
     async function fetchDoctorsFromDB() {
@@ -20498,9 +21666,9 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
         if (docBtn) docBtn.classList.add('active', 'blue-tab');
         if (docPanel) docPanel.style.display = 'block';
       } else if (tabName === 'verify') {
-        if (verifyBtn) verifyBtn.classList.add('active', 'blue-tab');
-        if (verifyPanel) verifyPanel.style.display = 'block';
-        loadVerificationApplications();
+        // Redirect to central Notification section for all candidate applications
+        showSection('notification');
+        return;
       }
 
       if (typeof safeCreateIcons === 'function') safeCreateIcons();
@@ -20509,7 +21677,6 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
 
     function initAddStaffSection() {
       switchAddStaffTab(_currentAddStaffTab || 'nurse');
-      loadVerificationApplications();
     }
 
     // Photo preview handler
@@ -20735,8 +21902,7 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
             badge1.style.display = pendingCount > 0 ? 'inline-block' : 'none';
           }
           if (badge2) {
-            badge2.textContent = pendingCount;
-            badge2.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+            badge2.style.display = 'none';
           }
 
           filterVerificationCards();
@@ -20891,15 +22057,7 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
           throw new Error(data.message || 'Failed to verify candidate.');
         }
 
-        openCredentialModal({
-          title: 'Candidate Application Verified',
-          sub: `System generated credentials provisioned for ${name}`,
-          username: data.credentials.userId,
-          password: data.credentials.password,
-          email: data.credentials.email,
-        });
-
-        showNurseSnackbar(`✓ ${name} has been verified! Credentials dispatched to ${data.credentials.email}.`, 'ok');
+        showNurseSnackbar(`✓ Congratulations! ${name}'s profile has been accepted & acceptance notice sent. Our team will reach out shortly.`, 'ok');
         loadVerificationApplications();
 
         // Refresh rosters
@@ -20989,17 +22147,13 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       });
     }
 
-    // Periodic check for new verification applications every 45s
-    setInterval(() => {
-      loadVerificationApplications();
-    }, 45000);
+    // Verification applications are exclusively handled in the central Application Notifications section
 
     // Initialize all new section event listeners immediately (DOM already loaded at this point)
-    initNewSectionsEventListeners();
-    wireDashboardQuickActions();
-    updateDashboardStats();
-    renderRecentTickets();
-    if (typeof initDoctorToolbarListeners === 'function') initDoctorToolbarListeners();
+    try { if (typeof initNewSectionsEventListeners === 'function') initNewSectionsEventListeners(); } catch(e){}
+    try { if (typeof updateDashboardStats === 'function') updateDashboardStats(); } catch(e){}
+    try { if (typeof renderRecentTickets === 'function') renderRecentTickets(); } catch(e){}
+    try { if (typeof initDoctorToolbarListeners === 'function') initDoctorToolbarListeners(); } catch(e){}
 
     // ═══════════════════════════════════════════════════════════════
     //  MODERN NOTIFICATION CENTER — JS CONTROLLER
@@ -21082,95 +22236,1029 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
       if (typeof safeCreateIcons === 'function') safeCreateIcons();
     }
 
-    // Notification event listeners
-    (function initNotifListeners() {
-      // Filter tabs
-      document.getElementById('notifFilterTabs')?.addEventListener('click', (e) => {
-        const tab = e.target.closest('.notif-filter-tab');
-        if (!tab) return;
-        document.querySelectorAll('.notif-filter-tab').forEach(t => {
-          t.classList.remove('active');
-          t.style.background = 'transparent';
-          t.style.color = 'rgba(255,255,255,0.65)';
-        });
-        tab.classList.add('active');
-        tab.style.background = 'linear-gradient(135deg,#7a2040,#5c1a2e)';
-        tab.style.color = '#fff';
-        _notifFilter = tab.getAttribute('data-filter') || 'all';
-        _selectedNotifIds.clear();
-        renderModernNotifications();
-      });
+    // ═══════════════════════════════════════════════════════════════
+    //  APPLICATION NOTIFICATION FEED — JS CONTROLLER
+    // ═══════════════════════════════════════════════════════════════
 
-      // Select All
-      document.getElementById('notifSelectAllChk')?.addEventListener('change', function() {
-        const filtered = _notifStore.filter(n => {
-          if (_notifFilter === 'unread') return !n.read;
-          if (_notifFilter === 'emergency') return n.type === 'emergency';
-          return true;
+    let _notifAppData = [];
+    window._notifAppData = _notifAppData;
+    let _notifAppFilter = 'all';
+    let _notifAppSearch = '';
+    let _knownPendingAppIds = null;
+    let _notifFetchInProgress = false;
+
+    // Web Audio Synthesized Chime (Plays on new application in real-time)
+    function playLiveNotifChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(587.33, now); // D5
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(880.00, now + 0.12); // A5
+
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc1.stop(now + 0.35);
+        osc2.start(now + 0.12);
+        osc2.stop(now + 0.65);
+      } catch(e) {}
+    }
+    window.playLiveNotifChime = playLiveNotifChime;
+
+    // Floating Glass Toast for real-time live application notification
+    function showLiveNotifToast(cand, count) {
+      if (!cand) return;
+      let toast = document.getElementById('liveNotifToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'liveNotifToast';
+        toast.className = 'live-notif-toast';
+        document.body.appendChild(toast);
+      }
+      const role = (cand.role || cand.type || 'Staff').toLowerCase();
+      const roleLabel = role === 'doctor' ? 'Medical Doctor' : 'Clinical Nurse';
+      const name = cand.name || cand.fullName || 'Candidate';
+      const countMsg = count > 1 ? ` (+${count - 1} more)` : '';
+
+      toast.innerHTML = `
+        <div style="width:40px;height:40px;border-radius:12px;background:rgba(56,189,248,0.2);color:#38bdf8;border:1px solid rgba(56,189,248,0.45);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;">
+          🔔
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:0.68rem;font-weight:800;color:#38bdf8;text-transform:uppercase;letter-spacing:0.6px;background:rgba(56,189,248,0.15);padding:1px 6px;border-radius:4px;">LIVE NOW</span>
+            <span style="font-size:0.68rem;color:rgba(255,255,255,0.5);">Just Received</span>
+          </div>
+          <div style="font-size:0.88rem;font-weight:700;color:#fff;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}${countMsg}</div>
+          <div style="font-size:0.75rem;color:rgba(255,255,255,0.7);">New ${roleLabel} application submitted &bull; Click to review</div>
+        </div>
+        <button type="button" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:1.3rem;cursor:pointer;padding:0 4px;margin-left:4px;" onclick="event.stopPropagation();document.getElementById('liveNotifToast')?.remove();">&times;</button>
+      `;
+
+      toast.onclick = () => {
+        showSection('notification');
+        toast.remove();
+      };
+
+      clearTimeout(window._liveToastTimer);
+      window._liveToastTimer = setTimeout(() => {
+        const el = document.getElementById('liveNotifToast');
+        if (el) el.remove();
+      }, 8000);
+    }
+    window.showLiveNotifToast = showLiveNotifToast;
+
+    // Global tab switch function (called directly from onclick as robust fallback)
+    function switchNotifTab(btn, tabKey) {
+      document.querySelectorAll('#notifAppTabs .notif-app-tab').forEach(t => t.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      _notifAppFilter = tabKey;
+      renderNotifAppCards();
+    }
+    window.switchNotifTab = switchNotifTab;
+
+    function markNotifAsSeen() {
+      try {
+        localStorage.setItem('carewell_notif_last_seen_time', Date.now().toString());
+      } catch(e) {}
+      const sbBadge = document.getElementById('sbNotifBadge');
+      if (sbBadge) {
+        sbBadge.style.display = 'none';
+        sbBadge.classList.remove('live-pulse');
+      }
+      const notifDot = document.querySelector('.dash-notif-dot');
+      if (notifDot) notifDot.style.display = 'none';
+    }
+    window.markNotifAsSeen = markNotifAsSeen;
+
+    async function loadNotifAppData(isLivePing = false) {
+      if (_notifFetchInProgress) return;
+      _notifFetchInProgress = true;
+      try {
+        const res = await apiFetch('/api/contributions');
+        if (!res.ok) throw new Error('Failed to fetch (HTTP ' + res.status + ')');
+        const json = await res.json();
+        const incoming = Array.isArray(json) ? json : (json.contributions || json.data || []);
+
+        // Check for new pending applications
+        const pendingItems = incoming.filter(i => (i.status || 'Pending').toLowerCase() === 'pending');
+        const pendingIds = new Set(pendingItems.map(i => i._id));
+
+        if (_knownPendingAppIds !== null) {
+          const newOnes = pendingItems.filter(i => !_knownPendingAppIds.has(i._id));
+          if (newOnes.length > 0) {
+            playLiveNotifChime();
+            showLiveNotifToast(newOnes[0], newOnes.length);
+          }
+        }
+        _knownPendingAppIds = pendingIds;
+        _notifAppData = incoming;
+        window._notifAppData = _notifAppData;
+      } catch(e) {
+        console.warn('Notification live fetch error:', e);
+      } finally {
+        _notifFetchInProgress = false;
+      }
+      renderNotifAppCards();
+    }
+    window.loadNotifAppData = loadNotifAppData;
+
+    function renderNotifAppCards() {
+      const container = document.getElementById('notifAppCardList');
+      if (!container) return;
+
+      if (!Array.isArray(_notifAppData)) _notifAppData = [];
+
+      let filtered = [..._notifAppData];
+
+      // Tab filter:
+      // "All" strictly shows pending applications awaiting review (no verified or rejected).
+      // Verified and Rejected applications only appear when their dedicated tab is selected.
+      if (_notifAppFilter === 'Verified') {
+        filtered = filtered.filter(i => (i.status || '').toLowerCase() === 'verified');
+      } else if (_notifAppFilter === 'Rejected') {
+        filtered = filtered.filter(i => (i.status || '').toLowerCase() === 'rejected');
+      } else if (_notifAppFilter === 'Doctor') {
+        filtered = filtered.filter(i => (i.role || i.type || '').toLowerCase() === 'doctor');
+      } else if (_notifAppFilter === 'Nurse') {
+        filtered = filtered.filter(i => (i.role || i.type || '').toLowerCase() === 'nurse');
+      } else {
+        // 'all' or 'Pending' or default: strictly pending only (exclude verified and rejected)
+        filtered = filtered.filter(i => {
+          const s = (i.status || 'Pending').toLowerCase();
+          return s !== 'verified' && s !== 'rejected';
         });
-        if (this.checked) {
-          filtered.forEach(n => _selectedNotifIds.add(n.id));
+      }
+
+      // Search filter
+      if (_notifAppSearch) {
+        let searchTerm = _notifAppSearch.toLowerCase().trim();
+        let rolePrefix = null;
+        if (searchTerm.startsWith('doctor:')) {
+          rolePrefix = 'doctor';
+          searchTerm = searchTerm.slice(7).trim();
+        } else if (searchTerm.startsWith('nurse:')) {
+          rolePrefix = 'nurse';
+          searchTerm = searchTerm.slice(6).trim();
+        }
+        if (rolePrefix) {
+          filtered = filtered.filter(i => (i.role || i.type || '').toLowerCase() === rolePrefix);
+        }
+        if (searchTerm) {
+          filtered = filtered.filter(i => {
+            const name = (i.name || i.fullName || '').toLowerCase();
+            const email = (i.email || '').toLowerCase();
+            const phone = (i.phone || '').toLowerCase();
+            const clinic = (i.clinicName || '').toLowerCase();
+            const place = (i.place || '').toLowerCase();
+            return name.includes(searchTerm) || email.includes(searchTerm) || phone.includes(searchTerm) || clinic.includes(searchTerm) || place.includes(searchTerm);
+          });
+        }
+      }
+
+      // Update badges
+      const pendingCount = _notifAppData.filter(i => (i.status || 'Pending').toLowerCase() === 'pending').length;
+      const pendingBadge = document.getElementById('notifAppPendingBadge');
+      const totalBadge = document.getElementById('notifAppTotalBadge');
+      const sbBadge = document.getElementById('sbNotifBadge');
+      if (pendingBadge) pendingBadge.textContent = pendingCount + ' Pending';
+      if (totalBadge) totalBadge.textContent = _notifAppData.length + ' Total';
+
+      // Notification badge behavior: once checked / seen, hide the badge immediately.
+      const notifSec = document.getElementById('notification-section');
+      const isViewingNotif = notifSec && notifSec.style.display !== 'none';
+
+      if (isViewingNotif) {
+        markNotifAsSeen();
+      } else {
+        let lastSeenTime = 0;
+        try {
+          lastSeenTime = parseInt(localStorage.getItem('carewell_notif_last_seen_time') || '0', 10);
+        } catch(e) {}
+
+        if (lastSeenTime > 0) {
+          const unseenCount = _notifAppData.filter(i => {
+            const isPending = (i.status || 'Pending').toLowerCase() === 'pending';
+            if (!isPending) return false;
+            const created = i.createdAt ? new Date(i.createdAt).getTime() : 0;
+            return created > lastSeenTime;
+          }).length;
+
+          if (sbBadge) {
+            if (unseenCount > 0) {
+              sbBadge.textContent = unseenCount;
+              sbBadge.style.display = 'inline-flex';
+            } else {
+              sbBadge.style.display = 'none';
+            }
+          }
         } else {
-          _selectedNotifIds.clear();
+          if (sbBadge) {
+            if (pendingCount > 0) {
+              sbBadge.textContent = pendingCount;
+              sbBadge.style.display = 'inline-flex';
+            } else {
+              sbBadge.style.display = 'none';
+            }
+          }
         }
-        renderModernNotifications();
+      }
+
+      // Update Make PDF Button label based on active tab (Always keep button visible)
+      const pdfBtn = document.getElementById('notifMakePdfBtn');
+      const pdfBtnText = document.getElementById('notifMakePdfBtnText');
+      if (pdfBtn) {
+        pdfBtn.style.display = 'inline-flex';
+        if (pdfBtnText) {
+          if (_notifAppFilter === 'Verified') {
+            pdfBtnText.textContent = 'Make PDF (Verified)';
+          } else if (_notifAppFilter === 'Rejected') {
+            pdfBtnText.textContent = 'Make PDF (Rejected)';
+          } else {
+            pdfBtnText.textContent = 'Make PDF Report';
+          }
+        }
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="notif-empty-state"><svg viewBox="0 0 24 24" style="width:48px;height:48px;stroke:currentColor;fill:none;stroke-width:1.5;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div style="font-size:0.95rem;font-weight:600;">No applications found</div><div style="font-size:0.82rem;margin-top:4px;">Try adjusting your search or filter</div></div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const statusLower = (item.status || 'pending').toLowerCase();
+        const cardStatusClass = 'status-' + statusLower;
+        const candidateName = item.name || item.fullName || 'Candidate';
+        const role = (item.role || item.type || 'Staff').toLowerCase();
+        const roleBadgeText = role === 'doctor' ? 'Doctor' : 'Nurse';
+        const roleBadgeColor = role === 'doctor' ? '#38bdf8' : '#4ade80';
+        const roleBadgeBg = role === 'doctor' ? 'rgba(56,189,248,0.15)' : 'rgba(74,222,128,0.15)';
+        const roleBadgeBorder = role === 'doctor' ? 'rgba(56,189,248,0.3)' : 'rgba(74,222,128,0.3)';
+
+        const initials = (candidateName.trim().split(/\s+/).filter(Boolean).map(w => w[0] || '').join('').toUpperCase().slice(0, 2)) || 'CW';
+        const photoHtml = item.photo
+          ? '<img src="' + item.photo + '" alt="' + candidateName + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />'
+          : initials;
+
+        const subtitle = role === 'doctor'
+          ? (item.clinicName ? item.clinicName + ' &bull; ' : '') + (item.workingHours ? item.workingHours + ' &bull; ' : '') + 'Applied ' + _timeAgo(item.createdAt)
+          : (item.place ? item.place + ' &bull; ' : '') + (item.experience ? item.experience + ' &bull; ' : '') + 'Applied ' + _timeAgo(item.createdAt);
+
+        return '<div class="notif-app-card ' + cardStatusClass + '" onclick="openNotifAppDetailModal(\'' + item._id + '\')" title="Click to view ' + candidateName + '">'
+          + '<div class="notif-app-card-avatar">' + photoHtml + '</div>'
+          + '<div class="notif-app-card-info">'
+          + '<div style="display:flex; align-items:center; gap:8px;">'
+          + '<span class="notif-app-card-name">' + candidateName + '</span>'
+          + '<span style="font-size:0.68rem; font-weight:700; color:' + roleBadgeColor + '; background:' + roleBadgeBg + '; border:1px solid ' + roleBadgeBorder + '; padding:1px 6px; border-radius:999px;">' + roleBadgeText + '</span>'
+          + '</div>'
+          + '<div class="notif-app-card-role">' + subtitle + '</div>'
+          + '</div>'
+          + '<span class="notif-app-card-status ' + statusLower + '">' + (item.status || 'Pending') + '</span>'
+          + '</div>';
+      }).join('');
+    }
+    window.renderNotifAppCards = renderNotifAppCards;
+
+    function _timeAgo(dateStr) {
+      if (!dateStr) return 'recently';
+      const diff = Date.now() - new Date(dateStr).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + 'm ago';
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return hrs + 'h ago';
+      const days = Math.floor(hrs / 24);
+      return days + 'd ago';
+    }
+
+    function openNotifAppDetailModal(id) {
+      const item = _notifAppData.find(i => i._id === id);
+      if (!item) return;
+      const content = document.getElementById('notifAppDetailContent');
+      if (!content) return;
+
+      const candidateName = item.name || item.fullName || 'Candidate';
+      const role = (item.role || item.type || 'Staff').toLowerCase();
+      const roleDisplay = role === 'doctor' ? 'Medical Doctor' : 'Clinical Nurse';
+      const statusLower = (item.status || 'pending').toLowerCase();
+      const initials = (candidateName.trim().split(/\s+/).filter(Boolean).map(w => w[0] || '').join('').toUpperCase().slice(0, 2)) || 'CW';
+
+      let fields = [];
+      if (role === 'doctor') {
+        fields = [
+          ['Candidate Name', candidateName],
+          ['Application Role', roleDisplay],
+          ['Workplace Type', item.workplaceType || 'Clinic'],
+          ['Clinic / Hospital', item.clinicName || 'N/A'],
+          ['Working Hours', item.workingHours || 'N/A'],
+          ['Specialty', item.specialty || 'General Physician'],
+          ['Clinic Address', item.clinicAddress || item.place || 'N/A'],
+          ['Experience', item.experience || 'N/A'],
+          ['Email Address', item.email || 'N/A'],
+          ['Phone Number', item.phone || 'N/A'],
+          ['Application Status', item.status || 'Pending'],
+          ['Submission Date', item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'],
+        ];
+      } else {
+        fields = [
+          ['Candidate Name', candidateName],
+          ['Application Role', roleDisplay],
+          ['Working Hours', item.workingHours || 'N/A'],
+          ['Preferred Location / Place', item.place || 'N/A'],
+          ['Experience', item.experience || 'N/A'],
+          ['Candidate Age', item.age ? item.age + ' Years' : 'N/A'],
+          ['Specialty', item.specialty || 'Clinical Nursing'],
+          ['Email Address', item.email || 'N/A'],
+          ['Phone Number', item.phone || 'N/A'],
+          ['Application Status', item.status || 'Pending'],
+          ['Submission Date', item.createdAt ? new Date(item.createdAt).toLocaleString() : 'N/A'],
+        ];
+      }
+
+      let html = '<div style="display:flex; align-items:center; gap:16px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08);">';
+      if (item.photo) {
+        html += '<img src="' + item.photo + '" alt="' + candidateName + '" style="width:60px; height:60px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.15);" />';
+      } else {
+        html += '<div style="width:60px; height:60px; border-radius:50%; background:rgba(122,32,64,0.3); border:2px solid rgba(122,32,64,0.5); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:700; color:#e8a0b8;">' + initials + '</div>';
+      }
+      html += '<div>';
+      html += '<h3 style="margin:0; font-size:1.2rem; font-weight:700; color:#fff;">' + candidateName + '</h3>';
+      html += '<div style="display:flex; align-items:center; gap:8px; margin-top:4px;">';
+      html += '<span style="font-size:0.75rem; font-weight:600; color:' + (role === 'doctor' ? '#38bdf8' : '#4ade80') + ';">' + roleDisplay + '</span>';
+      html += '&bull;';
+      html += '<span class="notif-app-card-status ' + statusLower + '" style="padding:2px 8px; font-size:0.68rem;">' + (item.status || 'Pending') + '</span>';
+      html += '</div>';
+      html += '<div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:2px;">Applied: ' + _timeAgo(item.createdAt) + '</div>';
+      html += '</div></div>';
+
+      // Candidate description / statement
+      if (item.shortDescription || item.statement) {
+        const descText = item.shortDescription || item.statement;
+        html += '<div style="margin-bottom:16px;padding:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;">';
+        html += '<div style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">CANDIDATE STATEMENT / DESCRIPTION</div>';
+        html += '<div style="font-size:0.85rem;color:rgba(255,255,255,0.85);line-height:1.5;">' + descText + '</div>';
+        html += '</div>';
+      }
+
+      // Clinic photo preview if available (for doctors)
+      if (item.clinicPhoto) {
+        html += '<div style="margin-bottom:16px;padding:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;">';
+        html += '<div style="font-size:0.75rem;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">CLINIC / WORKPLACE PHOTO</div>';
+        html += '<img src="' + item.clinicPhoto + '" alt="Clinic" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px;" />';
+        html += '</div>';
+      }
+
+      fields.forEach(([label, value]) => {
+        if (!value) return;
+        html += '<div class="notif-detail-row"><span class="notif-detail-label">' + label + '</span><span class="notif-detail-value">' + value + '</span></div>';
       });
 
-      // Delete Selected
-      document.getElementById('notifDeleteSelectedBtn')?.addEventListener('click', () => {
-        if (_selectedNotifIds.size === 0) { showTrackNotice('No notifications selected.', 'err'); return; }
-        _notifStore = _notifStore.filter(n => !_selectedNotifIds.has(n.id));
-        _selectedNotifIds.clear();
-        renderModernNotifications();
-        showTrackNotice('Selected notifications deleted.', 'success');
-      });
+      // Action buttons (only for Pending)
+      if (item.status === 'Pending') {
+        html += '<div class="notif-detail-actions">';
+        html += '<button class="notif-btn-reject" onclick="rejectNotifApp(\'' + item._id + '\')">&#10008; Reject Application</button>';
+        html += '<button class="notif-btn-verify" onclick="verifyNotifApp(\'' + item._id + '\')">&#10004; Verify & Accept Candidate</button>';
+        html += '</div>';
+      }
 
-      // Delete All
-      document.getElementById('notifDeleteAllBtn')?.addEventListener('click', () => {
-        if (_notifStore.length === 0) { showTrackNotice('No notifications to delete.', 'err'); return; }
-        _notifStore = [];
-        _selectedNotifIds.clear();
-        renderModernNotifications();
-        showTrackNotice('All notifications deleted.', 'success');
-      });
+      content.innerHTML = html;
+      const modal = document.getElementById('notifAppDetailModal');
+      if (modal) modal.style.display = 'flex';
+    }
+    window.openNotifAppDetailModal = openNotifAppDetailModal;
 
-      // Mark All Read
-      document.getElementById('notifMarkAllReadBtn')?.addEventListener('click', () => {
-        _notifStore.forEach(n => n.read = true);
-        renderModernNotifications();
-        showTrackNotice('All notifications marked as read.', 'success');
-      });
+    function closeNotifAppDetailModal() {
+      const modal = document.getElementById('notifAppDetailModal');
+      if (modal) {
+        modal.style.display = 'none';
+        const content = document.getElementById('notifAppDetailContent');
+        if (content) content.innerHTML = '';
+      }
+    }
+    window.closeNotifAppDetailModal = closeNotifAppDetailModal;
 
-      // Card click — checkbox toggle & action button
-      document.getElementById('modernNotifList')?.addEventListener('click', (e) => {
-        const chk = e.target.closest('.notif-card-chk');
-        if (chk) {
-          const id = chk.getAttribute('data-id');
-          if (chk.checked) _selectedNotifIds.add(id);
-          else _selectedNotifIds.delete(id);
-          const selCount = document.getElementById('notifSelectedCount');
-          if (selCount) selCount.textContent = _selectedNotifIds.size;
+    async function verifyNotifApp(id) {
+      try {
+        const res = await apiFetch('/api/contributions/' + id + '/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        if (!res.ok) throw new Error('Verify failed');
+        showTrackNotice('✓ Profile accepted! Acceptance email sent to candidate.', 'ok');
+        closeNotifAppDetailModal();
+        await loadNotifAppData();
+      } catch(e) {
+        showTrackNotice('Failed to verify: ' + e.message, 'err');
+      }
+    }
+    window.verifyNotifApp = verifyNotifApp;
+
+    async function rejectNotifApp(id) {
+      const reason = prompt('Optional: Enter rejection reason (or leave blank):');
+      try {
+        const body = {};
+        if (reason && reason.trim()) body.reason = reason.trim();
+        const res = await apiFetch('/api/contributions/' + id + '/reject', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('Reject failed');
+        showTrackNotice('Application rejected & notification email sent.', 'ok');
+        closeNotifAppDetailModal();
+        await loadNotifAppData();
+      } catch(e) {
+        showTrackNotice('Failed to reject: ' + e.message, 'err');
+      }
+    }
+    window.rejectNotifApp = rejectNotifApp;
+
+    // ═══════════════════════════════════════════════════════════════
+    //  PDF REPORT BUILDER & SHARING CONTROLLER
+    // ═══════════════════════════════════════════════════════════════
+
+    let _currentPdfBlob = null;
+    let _currentPdfFilename = '';
+    let _currentPdfTitle = '';
+    let _currentPdfCount = 0;
+
+    function openNotifPdfModal(targetStatus) {
+      const modal = document.getElementById('notifPdfConfigModal');
+      if (!modal) return;
+
+      const status = targetStatus || (_notifAppFilter === 'Rejected' ? 'Rejected' : 'Verified');
+      const statusSelect = document.getElementById('notifPdfStatusSelect');
+      if (statusSelect) statusSelect.value = status;
+
+      const titleEl = document.getElementById('notifPdfModalTitle');
+      if (titleEl) {
+        titleEl.textContent = `Generate ${status} Candidates PDF Report`;
+      }
+
+      // Hide or show rejection reason checkbox wrapper depending on status
+      const reasonWrap = document.getElementById('pdfField_reason_wrap');
+      if (reasonWrap) {
+        reasonWrap.style.display = status === 'Rejected' ? 'flex' : 'none';
+      }
+
+      // Default: check all checkboxes
+      toggleAllPdfFields(true);
+
+      updatePdfCandidatePreviewCount();
+      modal.style.display = 'flex';
+    }
+    window.openNotifPdfModal = openNotifPdfModal;
+
+    function closeNotifPdfConfigModal() {
+      const modal = document.getElementById('notifPdfConfigModal');
+      if (modal) modal.style.display = 'none';
+    }
+    window.closeNotifPdfConfigModal = closeNotifPdfConfigModal;
+
+    function toggleAllPdfFields(checked) {
+      const container = document.getElementById('notifPdfFieldsContainer');
+      if (!container) return;
+      container.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+        chk.checked = !!checked;
+      });
+    }
+    window.toggleAllPdfFields = toggleAllPdfFields;
+
+    function updatePdfCandidatePreviewCount() {
+      const status = document.getElementById('notifPdfStatusSelect')?.value || 'Verified';
+      const role = document.getElementById('notifPdfRoleSelect')?.value || 'all';
+
+      // Update rejection reason checkbox visibility
+      const reasonWrap = document.getElementById('pdfField_reason_wrap');
+      if (reasonWrap) {
+        reasonWrap.style.display = status === 'Rejected' ? 'flex' : 'none';
+      }
+
+      const titleEl = document.getElementById('notifPdfModalTitle');
+      if (titleEl) {
+        titleEl.textContent = `Generate ${status} Candidates PDF Report`;
+      }
+
+      let list = _notifAppData.filter(i => (i.status || '').toLowerCase() === status.toLowerCase());
+      if (role !== 'all') {
+        list = list.filter(i => (i.role || i.type || '').toLowerCase() === role.toLowerCase());
+      }
+
+      const countText = document.getElementById('notifPdfPreviewCountText');
+      if (countText) {
+        countText.innerHTML = `Found <strong style="color:#fff;">${list.length}</strong> ${status.toLowerCase()} candidate(s) for export`;
+      }
+    }
+    window.updatePdfCandidatePreviewCount = updatePdfCandidatePreviewCount;
+
+    async function executeGeneratePdfReport() {
+      const status = document.getElementById('notifPdfStatusSelect')?.value || 'Verified';
+      const role = document.getElementById('notifPdfRoleSelect')?.value || 'all';
+
+      let list = _notifAppData.filter(i => (i.status || '').toLowerCase() === status.toLowerCase());
+      if (role !== 'all') {
+        list = list.filter(i => (i.role || i.type || '').toLowerCase() === role.toLowerCase());
+      }
+
+      if (list.length === 0) {
+        showTrackNotice(`No ${status.toLowerCase()} candidates found to export.`, 'err');
+        return;
+      }
+
+      const fields = {
+        photo: !!document.getElementById('pdfField_photo')?.checked,
+        name: !!document.getElementById('pdfField_name')?.checked,
+        role: !!document.getElementById('pdfField_role')?.checked,
+        status: !!document.getElementById('pdfField_status')?.checked,
+        email: !!document.getElementById('pdfField_email')?.checked,
+        phone: !!document.getElementById('pdfField_phone')?.checked,
+        clinicName: !!document.getElementById('pdfField_clinic')?.checked,
+        specialty: !!document.getElementById('pdfField_specialty')?.checked,
+        workingHours: !!document.getElementById('pdfField_hours')?.checked,
+        place: !!document.getElementById('pdfField_place')?.checked,
+        experience: !!document.getElementById('pdfField_experience')?.checked,
+        age: !!document.getElementById('pdfField_age')?.checked,
+        statement: !!document.getElementById('pdfField_statement')?.checked,
+        date: !!document.getElementById('pdfField_date')?.checked,
+        reason: !!document.getElementById('pdfField_reason')?.checked,
+      };
+
+      const genBtn = document.getElementById('notifPdfGenerateBtn');
+      const originalText = genBtn ? genBtn.innerHTML : '';
+      if (genBtn) {
+        genBtn.disabled = true;
+        genBtn.innerHTML = '<span>⏳</span> Rendering PDF...';
+      }
+
+      try {
+        const isVerified = status.toLowerCase() === 'verified';
+        const isPending = status.toLowerCase() === 'pending';
+
+        const reportTitle = isVerified
+          ? 'OFFICIAL VERIFIED MEDICAL & CLINICAL STAFF REGISTRY'
+          : isPending
+          ? 'OFFICIAL PENDING CLINICAL APPLICATIONS REGISTRY'
+          : 'AUDIT REPORT — REJECTED CLINICAL APPLICATIONS';
+        
+        const timestampStr = new Date().toISOString().slice(0, 10);
+        const filename = `CareWell_${status}_Candidates_Report_${timestampStr}.pdf`;
+
+        // Build HTML template inside an isolated hidden wrapper
+        const reportWrapper = document.createElement('div');
+        reportWrapper.id = 'carewellPdfWrapper';
+        reportWrapper.style.position = 'fixed';
+        reportWrapper.style.top = '0';
+        reportWrapper.style.left = '0';
+        reportWrapper.style.width = '0';
+        reportWrapper.style.height = '0';
+        reportWrapper.style.overflow = 'hidden';
+        reportWrapper.style.opacity = '0';
+        reportWrapper.style.pointerEvents = 'none';
+        reportWrapper.style.zIndex = '-99999';
+
+        const reportDom = document.createElement('div');
+        reportDom.id = 'carewellPdfReportVirtualRoot';
+        reportDom.style.width = '700px';
+        reportDom.style.maxWidth = '700px';
+        reportDom.style.padding = '20px 24px';
+        reportDom.style.background = '#ffffff';
+        reportDom.style.color = '#0f172a';
+        reportDom.style.fontFamily = 'Arial, Helvetica, sans-serif';
+        reportDom.style.boxSizing = 'border-box';
+        reportDom.style.position = 'static';
+        reportDom.style.margin = '0';
+
+        const statusBadgeBg = isVerified ? '#ecfdf5' : isPending ? '#fef3c7' : '#fef2f2';
+        const statusBadgeBorder = isVerified ? '#10b981' : isPending ? '#f59e0b' : '#ef4444';
+        const statusBadgeColor = isVerified ? '#065f46' : isPending ? '#92400e' : '#991b1b';
+
+        let html = '';
+        // Header
+        html += '<div style="border-bottom: 2px solid #0b4f8c; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 14px;">';
+        html += '  <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">';
+        html += '    <img src="Main_logo_transparent_img_screen7.png" onerror="this.onerror=null; this.src=\'screen7-logo-clean.png\';" alt="CareWell Logo" style="width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; border-radius: 8px;" />';
+        html += '    <div style="flex: 1; min-width: 0;">';
+        html += '      <div style="font-size: 19px; font-weight: 800; color: #0b4f8c; letter-spacing: -0.5px; line-height: 1.2;">CAREWELL NURSING CARE</div>';
+        html += '      <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px;">Clinical Administration &amp; Staffing Directorate</div>';
+        html += '      <div style="font-size: 13px; font-weight: 800; color: #1e293b; margin-top: 4px; line-height: 1.3;">' + reportTitle + '</div>';
+        html += '    </div>';
+        html += '  </div>';
+        html += '  <div style="text-align: right; flex-shrink: 0; padding-right: 4px;">';
+        html += '    <span style="display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px; background: ' + statusBadgeBg + '; border: 1px solid ' + statusBadgeBorder + '; color: ' + statusBadgeColor + '; white-space: nowrap;">' + status.toUpperCase() + ' (' + list.length + ')</span>';
+        html += '    <div style="font-size: 10px; color: #64748b; margin-top: 5px; white-space: nowrap;">Date: ' + new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + '</div>';
+        html += '    <div style="font-size: 10px; color: #64748b; margin-top: 2px; white-space: nowrap;">Ref: CW-REP-' + Date.now().toString().slice(-6) + '</div>';
+        html += '  </div>';
+        html += '</div>';
+
+        // Candidate Cards Loop
+        html += '<div style="display: flex; flex-direction: column; gap: 14px;">';
+
+        list.forEach((cand, idx) => {
+          const candRole = (cand.role || cand.type || 'doctor').toLowerCase();
+          const roleLabel = candRole === 'doctor' ? 'Medical Doctor' : 'Clinical Nurse';
+          const candName = cand.name || cand.fullName || `Candidate #${idx + 1}`;
+          const initials = candName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+
+          const cardBorderColor = isVerified ? '#10b981' : isPending ? '#f59e0b' : '#ef4444';
+          const roleColor = candRole === 'doctor' ? '#0284c7' : '#059669';
+          const roleBg = candRole === 'doctor' ? '#f0f9ff' : '#f0fdf4';
+          const roleBorder = candRole === 'doctor' ? '#bae6fd' : '#bbf7d0';
+
+          html += '<div style="page-break-inside: avoid; break-inside: avoid; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid ' + cardBorderColor + '; border-radius: 8px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">';
+          
+          // Card Top Row
+          html += '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;">';
+          html += '  <div style="display: flex; align-items: center; gap: 12px;">';
+          
+          if (fields.photo) {
+            if (cand.photo) {
+              html += '    <img src="' + cand.photo + '" alt="' + candName + '" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid #cbd5e1;" onerror="this.style.display=\'none\'" />';
+            } else {
+              html += '    <div style="width: 44px; height: 44px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; border: 1px solid #c7d2fe;">' + initials + '</div>';
+            }
+          }
+
+          html += '    <div>';
+          if (fields.name) {
+            html += '      <div style="font-size: 14px; font-weight: 700; color: #0f172a;">' + candName + '</div>';
+          }
+          if (fields.role) {
+            html += '      <span style="display: inline-block; font-size: 10px; font-weight: 700; color: ' + roleColor + '; background: ' + roleBg + '; border: 1px solid ' + roleBorder + '; padding: 2px 7px; border-radius: 999px; margin-top: 2px;">' + roleLabel + '</span>';
+          }
+          html += '    </div>';
+          html += '  </div>';
+
+          if (fields.status) {
+            html += '  <div>';
+            html += '    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: ' + statusBadgeBg + '; border: 1px solid ' + statusBadgeBorder + '; color: ' + statusBadgeColor + ';">' + (cand.status || status) + '</span>';
+            html += '  </div>';
+          }
+          html += '</div>';
+
+          // Info Table / Key-Values
+          html += '<table style="width: 100%; border-collapse: collapse; font-size: 11px; color: #334155; margin-bottom: 6px;">';
+          html += '  <tbody>';
+
+          const rows = [];
+          if (fields.email && cand.email) rows.push(['Email Address', cand.email]);
+          if (fields.phone && cand.phone) rows.push(['Phone Number', cand.phone]);
+          if (fields.clinicName && cand.clinicName) rows.push(['Clinic / Hospital', cand.clinicName + (cand.workplaceType ? ' (' + cand.workplaceType + ')' : '')]);
+          if (fields.specialty && cand.specialty) rows.push(['Medical Specialty', cand.specialty]);
+          if (fields.workingHours && cand.workingHours) rows.push(['Working Hours', cand.workingHours]);
+          if (fields.place && cand.place) rows.push(['Location / Place', cand.place]);
+          if (fields.experience && cand.experience) rows.push(['Experience', cand.experience]);
+          if (fields.age && cand.age) rows.push(['Candidate Age', cand.age + ' Yrs']);
+          if (fields.date) {
+            const dt = cand.createdAt ? new Date(cand.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently';
+            rows.push(['Submitted Date', dt]);
+          }
+
+          for (let i = 0; i < rows.length; i += 2) {
+            html += '    <tr>';
+            html += '      <td style="padding: 4px 6px; width: 18%; font-weight: 700; color: #64748b;">' + rows[i][0] + ':</td>';
+            html += '      <td style="padding: 4px 6px; width: 32%; color: #0f172a; word-break: break-all;">' + rows[i][1] + '</td>';
+            if (rows[i + 1]) {
+              html += '      <td style="padding: 4px 6px; width: 18%; font-weight: 700; color: #64748b;">' + rows[i + 1][0] + ':</td>';
+              html += '      <td style="padding: 4px 6px; width: 32%; color: #0f172a; word-break: break-all;">' + rows[i + 1][1] + '</td>';
+            } else {
+              html += '      <td style="width: 18%;"></td><td style="width: 32%;"></td>';
+            }
+            html += '    </tr>';
+          }
+
+          html += '  </tbody>';
+          html += '</table>';
+
+          // Candidate Statement
+          if (fields.statement && (cand.shortDescription || cand.statement)) {
+            const desc = cand.shortDescription || cand.statement;
+            html += '<div style="margin-top: 6px; padding: 6px 10px; background: #f1f5f9; border-left: 3px solid #94a3b8; border-radius: 4px; font-size: 10px; color: #475569; line-height: 1.4;">';
+            html += '  <strong style="color: #334155;">Statement: </strong> &ldquo;' + desc + '&rdquo;';
+            html += '</div>';
+          }
+
+          // Rejection Reason (if rejected and checked)
+          if (fields.reason && !isVerified && (cand.rejectionReason || cand.reason)) {
+            const note = cand.rejectionReason || cand.reason;
+            html += '<div style="margin-top: 6px; padding: 6px 10px; background: #fef2f2; border: 1px solid #fee2e2; border-left: 3px solid #ef4444; border-radius: 4px; font-size: 10px; color: #991b1b; line-height: 1.4;">';
+            html += '  <strong>Review Rejection Note: </strong> ' + note;
+            html += '</div>';
+          }
+
+          html += '</div>'; // end card
+        });
+
+        html += '</div>'; // end candidates container
+
+        // Document Footer
+        html += '<div style="border-top: 1px solid #e2e8f0; margin-top: 22px; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; color: #94a3b8;">';
+        html += '  <div style="display: flex; align-items: center; gap: 6px;">';
+        html += '    <img src="Main_logo_transparent_img_screen7.png" onerror="this.onerror=null; this.src=\'screen7-logo-clean.png\';" alt="" style="width: 14px; height: 14px; object-fit: contain;" />';
+        html += '    <span>CareWell Nursing Care &amp; Clinical Directorate &bull; Confidential Administrative Record</span>';
+        html += '  </div>';
+        html += '  <div style="text-align: right; padding-right: 4px;">Page generated automatically &bull; Head Admin Portal</div>';
+        html += '</div>';
+
+        reportDom.innerHTML = html;
+        reportWrapper.appendChild(reportDom);
+        document.body.appendChild(reportWrapper);
+
+        // Preload any images inside reportDom
+        const imgs = Array.from(reportDom.querySelectorAll('img'));
+        if (imgs.length > 0) {
+          await Promise.all(imgs.map(img => {
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+            return new Promise(res => {
+              img.onload = res;
+              img.onerror = res;
+              setTimeout(res, 2000);
+            });
+          }));
+        }
+
+        // html2pdf options
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            scrollY: 0,
+            scrollX: 0
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        // Ensure html2pdf is loaded, with dynamic CDN fallback if necessary
+        if (typeof html2pdf !== 'function') {
+          try {
+            await new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+              s.onload = resolve;
+              s.onerror = reject;
+              document.head.appendChild(s);
+            });
+          } catch(e) {
+            console.warn('CDN html2pdf fallback load failed:', e);
+          }
+        }
+
+        if (typeof html2pdf === 'function') {
+          const pdfBlob = await html2pdf().set(opt).from(reportDom).output('blob');
+          reportWrapper.remove();
+
+          _currentPdfBlob = pdfBlob;
+          window._currentPdfBlob = pdfBlob;
+          _currentPdfFilename = filename;
+          window._currentPdfFilename = filename;
+          _currentPdfTitle = reportTitle;
+          _currentPdfCount = list.length;
+
+          closeNotifPdfConfigModal();
+          openPdfReadyModal(filename, list.length, status);
+        } else {
+          // Fallback if library failed to load
+          reportWrapper.style.width = 'auto';
+          reportWrapper.style.height = 'auto';
+          reportWrapper.style.overflow = 'visible';
+          reportWrapper.style.opacity = '1';
+          window.print();
+          reportWrapper.remove();
+          closeNotifPdfConfigModal();
+        }
+
+      } catch (err) {
+        console.error('PDF generation error:', err);
+        showTrackNotice('Failed to generate PDF: ' + err.message, 'err');
+      } finally {
+        if (genBtn) {
+          genBtn.disabled = false;
+          genBtn.innerHTML = originalText;
+        }
+      }
+    }
+    window.executeGeneratePdfReport = executeGeneratePdfReport;
+
+    function openPdfReadyModal(filename, count, status) {
+      const modal = document.getElementById('notifPdfReadyModal');
+      if (!modal) return;
+
+      const titleEl = document.getElementById('notifPdfReadyTitle');
+      const filenameEl = document.getElementById('notifPdfReadyFilename');
+      const statsEl = document.getElementById('notifPdfReadyStats');
+
+      if (titleEl) titleEl.textContent = `${status} Candidates PDF Ready!`;
+      if (filenameEl) filenameEl.textContent = filename;
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span style="color:rgba(255,255,255,0.6);">Total Candidates:</span>
+            <strong style="color:#fff;">${count} Record(s)</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span style="color:rgba(255,255,255,0.6);">Report Scope:</span>
+            <span style="font-weight:700; color:${status === 'Verified' ? '#4ade80' : '#f87171'};">${status} Status</span>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span style="color:rgba(255,255,255,0.6);">Generated On:</span>
+            <span style="color:rgba(255,255,255,0.85);">${new Date().toLocaleString()}</span>
+          </div>
+        `;
+      }
+
+      modal.style.display = 'flex';
+    }
+    window.openPdfReadyModal = openPdfReadyModal;
+
+    function closeNotifPdfReadyModal() {
+      const modal = document.getElementById('notifPdfReadyModal');
+      if (modal) modal.style.display = 'none';
+    }
+    window.closeNotifPdfReadyModal = closeNotifPdfReadyModal;
+
+    function downloadCurrentPdf() {
+      if (!_currentPdfBlob) {
+        showTrackNotice('No PDF file available to download.', 'err');
+        return;
+      }
+      const url = URL.createObjectURL(_currentPdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = _currentPdfFilename || 'CareWell_Candidates_Report.pdf';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 500);
+      showTrackNotice('✓ PDF report downloaded successfully!', 'ok');
+    }
+    window.downloadCurrentPdf = downloadCurrentPdf;
+
+    async function shareCurrentPdf() {
+      if (!_currentPdfBlob) {
+        showTrackNotice('No PDF file available to share.', 'err');
+        return;
+      }
+
+      const filename = _currentPdfFilename || 'CareWell_Candidates_Report.pdf';
+      const file = new File([_currentPdfBlob], filename, { type: 'application/pdf' });
+      const shareData = {
+        files: [file],
+        title: _currentPdfTitle || 'CareWell Candidates Report',
+        text: `CareWell Medical Staffing Report (${_currentPdfCount} candidates).`
+      };
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share(shareData);
+          showTrackNotice('✓ PDF shared successfully!', 'ok');
           return;
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+          console.warn('Share API error, opening fallback options:', e);
         }
-        const actionBtn = e.target.closest('.notif-action-btn');
-        if (actionBtn) {
-          const id = actionBtn.getAttribute('data-id');
-          const notif = _notifStore.find(n => n.id === id);
-          if (notif) { notif.read = true; if (typeof notif.action === 'function') notif.action(); }
-          return;
-        }
-        // Click on card body — mark read
-        const card = e.target.closest('.modern-notif-card');
-        if (card) {
-          const id = card.getAttribute('data-id');
-          const notif = _notifStore.find(n => n.id === id);
-          if (notif && !notif.read) { notif.read = true; renderModernNotifications(); }
-        }
-      });
-    })();
+      }
 
-    // Initial render
-    renderModernNotifications();
+      // Fallback sharing options
+      const shareText = encodeURIComponent(`CareWell Candidates Report: ${_currentPdfTitle} (${_currentPdfCount} records). Generated on ${new Date().toLocaleDateString()}.`);
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${shareText}`;
+      const mailUrl = `mailto:?subject=${encodeURIComponent(_currentPdfTitle)}&body=${shareText}`;
+
+      // Download file automatically so user has the file ready to attach
+      downloadCurrentPdf();
+
+      const choice = confirm('Native file sharing is not supported by your desktop browser.\n\nThe PDF has been downloaded to your computer.\n\nWould you like to open WhatsApp to share the report summary now?');
+      if (choice) {
+        window.open(whatsappUrl, '_blank');
+      }
+    }
+    window.shareCurrentPdf = shareCurrentPdf;
+
+    function previewCurrentPdf() {
+      if (!_currentPdfBlob) {
+        showTrackNotice('No PDF available to preview.', 'err');
+        return;
+      }
+      const url = URL.createObjectURL(_currentPdfBlob);
+      window.open(url, '_blank');
+    }
+    window.previewCurrentPdf = previewCurrentPdf;
+
+    function printCurrentPdfPreview() {
+      if (!_currentPdfBlob) {
+        showTrackNotice('No PDF available to print.', 'err');
+        return;
+      }
+      const url = URL.createObjectURL(_currentPdfBlob);
+      const printWindow = window.open(url, '_blank');
+      if (printWindow) {
+        printWindow.focus();
+        setTimeout(() => {
+          try { printWindow.print(); } catch(e) {}
+        }, 800);
+      }
+    }
+    window.printCurrentPdfPreview = printCurrentPdfPreview;
+
+    // Tab click handler
+    document.getElementById('notifAppTabs')?.addEventListener('click', (e) => {
+      const tab = e.target.closest('.notif-app-tab');
+      if (!tab) return;
+      document.querySelectorAll('#notifAppTabs .notif-app-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      _notifAppFilter = tab.dataset.tab;
+      renderNotifAppCards();
+    });
+
+    // Search handler
+    document.getElementById('notifAppSearchInput')?.addEventListener('input', function() {
+      _notifAppSearch = this.value;
+      renderNotifAppCards();
+    });
+
+    // Modal backdrop click to close
+    document.getElementById('notifAppDetailModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'notifAppDetailModal') closeNotifAppDetailModal();
+    });
+    document.getElementById('notifPdfConfigModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'notifPdfConfigModal') closeNotifPdfConfigModal();
+    });
+    document.getElementById('notifPdfReadyModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'notifPdfReadyModal') closeNotifPdfReadyModal();
+    });
+
+    // Update SECTIONS onShow to load data and mark as seen
+    if (SECTIONS['notification']) {
+      const origOnShow = SECTIONS['notification'].onShow;
+      SECTIONS['notification'].onShow = () => {
+        markNotifAsSeen();
+        loadNotifAppData();
+        if (origOnShow) origOnShow();
+      };
+    }
+
+    // Sidebar notification button click: immediately clear badge
+    document.querySelector('.sb-item[data-section="notification"]')?.addEventListener('click', () => {
+      markNotifAsSeen();
+    });
+
+    // ═══════════════════════════════════════════════════════════════
+    //  REAL-TIME LIVE NOTIFICATION SYNC (NO REFRESH REQUIRED)
+    // ═══════════════════════════════════════════════════════════════
+
+    // 1. Continuous Live Polling every 2 seconds (Always runs in background)
+    setInterval(() => {
+      loadNotifAppData();
+    }, 2000);
+
+    // 2. Instant Cross-Tab Broadcast Channel listener
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const liveNotifChannel = new BroadcastChannel('carewell_live_notifications');
+        liveNotifChannel.onmessage = (evt) => {
+          if (evt && evt.data && evt.data.type === 'NEW_CONTRIBUTION') {
+            loadNotifAppData(true);
+          }
+        };
+      } catch(e) {}
+    }
+
+    // 3. Instant Cross-Tab Storage Event listener
+    window.addEventListener('storage', (evt) => {
+      if (evt && evt.key === 'carewell_live_contribution_ping') {
+        loadNotifAppData(true);
+      }
+    });
+
+    // 4. Instant sync on Tab Focus or Visibility Change
+    window.addEventListener('focus', () => {
+      loadNotifAppData();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        loadNotifAppData();
+      }
+    });
+
+    // Initial load
+    loadNotifAppData();
     // Also update message-staff onShow to fetch doctors too
     if (SECTIONS['message-staff'] && SECTIONS['message-staff'].onShow) {
       const _origMsgShow = SECTIONS['message-staff'].onShow;

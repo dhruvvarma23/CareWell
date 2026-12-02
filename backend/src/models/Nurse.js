@@ -120,8 +120,18 @@ const NurseSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    aadhaarNumber: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     panPhoto: {
       type: String,
+      default: "",
+    },
+    panNumber: {
+      type: String,
+      trim: true,
       default: "",
     },
     role: {

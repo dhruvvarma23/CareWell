@@ -1,16 +1,44 @@
 const express = require("express");
 const { Service } = require("../models/Service");
+const { servicesCatalog } = require("../data/servicesCatalog");
 
 const servicesRouter = express.Router();
+
+// Helper to seed services if empty
+async function ensureServicesSeeded() {
+  const count = await Service.countDocuments();
+  if (count === 0) {
+    console.log("[SERVICES] Seeding 60 CareWell services into MongoDB...");
+    await Service.insertMany(servicesCatalog);
+    console.log("[SERVICES] 60 services successfully seeded!");
+  }
+}
 
 // GET all services
 servicesRouter.get("/", async (req, res) => {
   try {
-    const services = await Service.find().sort({ createdAt: -1 });
+    await ensureServicesSeeded();
+    const services = await Service.find().sort({ createdAt: 1 });
     return res.json({ success: true, services });
   } catch (error) {
     console.error("Failed to fetch services:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch services." });
+  }
+});
+
+// POST seed or re-seed catalog
+servicesRouter.post("/seed", async (req, res) => {
+  try {
+    const force = Boolean(req.body?.force);
+    if (force) {
+      await Service.deleteMany({});
+    }
+    await ensureServicesSeeded();
+    const services = await Service.find().sort({ createdAt: 1 });
+    return res.json({ success: true, message: "Catalog seeded successfully!", count: services.length, services });
+  } catch (error) {
+    console.error("Failed to seed services:", error);
+    return res.status(500).json({ success: false, message: "Failed to seed services." });
   }
 });
 
@@ -25,8 +53,8 @@ servicesRouter.post("/", async (req, res) => {
     if (!description || typeof description !== "string" || !description.trim()) {
       return res.status(400).json({ success: false, message: "Service description is required." });
     }
-    if (price === undefined || price === null || isNaN(Number(price)) || Number(price) < 0) {
-      return res.status(400).json({ success: false, message: "Valid non-negative price is required." });
+    if (price === undefined || price === null || isNaN(Number(price)) || Number(price) < 0 || Number(price) > 10000) {
+      return res.status(400).json({ success: false, message: "Valid price between ₹0 and ₹10,000 is required." });
     }
     if (!category || typeof category !== "string" || !category.trim()) {
       return res.status(400).json({ success: false, message: "Category is required." });
@@ -59,10 +87,11 @@ servicesRouter.patch("/:id", async (req, res) => {
     const updates = { ...req.body };
 
     if (updates.price !== undefined) {
-      if (isNaN(Number(updates.price)) || Number(updates.price) < 0) {
-        return res.status(400).json({ success: false, message: "Valid non-negative price is required." });
+      const numPrice = Number(updates.price);
+      if (isNaN(numPrice) || numPrice < 0 || numPrice > 10000) {
+        return res.status(400).json({ success: false, message: "Valid price between ₹0 and ₹10,000 is required." });
       }
-      updates.price = Number(updates.price);
+      updates.price = numPrice;
     }
 
     const updatedService = await Service.findByIdAndUpdate(id, updates, { new: true, runValidators: true });

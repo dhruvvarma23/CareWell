@@ -36,6 +36,8 @@
     }
     pushUnique('http://127.0.0.1:3000');
     pushUnique('http://localhost:3000');
+    pushUnique('http://127.0.0.1:3001');
+    pushUnique('http://localhost:3001');
     pushUnique(DEFAULT_PRODUCTION_API_BASE_URL);
   } else {
     // Running on production / deployed — prefer production URL, never add localhost

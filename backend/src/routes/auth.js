@@ -1292,4 +1292,427 @@ authRouter.post("/send-notification", async (req, res) => {
   }
 });
 
+/* ─── Dedicated Doctor & Nurse Credentials Change (OTP via Email) ───── */
+
+async function findOrSeedStaff(role, identifier, email) {
+  let staff = null;
+  const idLower = String(identifier || "").toLowerCase().trim();
+  const idTrim = String(identifier || "").trim();
+  const emLower = String(email || "").toLowerCase().trim();
+
+  const idQuery = [];
+  if (idTrim) {
+    const escaped = idTrim.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    idQuery.push(
+      { username: idTrim },
+      { username: new RegExp(`^${escaped}$`, "i") },
+      { nurseId: idTrim },
+      { nurseId: idTrim.toUpperCase() },
+      { doctorId: idTrim },
+      { doctorId: idTrim.toUpperCase() },
+      { email: idTrim.toLowerCase() },
+      { name: idTrim },
+      { name: new RegExp(`^${escaped}$`, "i") },
+      { name: new RegExp(escaped, "i") }
+    );
+    // Also match individual name words (e.g. "Seema" or "Rahul" or "Dhruv")
+    const words = idTrim.split(/\s+/).filter(w => w.length >= 3 && !["the", "and", "dr.", "nurse"].includes(w.toLowerCase()));
+    for (const w of words) {
+      const escW = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      idQuery.push({ name: new RegExp(escW, "i") });
+    }
+  }
+  if (emLower) {
+    const escEm = emLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    idQuery.push({ email: emLower }, { email: new RegExp(`^${escEm}$`, "i") });
+  }
+
+  if (role === "nurse") {
+    if (idQuery.length > 0) {
+      staff = await Nurse.findOne({ $or: idQuery });
+    }
+    // If not found and identifier is empty, fallback to the latest active nurse in DB
+    if (!staff && !idTrim && !emLower) {
+      staff = await Nurse.findOne().sort({ createdAt: -1 });
+    }
+  } else if (role === "doctor") {
+    if (idQuery.length > 0) {
+      staff = await Doctor.findOne({ $or: idQuery });
+    }
+    // If not found and identifier is empty, fallback to the latest doctor in DB
+    if (!staff && !idTrim && !emLower) {
+      staff = await Doctor.findOne().sort({ createdAt: -1 });
+    }
+  }
+
+  if (!staff && idQuery.length > 0) {
+    staff = await Doctor.findOne({ $or: idQuery }) || await Nurse.findOne({ $or: idQuery });
+  }
+
+  return staff;
+}
+
+// 1. Staff Account Info Fetch
+authRouter.get("/staff/profile", async (req, res) => {
+  try {
+    const role = String(req.query?.role || "").toLowerCase();
+    const identifier = String(req.query?.identifier || "").trim();
+    const email = String(req.query?.email || "").trim().toLowerCase();
+
+    const staff = await findOrSeedStaff(role, identifier, email);
+
+    if (!staff) {
+      return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "Staff record not found." });
+    }
+
+    return res.json({
+      ok: true,
+      staff: {
+        id: staff.doctorId || staff.nurseId || "",
+        name: staff.name || "",
+        role: staff.role || (staff.doctorId ? "Doctor" : "Nurse"),
+        specialty: staff.specialty || "",
+        email: staff.email || "",
+        phone: staff.phone || "",
+        username: staff.username || "",
+        avatar: staff.photo || staff.doctorPhoto || ""
+      }
+    });
+  } catch (err) {
+    console.error("staff profile error:", err);
+    return res.status(500).json({ ok: false, message: "Failed to load staff profile." });
+  }
+});
+
+// 1b. Verify Current Credentials (before allowing change)
+authRouter.post("/staff/verify-current-creds", async (req, res) => {
+  try {
+    const role = String(req.body?.role || "").toLowerCase();
+    const currentUsername = String(req.body?.currentUsername || req.body?.identifier || "").trim();
+    const currentPassword = String(req.body?.currentPassword || "").trim();
+    const fallbackId = String(req.body?.identifier || "").trim();
+
+    if (!currentUsername || !currentPassword) {
+      return res.status(400).json({ ok: false, code: "MISSING_FIELDS", message: "Current username and password are required." });
+    }
+
+    let staff = await findOrSeedStaff(role, currentUsername);
+    if (!staff && fallbackId && fallbackId !== currentUsername) {
+      staff = await findOrSeedStaff(role, fallbackId);
+    }
+
+    if (!staff) {
+      return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "Account not found with this username or ID." });
+    }
+
+    // Compare passwords: check plain text, trimmed, and special system doctor/nurse passwords
+    let isPasswordValid = (staff.password === currentPassword) || (String(staff.password || "").trim() === currentPassword);
+    
+    if (!isPasswordValid && (staff.username === "Doctor_1" || staff.username === "head_doctor" || currentUsername === "Doctor_1" || currentUsername === "head_doctor")) {
+      if (currentPassword === "Doct_one" || verifyPassword(currentPassword, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) {
+        isPasswordValid = true;
+      }
+    }
+    if (!isPasswordValid && (staff.username === "Nurse_101" || currentUsername === "Nurse_101")) {
+      if (currentPassword === "Nurse@101") {
+        isPasswordValid = true;
+      }
+    }
+
+    if (!isPasswordValid) {
+      return res.status(401).json({ ok: false, code: "WRONG_PASSWORD", message: "Current password is incorrect." });
+    }
+
+    const staffEmail = (staff.email || "").trim().toLowerCase();
+    // Mask email for display: s***@gmail.com
+    let maskedEmail = "";
+    if (staffEmail && staffEmail.includes("@")) {
+      const [local, domain] = staffEmail.split("@");
+      maskedEmail = local.charAt(0) + "***@" + domain;
+    }
+
+    return res.json({
+      ok: true,
+      message: "Credentials verified successfully.",
+      email: staffEmail,
+      maskedEmail,
+      name: staff.name || "",
+      identifier: staff.username || staff.doctorId || staff.nurseId || ""
+    });
+  } catch (err) {
+    console.error("verify-current-creds error:", err);
+    return res.status(500).json({ ok: false, message: "Server error during verification." });
+  }
+});
+
+// 1c. Forgot Password — Find staff by email only
+authRouter.post("/staff/forgot-find-by-email", async (req, res) => {
+  try {
+    const role = String(req.body?.role || "").toLowerCase();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({ ok: false, code: "INVALID_EMAIL", message: "Please enter a valid email address." });
+    }
+
+    let staff = await findOrSeedStaff(role, "", email);
+
+    if (!staff) {
+      return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "No account found with this email address." });
+    }
+
+    const identifier = staff.username || staff.doctorId || staff.nurseId || "";
+
+    return res.json({
+      ok: true,
+      message: "Account found.",
+      identifier,
+      name: staff.name || "",
+      email: staff.email
+    });
+  } catch (err) {
+    console.error("forgot-find-by-email error:", err);
+    return res.status(500).json({ ok: false, message: "Server error." });
+  }
+});
+
+// 2. Request OTP to Change Username & Password
+authRouter.post("/staff/send-change-otp", async (req, res) => {
+  try {
+    const role = String(req.body?.role || "").toLowerCase();
+    const identifier = String(req.body?.identifier || "").trim();
+    const inputEmail = String(req.body?.email || "").trim().toLowerCase();
+
+    const staff = await findOrSeedStaff(role, identifier, inputEmail);
+
+    if (!staff) {
+      return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "Staff account not found. Please log in or verify your account details." });
+    }
+
+    const targetEmail = (staff.email || inputEmail || "").trim().toLowerCase();
+    if (!isValidEmail(targetEmail)) {
+      return res.status(400).json({ ok: false, code: "INVALID_EMAIL", message: "No valid registered email address found for your profile. Please contact CareWell IT Administrator." });
+    }
+
+    // Generate 6-digit secure numeric OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+
+    await OtpVerification.deleteMany({ email: targetEmail });
+    await OtpVerification.create({ email: targetEmail, otp, expiresAt });
+    console.log(`[STAFF AUTH] Change-Credentials OTP generated for ${targetEmail} (${staff.name}): ${otp}`);
+
+    const roleTitle = (staff.role || (role === "nurse" ? "Clinical Nurse" : "Medical Doctor"));
+    const staffName = staff.name || "Healthcare Professional";
+
+    const htmlMessage = `
+      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
+        <div style="background: linear-gradient(135deg, #0b4f8c, #1e3a8a); padding: 32px 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px;">CareWell Healthcare Portal</h1>
+          <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Staff Account Security Verification</p>
+        </div>
+        <div style="padding: 32px 24px; color: #1e293b;">
+          <h2 style="font-size: 18px; color: #0f172a; margin-top: 0;">Change Username &amp; Password Request</h2>
+          <p style="font-size: 15px; line-height: 1.6; color: #475569;">
+            Hello <strong>${staffName}</strong> (${roleTitle}),<br/>
+            You have requested to change your <strong>Username and/or Password</strong> on the CareWell Staff Portal.
+          </p>
+          <p style="font-size: 14px; line-height: 1.6; color: #334155;">
+            Please use the following One-Time Password (OTP) to authenticate your identity and confirm this change:
+          </p>
+          <div style="background: #f0f7ff; border: 2px dashed #0b4f8c; border-radius: 12px; padding: 22px; text-align: center; margin: 24px 0;">
+            <span style="font-size: 12px; font-weight: 700; color: #0b4f8c; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 6px;">Your 6-Digit Verification OTP</span>
+            <div style="font-size: 38px; font-weight: 800; letter-spacing: 8px; color: #0b4f8c; font-family: monospace;">
+              ${otp}
+            </div>
+          </div>
+          <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
+            🔒 <strong>Important:</strong> This verification code is valid for <strong>10 minutes</strong>. Do not share this OTP with anyone.<br/>
+            If you did not make this request to change your login credentials, please contact the CareWell Administration immediately.
+          </p>
+          <hr style="border: none; border-top: 1px solid #f1f5f9; margin: 24px 0;" />
+          <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">
+            &copy; ${new Date().getFullYear()} CareWell Nursing Care &bull; Clinical Security Service
+          </p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await sendMail({
+        to: targetEmail,
+        subject: `CareWell Security: OTP to Change Username & Password (${otp})`,
+        title: "CareWell Staff Credentials Change OTP",
+        heading: "Change Username & Password Verification",
+        message: htmlMessage,
+        text: `Hello ${staffName}, your OTP to change your CareWell Username and Password is: ${otp}. It is valid for 10 minutes. Do not share it with anyone.`
+      });
+    } catch (mailErr) {
+      console.warn("[STAFF AUTH] Failed to send OTP email:", mailErr.message);
+    }
+
+    function maskEmail(em) {
+      const [u, d] = em.split("@");
+      if (!d) return em;
+      const maskedU = u.length > 2 ? u[0] + "***" + u[u.length - 1] : u[0] + "***";
+      return `${maskedU}@${d}`;
+    }
+
+    return res.json({
+      ok: true,
+      message: `Verification OTP has been sent to your registered email (${maskEmail(targetEmail)}).`,
+      email: targetEmail,
+      maskedEmail: maskEmail(targetEmail),
+      expiresInMinutes: 10
+    });
+  } catch (error) {
+    console.error("staff send-change-otp error:", error);
+    return res.status(500).json({ ok: false, code: "SERVER_ERROR", message: error.message || "Failed to generate OTP." });
+  }
+});
+
+// 2b. Standalone OTP Verification (Validates OTP & issues resetToken)
+authRouter.post("/staff/verify-otp", async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const otp = String(req.body?.otp || "").trim();
+
+    if (!email || !otp || otp.length !== 6) {
+      return res.status(400).json({ ok: false, code: "INVALID_INPUT", message: "Valid registered email and 6-digit OTP are required." });
+    }
+
+    const verificationRecord = await OtpVerification.findOne({
+      email,
+      otp,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!verificationRecord) {
+      return res.status(400).json({ ok: false, code: "INVALID_OTP", message: "Invalid or expired OTP code. Please enter the correct code from your email." });
+    }
+
+    const crypto = require("crypto");
+    const resetToken = crypto.randomBytes(24).toString("hex");
+    verificationRecord.resetToken = resetToken;
+    await verificationRecord.save();
+
+    return res.json({
+      ok: true,
+      message: "OTP successfully verified.",
+      resetToken
+    });
+  } catch (err) {
+    console.error("staff verify-otp error:", err);
+    return res.status(500).json({ ok: false, message: "Error verifying OTP." });
+  }
+});
+
+// 3. Verify OTP / resetToken & Apply New Username / Password
+authRouter.post("/staff/verify-change-otp", async (req, res) => {
+  try {
+    const role = String(req.body?.role || "").toLowerCase();
+    const identifier = String(req.body?.identifier || "").trim();
+    const inputEmail = String(req.body?.email || "").trim().toLowerCase();
+    const otp = String(req.body?.otp || "").trim();
+    const resetToken = String(req.body?.resetToken || "").trim();
+    const newUsername = req.body?.newUsername ? String(req.body.newUsername).trim() : null;
+    const newPassword = req.body?.newPassword ? String(req.body.newPassword).trim() : null;
+
+    if (!newUsername && !newPassword) {
+      return res.status(400).json({ ok: false, code: "VALIDATION_ERROR", message: "Please enter either a new username or new password." });
+    }
+
+    if (!resetToken && (!otp || otp.length !== 6)) {
+      return res.status(400).json({ ok: false, code: "INVALID_OTP", message: "Verification required (valid OTP or reset token)." });
+    }
+
+    const staff = await findOrSeedStaff(role, identifier, inputEmail);
+
+    if (!staff) {
+      return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "Staff account record not found." });
+    }
+
+    const targetEmail = (staff.email || inputEmail || "").trim().toLowerCase();
+    if (!targetEmail) {
+      return res.status(400).json({ ok: false, code: "INVALID_EMAIL", message: "Staff email address missing." });
+    }
+
+    // Verify OTP or resetToken in DB
+    let verificationRecord = null;
+    if (resetToken) {
+      verificationRecord = await OtpVerification.findOne({
+        email: targetEmail,
+        resetToken,
+        expiresAt: { $gt: new Date() }
+      });
+    } else if (otp) {
+      verificationRecord = await OtpVerification.findOne({
+        email: targetEmail,
+        otp,
+        expiresAt: { $gt: new Date() }
+      });
+    }
+
+    if (!verificationRecord) {
+      return res.status(400).json({ ok: false, code: "INVALID_OTP", message: "Invalid or expired verification session. Please verify OTP again." });
+    }
+
+    // Update Username if provided
+    if (newUsername) {
+      if (newUsername.length < 3) {
+        return res.status(400).json({ ok: false, code: "VALIDATION_ERROR", message: "Username must be at least 3 characters long." });
+      }
+      // Check collision in Doctor and Nurse collections
+      const conflictDoc = await Doctor.findOne({ username: newUsername, _id: { $ne: staff._id } });
+      const conflictNurse = await Nurse.findOne({ username: newUsername, _id: { $ne: staff._id } });
+      if (conflictDoc || conflictNurse) {
+        return res.status(400).json({ ok: false, code: "USERNAME_TAKEN", message: `Username "${newUsername}" is already taken by another user. Please choose a different username.` });
+      }
+      staff.username = newUsername;
+    }
+
+    // Update Password if provided
+    if (newPassword) {
+      if (newPassword.length < 4) {
+        return res.status(400).json({ ok: false, code: "VALIDATION_ERROR", message: "Password must be at least 4 characters long." });
+      }
+      staff.password = newPassword;
+    }
+
+    await staff.save();
+
+    // Invalidate OTP to prevent replay attacks
+    await OtpVerification.deleteMany({ email: targetEmail });
+
+    // Send confirmation email
+    try {
+      await sendMail({
+        to: targetEmail,
+        subject: "CareWell Security: Your Login Credentials Have Been Updated",
+        title: "Login Credentials Changed",
+        heading: "Security Confirmation",
+        message: `<p>Hello <strong>${staff.name || 'Healthcare Professional'}</strong>,</p><p>Your CareWell Portal login credentials have been successfully updated.</p><p><strong>Updated Username:</strong> <code>${staff.username}</code></p><p style="color:#64748b;font-size:13px;">If you did not perform this change, please contact the IT Administrator immediately to secure your account.</p>`,
+        text: `Hello ${staff.name}, your CareWell Portal login credentials have been successfully updated. Your new username is: ${staff.username}.`
+      });
+    } catch (e) {
+      console.warn("[STAFF AUTH] Failed to send confirmation email:", e.message);
+    }
+
+    return res.json({
+      ok: true,
+      message: "Your login credentials (username/password) have been successfully updated!",
+      staff: {
+        id: staff.doctorId || staff.nurseId,
+        name: staff.name,
+        role: staff.role,
+        username: staff.username,
+        email: staff.email
+      }
+    });
+  } catch (error) {
+    console.error("staff verify-change-otp error:", error);
+    return res.status(500).json({ ok: false, code: "SERVER_ERROR", message: error.message || "Failed to update credentials." });
+  }
+});
+
 module.exports = { authRouter };

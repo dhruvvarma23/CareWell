@@ -88,7 +88,7 @@ contributionsRouter.get("/", async (req, res) => {
     if (role && ["nurse", "doctor"].includes(role)) {
       filter.role = role;
     }
-    if (status && ["Pending", "Verified", "Unverified", "Blocked"].includes(status)) {
+    if (status && ["Pending", "Verified", "Unverified", "Blocked", "Rejected"].includes(status)) {
       filter.status = status;
     }
     if (search && String(search).trim()) {
@@ -199,7 +199,7 @@ contributionsRouter.post("/:id/verify", async (req, res) => {
     contribution.verifiedAt = new Date();
     await contribution.save();
 
-    // Send credentials email instantly
+    // Send congratulatory acceptance email (without user ID or password)
     let emailSent = false;
     let emailError = "";
     if (contribution.email && contribution.email.includes("@")) {
@@ -207,21 +207,28 @@ contributionsRouter.post("/:id/verify", async (req, res) => {
         const roleLabel = contribution.role === "doctor" ? "Medical Doctor" : "Clinical Nurse";
         await sendMail({
           to: contribution.email,
-          subject: `Congratulations! Your CareWell ${roleLabel} Application is Verified`,
-          title: `CareWell ${roleLabel} Verification Complete`,
-          heading: `Welcome to CareWell, ${contribution.name}!`,
+          subject: `Congratulations! Your Profile is Accepted - CareWell ${roleLabel}`,
+          title: `CareWell Profile Accepted`,
+          heading: `Congratulations ${contribution.name}! Your Profile Has Been Accepted`,
           message: `
-            <p>Your professional application to join <strong>CareWell Nursing Care</strong> has been officially audited and <strong>VERIFIED</strong> by the Head Administrator.</p>
-            <p>Your staff portal access credentials have been securely provisioned:</p>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin:24px 0;">
-              <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>Designation:</strong> <span style="color:#0f172a; font-weight:700;">${roleLabel}</span></p>
-              <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>User ID:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${generatedUserId}</span></p>
-              <p style="margin:0; font-size:15px; color:#475569;"><strong>System Password:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${password}</span></p>
+            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
+              <p style="font-size: 16px; margin-bottom: 16px;">
+                Dear <strong>${contribution.name}</strong>,
+              </p>
+              <p style="font-size: 15px; margin-bottom: 16px;">
+                We are delighted to inform you that <strong>your profile has been accepted by our team</strong>! Congratulations on becoming an approved <strong>${roleLabel}</strong> with CareWell Healthcare.
+              </p>
+              <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 16px 20px; border-radius: 8px; margin: 20px 0;">
+                <p style="margin: 0; color: #166534; font-size: 15px; font-weight: 600;">
+                  ✓ Our team will reach out to you shortly to guide you through the next steps and onboarding schedule.
+                </p>
+              </div>
+              <p style="font-size: 14px; color: #64748b; margin-top: 20px;">
+                If you have any questions in the meantime, feel free to reply to this email or contact our support desk. Welcome to the CareWell family!
+              </p>
             </div>
-            <p style="font-size:14px; color:#64748b; line-height:1.6;">You can now access your staff workspace and duty assignments. For security compliance, please change your password after logging in.</p>
           `,
-          ctaLabel: "Sign In to CareWell Portal",
-          ctaUrl: "http://localhost:3000",
+          text: `Congratulations ${contribution.name}! Your profile has been accepted by our team as a ${roleLabel}. Our team will reach out to you shortly with next steps. Welcome to CareWell!`,
         });
         emailSent = true;
       } catch (mErr) {
@@ -232,14 +239,7 @@ contributionsRouter.post("/:id/verify", async (req, res) => {
 
     return res.json({
       success: true,
-      message: `${contribution.name} has been verified and their credentials have been dispatched instantly to ${contribution.email}!`,
-      credentials: {
-        userId: generatedUserId,
-        password: password,
-        email: contribution.email,
-        emailSent,
-        emailError,
-      },
+      message: `${contribution.name}'s profile has been accepted and a congratulatory email has been sent to ${contribution.email}!`,
       contribution,
     });
   } catch (err) {
@@ -285,6 +285,58 @@ contributionsRouter.post("/:id/block", async (req, res) => {
       success: true,
       message: `${contribution.name} has been blocked from the system.`,
       contribution,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 6. POST /:id/reject - Reject candidate and dispatch notification email
+contributionsRouter.post("/:id/reject", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body || {};
+    const contribution = await Contribution.findById(id);
+    if (!contribution) {
+      return res.status(404).json({ success: false, message: "Application not found." });
+    }
+
+    contribution.status = "Rejected";
+    await contribution.save();
+
+    let emailSent = false;
+    let emailError = "";
+    if (contribution.email && contribution.email.includes("@")) {
+      try {
+        const roleLabel = contribution.role === "doctor" ? "Medical Doctor" : "Clinical Nurse";
+        await sendMail({
+          to: contribution.email,
+          subject: `Update Regarding Your CareWell ${roleLabel} Application`,
+          title: `Application Status Notification`,
+          heading: `CareWell Application Update for ${contribution.name}`,
+          message: `
+            <p>Dear ${contribution.name},</p>
+            <p>Thank you for taking the time to submit your credentials and interest in joining <strong>CareWell Nursing Care &amp; Clinical Services</strong> as a <strong>${roleLabel}</strong>.</p>
+            <p>After a careful review of your submitted profile and our current staffing requirements, we regret to inform you that <strong>our team is unable to accept your profile at this time</strong>.</p>
+            ${reason ? `<div style="background:#fef2f2; border:1px solid #fee2e2; border-radius:10px; padding:12px 16px; margin:16px 0; font-size:14px; color:#991b1b;"><strong>Review Note:</strong> ${reason}</div>` : ""}
+            <p>We truly appreciate your interest in our healthcare organization. Your records will remain in our talent archive should an opening better aligned with your background become available, and our team will reach out if future opportunities arise.</p>
+            <p style="margin-top:24px; font-size:14px; color:#64748b; line-height:1.6;">We wish you every success in your medical and clinical endeavors.</p>
+            <p style="margin-top:16px; font-weight:700; color:#0f172a;">Warm regards,<br/><span style="color:#0b4f8c;">CareWell Clinical Recruitment &amp; Administration Desk</span></p>
+          `,
+        });
+        emailSent = true;
+      } catch (mErr) {
+        emailError = mErr.message;
+        console.warn("[REJECTION EMAIL NOTICE]", mErr.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: `${contribution.name}'s application has been rejected and status notification sent to ${contribution.email}.`,
+      contribution,
+      emailSent,
+      emailError,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

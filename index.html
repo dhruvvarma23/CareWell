@@ -10,6 +10,136 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+
+  <style>
+    /* =========================================================
+       DYNAMIC ACTION BUTTON: LOGIN <-> CONTRIBUTE ROTATOR
+    ========================================================= */
+    .dynamic-auth-container {
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .dynamic-action-btn {
+      position: relative;
+      overflow: hidden;
+      height: 40px;
+      min-width: 132px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      color: #ffffff;
+      transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), background 0.65s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.65s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      box-sizing: border-box;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .dynamic-action-btn:hover {
+      transform: translateY(-1.5px) scale(1.02);
+    }
+
+    .dynamic-action-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Mode 1: Login (CareWell Brand Navy Blue) */
+    .dynamic-action-btn.mode-login {
+      background: linear-gradient(135deg, #0b4f8c 0%, #1765aa 100%);
+      box-shadow: 0 4px 16px rgba(11, 79, 140, 0.28);
+      border: 1px solid rgba(147, 197, 253, 0.5);
+    }
+    .dynamic-action-btn.mode-login:hover {
+      background: linear-gradient(135deg, #084476 0%, #125591 100%);
+      box-shadow: 0 6px 20px rgba(11, 79, 140, 0.38);
+      border-color: rgba(191, 219, 254, 0.7);
+    }
+
+    /* Mode 2: Contribute (CareWell Brand Olive Green) */
+    .dynamic-action-btn.mode-contribute {
+      background: linear-gradient(135deg, #589f31 0%, #6cbf43 100%);
+      box-shadow: 0 4px 16px rgba(108, 191, 67, 0.32);
+      border: 1px solid rgba(187, 247, 208, 0.55);
+    }
+    .dynamic-action-btn.mode-contribute:hover {
+      background: linear-gradient(135deg, #4c8c2a 0%, #5ba838 100%);
+      box-shadow: 0 6px 20px rgba(108, 191, 67, 0.42);
+      border-color: rgba(220, 252, 231, 0.75);
+    }
+
+    .dynamic-action-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dynamic-action-slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.65s cubic-bezier(0.25, 1, 0.5, 1);
+      will-change: transform, opacity;
+    }
+
+    /* Login Active State */
+    .dynamic-action-btn.mode-login .slide-login {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .dynamic-action-btn.mode-login .slide-contribute {
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Contribute Active State */
+    .dynamic-action-btn.mode-contribute .slide-login {
+      transform: translateY(-115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .dynamic-action-btn.mode-contribute .slide-contribute {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Subtle soft pulsing indicator dot */
+    .dynamic-action-badge-dot {
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #bfdbfe;
+      box-shadow: 0 0 6px #bfdbfe;
+      transition: background 0.65s ease, box-shadow 0.65s ease;
+    }
+    .dynamic-action-btn.mode-contribute .dynamic-action-badge-dot {
+      background: #bbf7d0;
+      box-shadow: 0 0 6px #bbf7d0;
+    }
+  </style>
 </head>
 <body>
   <main class="onboarding-shell">
@@ -24,12 +154,36 @@
             <small>NURSING CARE</small>
           </span>
         </a>
-        <div style="display:flex; align-items:center; gap:12px;">
-          <button class="skip-btn" type="button" id="contributeBtn" style="background:transparent; border:1px solid #cbd5e1; color:#475569; font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:999px; cursor:pointer; transition:all 0.2s ease;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-            <span>Contribute</span>
+        <div class="dynamic-auth-container">
+          <!-- Fallback hidden buttons to ensure existing event listeners in script.js remain active -->
+          <button type="button" id="contributeBtn" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="loginBtn" style="display:none;" aria-hidden="true"></button>
+
+          <!-- Dynamic Morphing Action Button (Login and Contribute) -->
+          <button type="button" id="dynamicAuthBtn" class="dynamic-action-btn mode-login" aria-label="Login or Contribute" title="Click to Login">
+            <div class="dynamic-action-track">
+              <!-- Slide 1: Login -->
+              <div class="dynamic-action-slide slide-login">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                  <polyline points="10 17 15 12 10 7"></polyline>
+                  <line x1="15" y1="12" x2="3" y2="12"></line>
+                </svg>
+                <span>Login</span>
+              </div>
+              <!-- Slide 2: Contribute -->
+              <div class="dynamic-action-slide slide-contribute">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <line x1="19" y1="8" x2="19" y2="14"></line>
+                  <line x1="22" y1="11" x2="16" y2="11"></line>
+                </svg>
+                <span>Contribute</span>
+              </div>
+            </div>
+            <span class="dynamic-action-badge-dot" aria-hidden="true"></span>
           </button>
-          <button class="next-btn" type="button" id="loginBtn" style="min-height:38px; padding:0 22px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(11, 79, 140, 0.28);">Login</button>
         </div>
       </header>
 
@@ -212,32 +366,38 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div class="snackbar-field">
-                <label for="contrNurseEmail">Email Address *</label>
-                <input type="email" id="contrNurseEmail" placeholder="your@email.com" required />
+            <!-- Email Address (Full Width for complete visibility) -->
+            <div class="snackbar-field" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                <label for="contrNurseEmail" style="margin: 0; font-weight: 700; color: #334155; font-size: 0.83rem;">Email Address *</label>
+                <span id="contrNurseEmailBadge" style="display: none; font-size: 0.72rem; font-weight: 700; color: #10b981; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); padding: 2px 8px; border-radius: 999px;">✓ Email Verified</span>
               </div>
-              <div class="snackbar-field">
-                <label for="contrNursePhone">Phone Number *</label>
-                <input type="tel" id="contrNursePhone" placeholder="+91 98765 43210" required />
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="email" id="contrNurseEmail" placeholder="your.name@email.com" required style="flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0 14px; font-size: 0.9rem; font-family: inherit; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;" />
+                <button type="button" id="contrNurseVerifyBtn" class="contr-verify-email-btn" style="padding: 0 16px; height: 42px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; border: 1.5px solid #0284c7; background: #f0f9ff; color: #0284c7; white-space: nowrap; transition: all 0.2s; flex-shrink: 0;">Verify Email</button>
               </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
               <div class="snackbar-field">
+                <label for="contrNursePhone">Phone Number *</label>
+                <input type="tel" id="contrNursePhone" placeholder="+91 98765 43210" required />
+              </div>
+              <div class="snackbar-field">
                 <label for="contrNurseExp">Experience (Years) *</label>
                 <input type="text" id="contrNurseExp" placeholder="e.g. 4 Years" required />
               </div>
-              <div class="snackbar-field">
-                <label>Nurse Photo *</label>
-                <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.82rem; color: #0284c7; font-weight: 600;">
-                  <span id="contrNursePhotoLabel" style="display: inline-flex; align-items: center; gap: 6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                    <span>Upload Photo</span>
-                  </span>
-                  <input type="file" id="contrNursePhotoInput" accept="image/*" style="display: none;" />
-                </label>
-              </div>
+            </div>
+
+            <div class="snackbar-field">
+              <label>Nurse Photo *</label>
+              <label style="cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.82rem; color: #0284c7; font-weight: 600;">
+                <span id="contrNursePhotoLabel" style="display: inline-flex; align-items: center; gap: 6px;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span>Upload Photo</span>
+                </span>
+                <input type="file" id="contrNursePhotoInput" accept="image/*" style="display: none;" />
+              </label>
             </div>
 
             <div class="snackbar-field">
@@ -303,26 +463,113 @@
               <input type="text" id="contrDocName" placeholder="e.g. Dr. Aakash Singhal" />
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div class="snackbar-field">
-                <label for="contrDocClinicName">Clinic / Hospital Name *</label>
-                <input type="text" id="contrDocClinicName" placeholder="e.g. CareWell Heart Clinic" />
+            <div class="snackbar-field">
+              <label for="contrDocClinicName">Clinic / Hospital Name *</label>
+              <input type="text" id="contrDocClinicName" placeholder="e.g. CareWell Heart Clinic" />
+            </div>
+
+            <!-- Working Hours (Interactive 12hr Clock Picker with AM/PM) -->
+            <div class="snackbar-field" style="margin-bottom: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <label style="margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #334155;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span>Working Hours (12-hr Clock) *</span>
+                </label>
+                <span id="contrDocHoursPill" style="font-size: 0.74rem; font-weight: 700; color: #0284c7; background: rgba(2,132,199,0.08); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(2,132,199,0.2);">10:00 AM - 07:00 PM</span>
               </div>
-              <div class="snackbar-field">
-                <label for="contrDocHours">Working Hours *</label>
-                <input type="text" id="contrDocHours" placeholder="e.g. 10:00 AM - 07:00 PM" />
+              
+              <div class="clock-range-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <!-- FROM (Start Time) -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 7px 9px;">
+                  <div style="font-size: 0.67rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.04em;">From (Start)</div>
+                  <div style="display: flex; align-items: center; gap: 3px;">
+                    <select id="contrFromHour" class="clock-select" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600; font-size: 0.82rem; padding: 0 2px; background: #fff; outline: none; cursor: pointer;">
+                      <option value="01">01</option>
+                      <option value="02">02</option>
+                      <option value="03">03</option>
+                      <option value="04">04</option>
+                      <option value="05">05</option>
+                      <option value="06">06</option>
+                      <option value="07">07</option>
+                      <option value="08">08</option>
+                      <option value="09">09</option>
+                      <option value="10" selected>10</option>
+                      <option value="11">11</option>
+                      <option value="12">12</option>
+                    </select>
+                    <span style="font-weight: 700; color: #64748b; font-size: 0.85rem;">:</span>
+                    <select id="contrFromMin" class="clock-select" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600; font-size: 0.82rem; padding: 0 2px; background: #fff; outline: none; cursor: pointer;">
+                      <option value="00" selected>00</option>
+                      <option value="15">15</option>
+                      <option value="30">30</option>
+                      <option value="45">45</option>
+                    </select>
+                    <div class="ampm-toggle" id="fromAmpmToggle" style="display: flex; border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1; height: 32px;">
+                      <button type="button" class="ampm-btn active" data-target="from" data-val="AM" style="padding: 0 6px; border: none; background: #0284c7; color: #fff; font-size: 0.73rem; font-weight: 700; cursor: pointer;">AM</button>
+                      <button type="button" class="ampm-btn" data-target="from" data-val="PM" style="padding: 0 6px; border: none; background: #f1f5f9; color: #64748b; font-size: 0.73rem; font-weight: 700; cursor: pointer;">PM</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TO (End Time) -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 7px 9px;">
+                  <div style="font-size: 0.67rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.04em;">To (End)</div>
+                  <div style="display: flex; align-items: center; gap: 3px;">
+                    <select id="contrToHour" class="clock-select" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600; font-size: 0.82rem; padding: 0 2px; background: #fff; outline: none; cursor: pointer;">
+                      <option value="01">01</option>
+                      <option value="02">02</option>
+                      <option value="03">03</option>
+                      <option value="04">04</option>
+                      <option value="05">05</option>
+                      <option value="06">06</option>
+                      <option value="07" selected>07</option>
+                      <option value="08">08</option>
+                      <option value="09">09</option>
+                      <option value="10">10</option>
+                      <option value="11">11</option>
+                      <option value="12">12</option>
+                    </select>
+                    <span style="font-weight: 700; color: #64748b; font-size: 0.85rem;">:</span>
+                    <select id="contrToMin" class="clock-select" style="flex: 1; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 600; font-size: 0.82rem; padding: 0 2px; background: #fff; outline: none; cursor: pointer;">
+                      <option value="00" selected>00</option>
+                      <option value="15">15</option>
+                      <option value="30">30</option>
+                      <option value="45">45</option>
+                    </select>
+                    <div class="ampm-toggle" id="toAmpmToggle" style="display: flex; border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1; height: 32px;">
+                      <button type="button" class="ampm-btn" data-target="to" data-val="AM" style="padding: 0 6px; border: none; background: #f1f5f9; color: #64748b; font-size: 0.73rem; font-weight: 700; cursor: pointer;">AM</button>
+                      <button type="button" class="ampm-btn active" data-target="to" data-val="PM" style="padding: 0 6px; border: none; background: #0284c7; color: #fff; font-size: 0.73rem; font-weight: 700; cursor: pointer;">PM</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Presets -->
+              <div style="display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap;">
+                <button type="button" class="time-preset-btn" data-hours="10:00 AM - 07:00 PM" style="padding: 2px 8px; font-size: 0.7rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; font-weight: 600;">10 AM - 7 PM</button>
+                <button type="button" class="time-preset-btn" data-hours="09:00 AM - 01:00 PM" style="padding: 2px 8px; font-size: 0.7rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; font-weight: 600;">Morning (9 AM - 1 PM)</button>
+                <button type="button" class="time-preset-btn" data-hours="04:00 PM - 09:00 PM" style="padding: 2px 8px; font-size: 0.7rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; font-weight: 600;">Evening (4 PM - 9 PM)</button>
+                <button type="button" class="time-preset-btn" data-hours="24 Hours" style="padding: 2px 8px; font-size: 0.7rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; font-weight: 600;">24 Hours</button>
+              </div>
+
+              <input type="hidden" id="contrDocHours" value="10:00 AM - 07:00 PM" />
+            </div>
+
+            <!-- Doctor Email Address (Full Width for complete visibility) -->
+            <div class="snackbar-field" style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                <label for="contrDocEmail" style="margin: 0; font-weight: 700; color: #334155; font-size: 0.83rem;">Email Address *</label>
+                <span id="contrDocEmailBadge" style="display: none; font-size: 0.72rem; font-weight: 700; color: #10b981; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); padding: 2px 8px; border-radius: 999px;">✓ Email Verified</span>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="email" id="contrDocEmail" placeholder="e.g. dr.aakash.singhal@hospital.com" style="flex: 1; min-width: 0; width: 100%; height: 42px; padding: 0 14px; font-size: 0.9rem; font-family: inherit; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff;" />
+                <button type="button" id="contrDocVerifyBtn" class="contr-verify-email-btn" style="padding: 0 16px; height: 42px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; border: 1.5px solid #0284c7; background: #f0f9ff; color: #0284c7; white-space: nowrap; transition: all 0.2s; flex-shrink: 0;">Verify Email</button>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div class="snackbar-field">
-                <label for="contrDocEmail">Email Address *</label>
-                <input type="email" id="contrDocEmail" placeholder="doctor@clinic.com" />
-              </div>
-              <div class="snackbar-field">
-                <label for="contrDocPhone">Phone Number *</label>
-                <input type="tel" id="contrDocPhone" placeholder="+91 98765 43210" />
-              </div>
+            <div class="snackbar-field" style="margin-bottom: 12px;">
+              <label for="contrDocPhone">Phone Number *</label>
+              <input type="tel" id="contrDocPhone" placeholder="+91 98765 43210" style="height: 42px; padding: 0 14px; font-size: 0.9rem;" />
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -455,5 +702,53 @@
 
   <script src="carewell-config.js"></script>
   <script src="script.js"></script>
+
+  <!-- Dynamic Button Controller (Smooth rotation between Login & Contribute every 2 seconds) -->
+  <script>
+    (function initDynamicAuthBtn() {
+      const dynamicBtn = document.getElementById('dynamicAuthBtn');
+      const loginBtn = document.getElementById('loginBtn');
+      const contributeBtn = document.getElementById('contributeBtn');
+      if (!dynamicBtn) return;
+
+      let currentMode = 'login';
+      let isInteracting = false;
+
+      function toggleMode() {
+        if (isInteracting) return;
+        currentMode = (currentMode === 'login') ? 'contribute' : 'login';
+        if (currentMode === 'login') {
+          dynamicBtn.classList.remove('mode-contribute');
+          dynamicBtn.classList.add('mode-login');
+          dynamicBtn.setAttribute('title', 'Click to Login to CareWell');
+        } else {
+          dynamicBtn.classList.remove('mode-login');
+          dynamicBtn.classList.add('mode-contribute');
+          dynamicBtn.setAttribute('title', 'Click to Contribute as Doctor or Nurse');
+        }
+      }
+
+      // Rotate every 2 seconds as requested by user
+      const timer = setInterval(toggleMode, 2000);
+
+      // Pause rotation on hover / touch so user clicks the intended action
+      dynamicBtn.addEventListener('mouseenter', () => { isInteracting = true; });
+      dynamicBtn.addEventListener('mouseleave', () => { isInteracting = false; });
+      dynamicBtn.addEventListener('touchstart', () => { isInteracting = true; }, { passive: true });
+      dynamicBtn.addEventListener('touchend', () => {
+        setTimeout(() => { isInteracting = false; }, 1500);
+      }, { passive: true });
+
+      // Click handler redirecting to respective modal/flow
+      dynamicBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (currentMode === 'login') {
+          if (loginBtn) loginBtn.click();
+        } else {
+          if (contributeBtn) contributeBtn.click();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

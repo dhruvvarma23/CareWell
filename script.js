@@ -31,6 +31,7 @@ const REDIRECT_DEV = "developer-panel.html";
 
 let currentTargetEmail = '';
 let currentRedirectUrl = '';
+let currentOtpSuccessCallback = null;
 let timerInterval = null;
 
 function resetPasswordVisibility() {
@@ -79,6 +80,7 @@ function closeAllModals() {
   if (otpModal) otpModal.style.display = 'none';
   if (timerInterval) clearInterval(timerInterval);
   resetPasswordVisibility();
+  currentOtpSuccessCallback = null;
 }
 
 closeLoginModalBtn?.addEventListener('click', closeAllModals);
@@ -117,12 +119,16 @@ function getApiCandidates() {
   if (isPort5500 || isFileOrigin) {
     candidates.push('http://127.0.0.1:3000');
     candidates.push('http://localhost:3000');
+    candidates.push('http://127.0.0.1:3001');
+    candidates.push('http://localhost:3001');
   }
   if (!isPort5500 && !isFileOrigin && currentOrigin) {
     candidates.push(currentOrigin);
   }
   candidates.push('http://127.0.0.1:3000');
   candidates.push('http://localhost:3000');
+  candidates.push('http://127.0.0.1:3001');
+  candidates.push('http://localhost:3001');
   candidates.push('https://care-well-1.onrender.com');
 
   return Array.from(new Set(candidates.map(u => String(u || '').trim().replace(/\/+$/, '')).filter(Boolean)));
@@ -145,8 +151,21 @@ async function fetchWithApiFallback(endpoint, options = {}) {
       clearTimeout(timeoutId);
 
       if (res.status < 500) {
-        pinnedApiBaseUrl = baseUrl;
-        return await res.json();
+        const text = await res.text();
+        if (!text || !text.trim()) {
+          if (res.ok) {
+            pinnedApiBaseUrl = baseUrl;
+            return { ok: true, success: true };
+          }
+          throw new Error(`Empty response from server (HTTP ${res.status})`);
+        }
+        try {
+          const parsed = JSON.parse(text);
+          pinnedApiBaseUrl = baseUrl;
+          return parsed;
+        } catch (jsonErr) {
+          throw new Error(`Invalid JSON from ${baseUrl}`);
+        }
       }
     } catch (err) {
       lastError = err;
@@ -300,11 +319,15 @@ function checkOtpComplete() {
 }
 
 // Open OTP Snackbar & Send Email
-async function openOtpModal(email, redirectUrl) {
+async function openOtpModal(email, redirectUrl, onVerified) {
   currentTargetEmail = email;
-  currentRedirectUrl = redirectUrl;
+  currentRedirectUrl = redirectUrl || '';
+  currentOtpSuccessCallback = onVerified || null;
 
   if (loginModal) loginModal.style.display = 'none';
+  if (otpSkipBtn) {
+    otpSkipBtn.style.display = onVerified ? 'none' : 'block';
+  }
   if (otpSubtitle) {
     otpSubtitle.textContent = `Enter 4-digit code sent to ${email}`;
   }
@@ -446,7 +469,14 @@ otpVerifyBtn?.addEventListener('click', async () => {
       }
 
       setTimeout(() => {
-        window.location.href = currentRedirectUrl;
+        if (typeof currentOtpSuccessCallback === 'function') {
+          const cb = currentOtpSuccessCallback;
+          currentOtpSuccessCallback = null;
+          if (otpModal) otpModal.style.display = 'none';
+          cb();
+        } else if (currentRedirectUrl) {
+          window.location.href = currentRedirectUrl;
+        }
       }, 1000);
     } else {
       // 3. Trigger Failure Animation on error
@@ -728,7 +758,265 @@ otpVerifyBtn?.addEventListener('click', async () => {
     });
   }
 
-  // Submit Handler with Interactive Animation
+  // ─── 12-Hour Clock Picker Controller (AM/PM) ───
+  function initClockPicker() {
+    const fromHour = document.getElementById('contrFromHour');
+    const fromMin = document.getElementById('contrFromMin');
+    const toHour = document.getElementById('contrToHour');
+    const toMin = document.getElementById('contrToMin');
+    const hiddenInput = document.getElementById('contrDocHours');
+    const previewPill = document.getElementById('contrDocHoursPill');
+    const ampmButtons = document.querySelectorAll('.ampm-btn');
+    const presetButtons = document.querySelectorAll('.time-preset-btn');
+
+    let fromPeriod = 'AM';
+    let toPeriod = 'PM';
+
+    function updateHoursValue(customStr) {
+      if (customStr) {
+        if (hiddenInput) hiddenInput.value = customStr;
+        if (previewPill) previewPill.textContent = customStr;
+        return;
+      }
+      const fh = fromHour ? fromHour.value : '10';
+      const fm = fromMin ? fromMin.value : '00';
+      const th = toHour ? toHour.value : '07';
+      const tm = toMin ? toMin.value : '00';
+      const val = `${fh}:${fm} ${fromPeriod} - ${th}:${tm} ${toPeriod}`;
+      if (hiddenInput) hiddenInput.value = val;
+      if (previewPill) previewPill.textContent = val;
+    }
+
+    [fromHour, fromMin, toHour, toMin].forEach(el => {
+      el?.addEventListener('change', () => updateHoursValue());
+    });
+
+    ampmButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = btn.dataset.target;
+        const val = btn.dataset.val;
+        if (target === 'from') fromPeriod = val;
+        if (target === 'to') toPeriod = val;
+
+        btn.parentElement.querySelectorAll('.ampm-btn').forEach(b => {
+          const isThis = (b === btn);
+          b.classList.toggle('active', isThis);
+          b.style.background = isThis ? '#0284c7' : '#f1f5f9';
+          b.style.color = isThis ? '#fff' : '#64748b';
+        });
+        updateHoursValue();
+      });
+    });
+
+    presetButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const hours = btn.dataset.hours;
+        if (!hours) return;
+        if (hours === '24 Hours') {
+          updateHoursValue('24 Hours');
+        } else {
+          const parts = hours.split(' - ');
+          if (parts.length === 2) {
+            const [fTime, fP] = parts[0].split(' ');
+            const [tTime, tP] = parts[1].split(' ');
+            const [fh, fm] = fTime.split(':');
+            const [th, tm] = tTime.split(':');
+            if (fromHour) fromHour.value = fh;
+            if (fromMin) fromMin.value = fm;
+            if (toHour) toHour.value = th;
+            if (toMin) toMin.value = tm;
+            fromPeriod = fP;
+            toPeriod = tP;
+            document.querySelectorAll('.ampm-btn').forEach(b => {
+              const isMatch = (b.dataset.target === 'from' && b.dataset.val === fP) ||
+                              (b.dataset.target === 'to' && b.dataset.val === tP);
+              b.classList.toggle('active', isMatch);
+              b.style.background = isMatch ? '#0284c7' : '#f1f5f9';
+              b.style.color = isMatch ? '#fff' : '#64748b';
+            });
+            updateHoursValue();
+          }
+        }
+      });
+    });
+
+    updateHoursValue();
+  }
+
+  // ─── Contribute Email OTP Verification ───
+  const verifiedContributeEmails = { nurse: '', doctor: '' };
+
+  function updateEmailVerifyUI(role, isVerified) {
+    const badge = document.getElementById(role === 'nurse' ? 'contrNurseEmailBadge' : 'contrDocEmailBadge');
+    const btn = document.getElementById(role === 'nurse' ? 'contrNurseVerifyBtn' : 'contrDocVerifyBtn');
+    if (badge) badge.style.display = isVerified ? 'inline-block' : 'none';
+    if (btn) {
+      if (isVerified) {
+        btn.textContent = '✓ Verified';
+        btn.style.background = 'rgba(16,185,129,0.12)';
+        btn.style.color = '#10b981';
+        btn.style.borderColor = 'rgba(16,185,129,0.3)';
+        btn.disabled = true;
+      } else {
+        btn.textContent = 'Verify';
+        btn.style.background = '#f0f9ff';
+        btn.style.color = '#0284c7';
+        btn.style.borderColor = '#0284c7';
+        btn.disabled = false;
+      }
+    }
+  }
+
+  function initContributeEmailVerify() {
+    const nurseBtn = document.getElementById('contrNurseVerifyBtn');
+    const docBtn = document.getElementById('contrDocVerifyBtn');
+    const nurseEmail = document.getElementById('contrNurseEmail');
+    const docEmail = document.getElementById('contrDocEmail');
+
+    nurseEmail?.addEventListener('input', () => {
+      const current = (nurseEmail.value || '').trim().toLowerCase();
+      if (verifiedContributeEmails.nurse && current !== verifiedContributeEmails.nurse) {
+        verifiedContributeEmails.nurse = '';
+        updateEmailVerifyUI('nurse', false);
+      }
+    });
+
+    docEmail?.addEventListener('input', () => {
+      const current = (docEmail.value || '').trim().toLowerCase();
+      if (verifiedContributeEmails.doctor && current !== verifiedContributeEmails.doctor) {
+        verifiedContributeEmails.doctor = '';
+        updateEmailVerifyUI('doctor', false);
+      }
+    });
+
+    nurseBtn?.addEventListener('click', () => {
+      const email = (nurseEmail?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        if (contributeError) {
+          contributeError.textContent = 'Please enter a valid email address first to verify.';
+          contributeError.style.display = 'block';
+        }
+        nurseEmail?.focus();
+        return;
+      }
+      openOtpModal(email, null, () => {
+        verifiedContributeEmails.nurse = email.toLowerCase();
+        updateEmailVerifyUI('nurse', true);
+      });
+    });
+
+    docBtn?.addEventListener('click', () => {
+      const email = (docEmail?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        if (contributeError) {
+          contributeError.textContent = 'Please enter a valid email address first to verify.';
+          contributeError.style.display = 'block';
+        }
+        docEmail?.focus();
+        return;
+      }
+      openOtpModal(email, null, () => {
+        verifiedContributeEmails.doctor = email.toLowerCase();
+        updateEmailVerifyUI('doctor', true);
+      });
+    });
+  }
+
+  // ─── Actually Dispatch Contribution Payload to API ───
+  async function doSubmitApplication(payload) {
+    if (contributeSubmitBtn) {
+      contributeSubmitBtn.disabled = true;
+      contributeSubmitBtn.innerHTML = `
+        <svg style="animation: spin 0.8s linear infinite; width: 18px; height: 18px; stroke: #fff;" viewBox="0 0 24 24" fill="none" stroke-width="3">
+          <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+          <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+        </svg>
+        <span>Submitting Application...</span>
+      `;
+    }
+
+    try {
+      const data = await fetchWithApiFallback('/api/contributions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (data && (data.success || data.ok)) {
+        // Real-time multi-tab live sync to notify head-admin-panel instantly
+        try {
+          const pingObj = {
+            time: Date.now(),
+            role: selectedRole,
+            name: payload.name,
+            id: (data.contribution && data.contribution._id) || ''
+          };
+          localStorage.setItem('carewell_live_contribution_ping', JSON.stringify(pingObj));
+          if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel('carewell_live_notifications');
+            bc.postMessage({ type: 'NEW_CONTRIBUTION', data: pingObj });
+            bc.close();
+          }
+        } catch(e) {}
+
+        if (contributeSubmitBtn) {
+          contributeSubmitBtn.style.background = '#10b981';
+          contributeSubmitBtn.innerHTML = '✓ Submitted Successfully!';
+        }
+        setTimeout(() => {
+          if (contributeFormContainer) contributeFormContainer.style.display = 'none';
+          if (contributeRoleSelection) contributeRoleSelection.style.display = 'none';
+          if (contributeSuccessCard) contributeSuccessCard.style.display = 'block';
+          contributeForm.reset();
+          nursePhotoBase64 = '';
+          docPhotoBase64 = '';
+          docClinicPhotoBase64 = '';
+          verifiedContributeEmails.nurse = '';
+          verifiedContributeEmails.doctor = '';
+          updateEmailVerifyUI('nurse', false);
+          updateEmailVerifyUI('doctor', false);
+          if (nursePhotoLabel) {
+            nursePhotoLabel.innerHTML = `
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Upload Photo</span>
+            `;
+          }
+          if (docPhotoLabel) {
+            docPhotoLabel.innerHTML = `
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Doctor Photo</span>
+            `;
+          }
+          if (docClinicPhotoLabel) {
+            docClinicPhotoLabel.innerHTML = `
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="22" x2="9" y2="22.01"/><line x1="15" y1="22" x2="15" y2="22.01"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="12" y1="6" x2="12" y2="6.01"/><line x1="16" y1="18" x2="16" y2="18.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="16" y1="6" x2="16" y2="6.01"/><line x1="8" y1="18" x2="8" y2="18.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="8" y1="6" x2="8" y2="6.01"/></svg>
+              <span>Clinic Photo</span>
+            `;
+          }
+          if (contributeSubmitBtn) {
+            contributeSubmitBtn.disabled = false;
+            contributeSubmitBtn.style.background = '';
+            contributeSubmitBtn.innerHTML = '<span id="contrBtnText">Submit Contribution Application</span>';
+          }
+        }, 600);
+      } else {
+        throw new Error(data.message || 'Failed to submit application.');
+      }
+    } catch (err) {
+      if (contributeError) {
+        contributeError.textContent = err.message || 'Error communicating with server.';
+        contributeError.style.display = 'block';
+      }
+      if (contributeSubmitBtn) {
+        contributeSubmitBtn.disabled = false;
+        contributeSubmitBtn.innerHTML = '<span id="contrBtnText">Submit Contribution Application</span>';
+      }
+    }
+  }
+
+  // Submit Handler with Interactive Animation and Email OTP Check
   if (contributeForm) {
     contributeForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -800,74 +1088,22 @@ otpVerifyBtn?.addEventListener('click', async () => {
         }
       }
 
-      // Start submission animation on button
-      if (contributeSubmitBtn) {
-        contributeSubmitBtn.disabled = true;
-        contributeSubmitBtn.innerHTML = `
-          <svg style="animation: spin 0.8s linear infinite; width: 18px; height: 18px; stroke: #fff;" viewBox="0 0 24 24" fill="none" stroke-width="3">
-            <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
-            <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
-          </svg>
-          <span>Submitting Application...</span>
-        `;
-      }
-
-      try {
-        const res = await fetch('/api/contributions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+      // Check if email has been verified via 4-digit OTP
+      const candidateEmail = payload.email.toLowerCase();
+      if (verifiedContributeEmails[role] !== candidateEmail) {
+        openOtpModal(payload.email, null, async () => {
+          verifiedContributeEmails[role] = candidateEmail;
+          updateEmailVerifyUI(role, true);
+          await doSubmitApplication(payload);
         });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
-          // Success animation
-          if (contributeSubmitBtn) {
-            contributeSubmitBtn.style.background = '#10b981';
-            contributeSubmitBtn.innerHTML = '✓ Submitted Successfully!';
-          }
-          setTimeout(() => {
-            if (contributeFormContainer) contributeFormContainer.style.display = 'none';
-            if (contributeRoleSelection) contributeRoleSelection.style.display = 'none';
-            if (contributeSuccessCard) contributeSuccessCard.style.display = 'block';
-            contributeForm.reset();
-            nursePhotoBase64 = '';
-            docPhotoBase64 = '';
-            docClinicPhotoBase64 = '';
-            if (nursePhotoLabel) {
-              nursePhotoLabel.innerHTML = `
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span>Upload Photo</span>
-              `;
-            }
-            if (docPhotoLabel) {
-              docPhotoLabel.innerHTML = `
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <span>Doctor Photo</span>
-              `;
-            }
-            if (docClinicPhotoLabel) {
-              docClinicPhotoLabel.innerHTML = `
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="22" x2="9" y2="22.01"/><line x1="15" y1="22" x2="15" y2="22.01"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="12" y1="6" x2="12" y2="6.01"/><line x1="16" y1="18" x2="16" y2="18.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="16" y1="6" x2="16" y2="6.01"/><line x1="8" y1="18" x2="8" y2="18.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="8" y1="6" x2="8" y2="6.01"/></svg>
-                <span>Clinic Photo</span>
-              `;
-            }
-            if (contributeSubmitBtn) {
-              contributeSubmitBtn.disabled = false;
-              contributeSubmitBtn.style.background = '';
-              contributeSubmitBtn.innerHTML = '<span id="contrBtnText">Submit Contribution Application</span>';
-            }
-          }, 600);
-        } else {
-          throw new Error(data.message || 'Failed to submit application.');
-        }
-      } catch (err) {
-        showError(err.message || 'Error communicating with server.');
-        if (contributeSubmitBtn) {
-          contributeSubmitBtn.disabled = false;
-          contributeSubmitBtn.innerHTML = '<span id="contrBtnText">Submit Contribution Application</span>';
-        }
+        return;
       }
+
+      await doSubmitApplication(payload);
     });
   }
+
+  // Initialize clock picker and email verification
+  initClockPicker();
+  initContributeEmailVerify();
 })();

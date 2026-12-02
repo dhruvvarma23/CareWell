@@ -1887,6 +1887,250 @@
 
       </div>
 
+      <!-- ═════════════════════════════════════════════════════════
+           MY ACCOUNT PAGE (hidden by default, shown via nav)
+           ═════════════════════════════════════════════════════════ -->
+      <div class="page-content-section" data-page-content="account" style="display:none;padding:30px 20px;">
+        <div style="max-width:520px;margin:0 auto;">
+
+          <!-- Section Header -->
+          <div style="text-align:center;margin-bottom:28px;">
+            <div style="width:64px;height:64px;border-radius:50%;background:rgba(37,99,235,0.1);border:2px solid rgba(37,99,235,0.25);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px;">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <h2 style="font-size:1.35rem;font-weight:700;color:#1e293b;margin:0 0 6px;">My Account & Security</h2>
+            <p style="font-size:0.82rem;color:#94a3b8;margin:0;">Change your login credentials securely via Email OTP verification.</p>
+          </div>
+
+          <!-- Current Profile Info Card -->
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:18px 20px;margin-bottom:22px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span style="font-size:0.82rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">Current Profile</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <span style="font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Name</span>
+                <div id="doctorAccName" style="font-size:0.88rem;color:#1e293b;font-weight:500;margin-top:2px;">—</div>
+              </div>
+              <div>
+                <span style="font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Role</span>
+                <div style="font-size:0.88rem;color:#2563EB;font-weight:500;margin-top:2px;">Doctor</div>
+              </div>
+              <div>
+                <span style="font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Username</span>
+                <div id="doctorAccUsername" style="font-size:0.88rem;color:#1e293b;font-weight:500;margin-top:2px;">—</div>
+              </div>
+              <div>
+                <span style="font-size:0.7rem;color:#94a3b8;text-transform:uppercase;">Email</span>
+                <div id="doctorAccEmail" style="font-size:0.88rem;color:#1e293b;font-weight:500;margin-top:2px;word-break:break-all;">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ MAIN ACTIONS: Two buttons ══ -->
+          <div id="doctorAccMainActions" style="display:flex;flex-direction:column;gap:12px;">
+            <!-- Change Credentials Button -->
+            <button type="button" id="doctorChangeCredBtn"
+              style="width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#2563EB,#3b82f6);color:#fff;font-size:0.92rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 12px rgba(37,99,235,0.25);transition:opacity 0.2s;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+                <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+              </svg>
+              <span>Change Credentials</span>
+            </button>
+            <!-- Forgot Password Link -->
+            <button type="button" id="doctorForgotBtn"
+              style="background:none;border:none;color:#2563EB;font-size:0.84rem;cursor:pointer;text-decoration:underline;padding:6px 0;">
+              🔒 Forgot Username / Password?
+            </button>
+          </div>
+
+          <!-- ══ STEP WIZARD: Change Credentials Flow ══ -->
+          <div id="doctorChangeFlow" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:22px 20px;margin-top:16px;">
+
+            <!-- Step 1: Verify Current Credentials -->
+            <div id="doctorStep1" style="display:block;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">1</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Verify Current Credentials</span>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">Current Username</label>
+                <input type="text" id="doctorCurUsername" placeholder="Enter current username" autocomplete="off"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                  onfocus="this.style.borderColor='#2563EB'" onblur="this.style.borderColor='#cbd5e1'" />
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">Current Password</label>
+                <input type="password" id="doctorCurPassword" placeholder="Enter current password" autocomplete="off"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                  onfocus="this.style.borderColor='#2563EB'" onblur="this.style.borderColor='#cbd5e1'" />
+              </div>
+              <button type="button" id="doctorVerifyCurBtn"
+                style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#2563EB,#3b82f6);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Verify & Send OTP</span>
+              </button>
+            </div>
+
+            <!-- Step 2: OTP Verification -->
+            <div id="doctorStep2" style="display:none;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">2</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Verify OTP</span>
+              </div>
+              <div style="text-align:center;margin-bottom:12px;">
+                <span id="doctorOtpSentMsg" style="font-size:0.78rem;color:#64748b;">📧 OTP sent to your email</span>
+              </div>
+              <input type="text" id="doctorOtpInput" placeholder="● ● ● ● ● ●" maxlength="6" autocomplete="one-time-code"
+                style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#f59e0b;font-size:1.3rem;font-weight:700;text-align:center;letter-spacing:10px;outline:none;box-sizing:border-box;"
+                onfocus="this.style.borderColor='#f59e0b'" onblur="this.style.borderColor='#cbd5e1'" />
+              <button type="button" id="doctorVerifyOtpBtn"
+                style="width:100%;margin-top:14px;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1e293b;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Verify OTP</span>
+              </button>
+              <div style="text-align:center;margin-top:8px;">
+                <button type="button" id="doctorResendOtpBtn" style="background:none;border:none;color:#2563EB;font-size:0.78rem;cursor:pointer;text-decoration:underline;">Resend OTP</button>
+              </div>
+            </div>
+
+            <!-- Step 3: Enter New Credentials -->
+            <div id="doctorStep3" style="display:none;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">3</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Set New Credentials</span>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">New Username <span style="color:#94a3b8;font-style:italic;">(leave blank to keep current)</span></label>
+                <input type="text" id="doctorNewUsername" placeholder="Enter new username" autocomplete="off"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                  onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#cbd5e1'" />
+              </div>
+              <div style="margin-bottom:14px;position:relative;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">New Password <span style="color:#94a3b8;font-style:italic;">(leave blank to keep current)</span></label>
+                <div style="position:relative;">
+                  <input type="password" id="doctorNewPassword" placeholder="Enter new password" autocomplete="new-password"
+                    style="width:100%;padding:10px 14px;padding-right:42px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                    onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#cbd5e1'" />
+                  <button type="button" id="doctorTogglePwdBtn" title="Toggle password visibility"
+                    style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#94a3b8;padding:4px;">
+                    <svg id="doctorPwdEyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" id="doctorUpdateCredsBtn"
+                style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#34d399);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Update Credentials</span>
+              </button>
+            </div>
+
+            <!-- Back / Cancel -->
+            <div style="text-align:center;margin-top:14px;">
+              <button type="button" id="doctorBackBtn" style="background:none;border:none;color:#64748b;font-size:0.78rem;cursor:pointer;">← Back to Account</button>
+            </div>
+          </div>
+
+          <!-- ══ FORGOT FLOW ══ -->
+          <div id="doctorForgotFlow" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:22px 20px;margin-top:16px;">
+
+            <!-- Forgot Step 1: Enter Email -->
+            <div id="doctorForgotStep1" style="display:block;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#8b5cf6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">1</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Enter Registered Email</span>
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">Your Registered Email</label>
+                <input type="email" id="doctorForgotEmail" placeholder="Enter your registered email" autocomplete="email"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;"
+                  onfocus="this.style.borderColor='#8b5cf6'" onblur="this.style.borderColor='#cbd5e1'" />
+              </div>
+              <button type="button" id="doctorForgotSendBtn"
+                style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#8b5cf6,#a78bfa);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <rect width="20" height="16" x="2" y="4" rx="2"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+                <span>Send OTP</span>
+              </button>
+            </div>
+
+            <!-- Forgot Step 2: Verify OTP -->
+            <div id="doctorForgotStep2" style="display:none;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#f59e0b;color:#1e293b;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">2</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Verify OTP</span>
+              </div>
+              <div style="text-align:center;margin-bottom:12px;">
+                <span id="doctorForgotOtpMsg" style="font-size:0.78rem;color:#64748b;">📧 OTP sent to your email</span>
+              </div>
+              <input type="text" id="doctorForgotOtpInput" placeholder="● ● ● ● ● ●" maxlength="6" autocomplete="one-time-code"
+                style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#f59e0b;font-size:1.3rem;font-weight:700;text-align:center;letter-spacing:10px;outline:none;box-sizing:border-box;" />
+              <button type="button" id="doctorForgotVerifyOtpBtn"
+                style="width:100%;margin-top:14px;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#1e293b;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Verify OTP</span>
+              </button>
+              <div style="text-align:center;margin-top:8px;">
+                <button type="button" id="doctorForgotResendBtn" style="background:none;border:none;color:#8b5cf6;font-size:0.78rem;cursor:pointer;text-decoration:underline;">Resend OTP</button>
+              </div>
+            </div>
+
+            <!-- Forgot Step 3: Set New Credentials -->
+            <div id="doctorForgotStep3" style="display:none;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+                <div style="width:26px;height:26px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">3</div>
+                <span style="font-size:0.85rem;font-weight:600;color:#1e293b;">Set New Credentials</span>
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">New Username <span style="color:#94a3b8;font-style:italic;">(leave blank to keep current)</span></label>
+                <input type="text" id="doctorForgotNewUsername" placeholder="Enter new username" autocomplete="off"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;" />
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:0.75rem;color:#64748b;margin-bottom:5px;font-weight:500;">New Password <span style="color:#94a3b8;font-style:italic;">(leave blank to keep current)</span></label>
+                <input type="password" id="doctorForgotNewPassword" placeholder="Enter new password" autocomplete="new-password"
+                  style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:0.88rem;outline:none;box-sizing:border-box;" />
+              </div>
+              <button type="button" id="doctorForgotUpdateBtn"
+                style="width:100%;padding:11px;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981,#34d399);color:#fff;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span>Update Credentials</span>
+              </button>
+            </div>
+
+            <!-- Back / Cancel -->
+            <div style="text-align:center;margin-top:14px;">
+              <button type="button" id="doctorForgotBackBtn" style="background:none;border:none;color:#64748b;font-size:0.78rem;cursor:pointer;">← Back to Account</button>
+            </div>
+          </div>
+
+          <!-- Snackbar Status Message -->
+          <div id="doctorAccStatusMsg" style="display:none;margin-top:14px;padding:12px 16px;border-radius:10px;font-size:0.82rem;text-align:center;font-weight:500;"></div>
+
+        </div>
+      </div>
+
     </main>
 
   </div>
@@ -2060,15 +2304,35 @@
         window.location.href = 'index.html';
       });
 
-      // 5. Sidebar Navigation Visual Control Shell
+      // 5. Sidebar Navigation — Page Switching Logic
       const navItems = document.querySelectorAll('.sidebar-nav .nav-item');
+      const homeContent = document.querySelector('.dashboard-content');
+      const pageSections = document.querySelectorAll('.page-content-section');
+
+      function switchDoctorPage(page) {
+        navItems.forEach(i => i.classList.remove('active'));
+        const activeBtn = document.querySelector(`.nav-item[data-page="${page}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        if (page === 'home') {
+          if (homeContent) homeContent.style.display = '';
+          pageSections.forEach(s => s.style.display = 'none');
+        } else {
+          if (homeContent) homeContent.style.display = 'none';
+          pageSections.forEach(s => {
+            s.style.display = s.getAttribute('data-page-content') === page ? '' : 'none';
+          });
+        }
+
+        if (window.innerWidth <= 900) {
+          toggleSidebar();
+        }
+      }
+
       navItems.forEach(btn => {
         btn.addEventListener('click', () => {
-          navItems.forEach(i => i.classList.remove('active'));
-          btn.classList.add('active');
-          if (window.innerWidth <= 900) {
-            toggleSidebar();
-          }
+          const page = btn.getAttribute('data-page');
+          switchDoctorPage(page);
         });
       });
 
@@ -2102,6 +2366,448 @@
         }
       });
 
+    })();
+
+    // ═══════════════════════════════════════════════════════════
+    //  7. MY ACCOUNT — CHANGE CREDENTIALS & FORGOT PASSWORD (DOCTOR)
+    // ═══════════════════════════════════════════════════════════
+    (function initDoctorAccountSection() {
+      const API = window.location.origin;
+      let _docProfile = null;
+      let _verifiedEmail = '';
+      let _verifiedIdentifier = '';
+      let _resetToken = '';
+      let _forgotIdentifier = '';
+      let _forgotEmail = '';
+      let _forgotResetToken = '';
+
+      // Try loading profile from sessionStorage
+      try {
+        const raw = sessionStorage.getItem('carewell_doctor_profile');
+        if (raw) _docProfile = JSON.parse(raw);
+      } catch(e) {}
+
+      // Populate profile card
+      function populateProfileCard() {
+        if (!_docProfile) return;
+        const nameEl = document.getElementById('doctorAccName');
+        const usernameEl = document.getElementById('doctorAccUsername');
+        const emailEl = document.getElementById('doctorAccEmail');
+
+        if (nameEl) nameEl.textContent = _docProfile.name || _docProfile.fullName || '—';
+        if (usernameEl) usernameEl.textContent = _docProfile.username || _docProfile.doctorId || '—';
+        if (emailEl) emailEl.textContent = _docProfile.email || '—';
+      }
+      populateProfileCard();
+
+      // If no profile, try fetching from API
+      if (!_docProfile || !_docProfile.username) {
+        const identifier = _docProfile?.doctorId || _docProfile?.username || '';
+        if (identifier) {
+          fetch(`${API}/api/auth/staff/profile?role=doctor&identifier=${encodeURIComponent(identifier)}`)
+            .then(r => r.json())
+            .then(data => {
+              if (data.ok && data.staff) {
+                _docProfile = { ..._docProfile, ...data.staff };
+                populateProfileCard();
+              }
+            }).catch(() => {});
+        }
+      }
+
+      // Show snackbar / status message helper
+      function showAccStatus(msg, type) {
+        const el = document.getElementById('doctorAccStatusMsg');
+        if (!el) return;
+        el.style.display = 'block';
+        el.textContent = msg;
+        if (type === 'success') {
+          el.style.background = 'rgba(16,185,129,0.12)';
+          el.style.color = '#059669';
+          el.style.border = '1px solid rgba(16,185,129,0.25)';
+        } else if (type === 'error') {
+          el.style.background = 'rgba(239,68,68,0.12)';
+          el.style.color = '#dc2626';
+          el.style.border = '1px solid rgba(239,68,68,0.25)';
+        } else {
+          el.style.background = 'rgba(37,99,235,0.12)';
+          el.style.color = '#2563EB';
+          el.style.border = '1px solid rgba(37,99,235,0.25)';
+        }
+        setTimeout(() => { el.style.display = 'none'; }, 8000);
+      }
+
+      function resetAllFlows() {
+        document.getElementById('doctorChangeFlow').style.display = 'none';
+        document.getElementById('doctorForgotFlow').style.display = 'none';
+        document.getElementById('doctorAccMainActions').style.display = 'flex';
+        ['doctorStep1','doctorStep2','doctorStep3'].forEach((id,i) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = i === 0 ? 'block' : 'none';
+        });
+        ['doctorForgotStep1','doctorForgotStep2','doctorForgotStep3'].forEach((id,i) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = i === 0 ? 'block' : 'none';
+        });
+        ['doctorCurUsername','doctorCurPassword','doctorOtpInput','doctorNewUsername','doctorNewPassword',
+         'doctorForgotEmail','doctorForgotOtpInput','doctorForgotNewUsername','doctorForgotNewPassword'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      }
+
+      function setBtn(btn, text, disabled) {
+        if (!btn) return;
+        btn.disabled = disabled;
+        btn.style.opacity = disabled ? '0.6' : '1';
+        const sp = btn.querySelector('span');
+        if (sp) sp.textContent = text;
+      }
+
+      // Toggle password visibility
+      const togglePwdBtn = document.getElementById('doctorTogglePwdBtn');
+      const pwdInput = document.getElementById('doctorNewPassword');
+      if (togglePwdBtn && pwdInput) {
+        let showing = false;
+        togglePwdBtn.addEventListener('click', () => {
+          showing = !showing;
+          pwdInput.type = showing ? 'text' : 'password';
+          const icon = document.getElementById('doctorPwdEyeIcon');
+          if (icon) {
+            if (showing) {
+              icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+              icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+          }
+        });
+      }
+
+      // ── CHANGE CREDENTIALS FLOW ──
+      document.getElementById('doctorChangeCredBtn')?.addEventListener('click', () => {
+        document.getElementById('doctorAccMainActions').style.display = 'none';
+        document.getElementById('doctorChangeFlow').style.display = 'block';
+        const curUserInp = document.getElementById('doctorCurUsername');
+        if (curUserInp && _docProfile) {
+          curUserInp.value = _docProfile.username || _docProfile.doctorId || '';
+        }
+        document.getElementById('doctorCurPassword')?.focus();
+      });
+
+      // Step 1: Verify current creds -> send OTP
+      document.getElementById('doctorVerifyCurBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorVerifyCurBtn');
+        const curUser = document.getElementById('doctorCurUsername')?.value.trim();
+        const curPass = document.getElementById('doctorCurPassword')?.value.trim();
+
+        if (!curUser || !curPass) {
+          showAccStatus('Please enter both current username and password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-current-creds`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              role: 'doctor',
+              currentUsername: curUser,
+              identifier: _docProfile?.username || _docProfile?.doctorId || '',
+              currentPassword: curPass
+            })
+          });
+          const data = await res.json();
+
+          if (!data.ok) {
+            showAccStatus(data.message || 'Current username or password incorrect.', 'error');
+            setBtn(btn, 'Verify & Send OTP', false);
+            return;
+          }
+
+          _verifiedEmail = data.email;
+          _verifiedIdentifier = data.identifier || curUser;
+
+          showAccStatus('✅ Credentials verified! Sending OTP to email...', 'success');
+
+          // Send OTP
+          const otpRes = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'doctor', identifier: _verifiedIdentifier, email: _verifiedEmail })
+          });
+          const otpData = await otpRes.json();
+
+          if (otpData.ok) {
+            document.getElementById('doctorOtpSentMsg').textContent = `📧 OTP sent to ${data.maskedEmail || 'your email'}`;
+            document.getElementById('doctorStep1').style.display = 'none';
+            document.getElementById('doctorStep2').style.display = 'block';
+            showAccStatus('✅ OTP sent! Check your email inbox.', 'success');
+            document.getElementById('doctorOtpInput')?.focus();
+          } else {
+            showAccStatus(otpData.message || 'Failed to send OTP.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error. Backend not reachable.', 'error');
+        }
+        setBtn(btn, 'Verify & Send OTP', false);
+      });
+
+      // Step 2: Verify OTP
+      document.getElementById('doctorVerifyOtpBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorVerifyOtpBtn');
+        const otp = document.getElementById('doctorOtpInput')?.value.trim();
+
+        if (!otp || otp.length !== 6) {
+          showAccStatus('Please enter the 6-digit OTP code.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: _verifiedEmail, otp })
+          });
+          const data = await res.json();
+
+          if (data.ok && data.resetToken) {
+            _resetToken = data.resetToken;
+            document.getElementById('doctorStep2').style.display = 'none';
+            document.getElementById('doctorStep3').style.display = 'block';
+            showAccStatus('✅ OTP verified! Now set your new credentials.', 'success');
+            document.getElementById('doctorNewUsername')?.focus();
+          } else {
+            showAccStatus(data.message || 'Invalid or expired OTP code.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error verifying OTP.', 'error');
+        }
+        setBtn(btn, 'Verify OTP', false);
+      });
+
+      // Step 3: Update credentials
+      document.getElementById('doctorUpdateCredsBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorUpdateCredsBtn');
+        const newUser = document.getElementById('doctorNewUsername')?.value.trim();
+        const newPass = document.getElementById('doctorNewPassword')?.value.trim();
+
+        if (!newUser && !newPass) {
+          showAccStatus('Please enter at least a new username or password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Updating...', true);
+
+        try {
+          const body = {
+            role: 'doctor',
+            identifier: _verifiedIdentifier,
+            email: _verifiedEmail,
+            resetToken: _resetToken
+          };
+          if (newUser) body.newUsername = newUser;
+          if (newPass) body.newPassword = newPass;
+
+          const res = await fetch(`${API}/api/auth/staff/verify-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            showAccStatus('🎉 Credentials updated successfully!', 'success');
+            if (newUser && _docProfile) {
+              _docProfile.username = newUser;
+              document.getElementById('doctorAccUsername').textContent = newUser;
+              try { sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(_docProfile)); } catch(e) {}
+            }
+            setTimeout(() => resetAllFlows(), 2500);
+          } else {
+            showAccStatus(data.message || 'Update failed.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error updating credentials.', 'error');
+        }
+        setBtn(btn, 'Update Credentials', false);
+      });
+
+      // Resend OTP
+      document.getElementById('doctorResendOtpBtn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'doctor', identifier: _verifiedIdentifier, email: _verifiedEmail })
+          });
+          const data = await res.json();
+          showAccStatus(data.ok ? '✅ Fresh OTP sent to your email!' : (data.message || 'Failed to resend OTP.'), data.ok ? 'success' : 'error');
+        } catch(e) { showAccStatus('Network error.', 'error'); }
+      });
+
+      // Back button
+      document.getElementById('doctorBackBtn')?.addEventListener('click', resetAllFlows);
+
+      // ── FORGOT PASSWORD FLOW ──
+      document.getElementById('doctorForgotBtn')?.addEventListener('click', () => {
+        document.getElementById('doctorAccMainActions').style.display = 'none';
+        document.getElementById('doctorForgotFlow').style.display = 'block';
+        document.getElementById('doctorForgotEmail')?.focus();
+      });
+
+      // Forgot Step 1: Send OTP to email
+      document.getElementById('doctorForgotSendBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorForgotSendBtn');
+        const email = document.getElementById('doctorForgotEmail')?.value.trim();
+
+        if (!email || !email.includes('@')) {
+          showAccStatus('Please enter a valid email address.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Finding account...', true);
+
+        try {
+          const findRes = await fetch(`${API}/api/auth/staff/forgot-find-by-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'doctor', email })
+          });
+          const findData = await findRes.json();
+
+          if (!findData.ok) {
+            showAccStatus(findData.message || 'No doctor account found with this email.', 'error');
+            setBtn(btn, 'Send OTP', false);
+            return;
+          }
+
+          _forgotIdentifier = findData.identifier;
+          _forgotEmail = findData.email || email;
+
+          // Send OTP
+          const otpRes = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'doctor', identifier: _forgotIdentifier, email: _forgotEmail })
+          });
+          const otpData = await otpRes.json();
+
+          if (otpData.ok) {
+            document.getElementById('doctorForgotOtpMsg').textContent = `📧 OTP sent to ${email}`;
+            document.getElementById('doctorForgotStep1').style.display = 'none';
+            document.getElementById('doctorForgotStep2').style.display = 'block';
+            showAccStatus('✅ Account found! OTP sent to your email.', 'success');
+            document.getElementById('doctorForgotOtpInput')?.focus();
+          } else {
+            showAccStatus(otpData.message || 'Failed to send OTP.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Send OTP', false);
+      });
+
+      // Forgot Step 2: Verify OTP
+      document.getElementById('doctorForgotVerifyOtpBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorForgotVerifyOtpBtn');
+        const otp = document.getElementById('doctorForgotOtpInput')?.value.trim();
+
+        if (!otp || otp.length !== 6) {
+          showAccStatus('Please enter the 6-digit OTP.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Verifying...', true);
+
+        try {
+          const res = await fetch(`${API}/api/auth/staff/verify-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: _forgotEmail, otp })
+          });
+          const data = await res.json();
+
+          if (data.ok && data.resetToken) {
+            _forgotResetToken = data.resetToken;
+            document.getElementById('doctorForgotStep2').style.display = 'none';
+            document.getElementById('doctorForgotStep3').style.display = 'block';
+            showAccStatus('✅ OTP verified! Now set your new credentials.', 'success');
+            document.getElementById('doctorForgotNewUsername')?.focus();
+          } else {
+            showAccStatus(data.message || 'Invalid or expired OTP code.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Verify OTP', false);
+      });
+
+      // Forgot Step 3: Update
+      document.getElementById('doctorForgotUpdateBtn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('doctorForgotUpdateBtn');
+        const newUser = document.getElementById('doctorForgotNewUsername')?.value.trim();
+        const newPass = document.getElementById('doctorForgotNewPassword')?.value.trim();
+
+        if (!newUser && !newPass) {
+          showAccStatus('Please enter at least a new username or password.', 'error');
+          return;
+        }
+
+        setBtn(btn, 'Updating...', true);
+
+        try {
+          const body = {
+            role: 'doctor',
+            identifier: _forgotIdentifier,
+            email: _forgotEmail,
+            resetToken: _forgotResetToken
+          };
+          if (newUser) body.newUsername = newUser;
+          if (newPass) body.newPassword = newPass;
+
+          const res = await fetch(`${API}/api/auth/staff/verify-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            showAccStatus('🎉 Credentials updated successfully!', 'success');
+            if (newUser && _docProfile) {
+              _docProfile.username = newUser;
+              document.getElementById('doctorAccUsername').textContent = newUser;
+              try { sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(_docProfile)); } catch(e) {}
+            }
+            setTimeout(() => resetAllFlows(), 2500);
+          } else {
+            showAccStatus(data.message || 'Update failed.', 'error');
+          }
+        } catch(err) {
+          showAccStatus('Network error.', 'error');
+        }
+        setBtn(btn, 'Update Credentials', false);
+      });
+
+      // Forgot resend
+      document.getElementById('doctorForgotResendBtn')?.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'doctor', identifier: _forgotIdentifier, email: _forgotEmail })
+          });
+          const data = await res.json();
+          showAccStatus(data.ok ? '✅ Fresh OTP sent!' : (data.message || 'Failed'), data.ok ? 'success' : 'error');
+        } catch(e) { showAccStatus('Network error.', 'error'); }
+      });
+
+      // Forgot back button
+      document.getElementById('doctorForgotBackBtn')?.addEventListener('click', resetAllFlows);
     })();
   </script>
 </body>

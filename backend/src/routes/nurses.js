@@ -29,6 +29,17 @@ nursesRouter.post("/send-email-otp", async (req, res) => {
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
+
+    // Check if email is already registered to another nurse
+    const existingNurse = await Nurse.findOne({ email: cleanEmail });
+    if (existingNurse) {
+      return res.status(409).json({
+        success: false,
+        code: "DUPLICATE_EMAIL",
+        message: `Email ${cleanEmail} is already registered to nurse ${existingNurse.name} (ID: ${existingNurse.nurseId || existingNurse._id}).`
+      });
+    }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = Date.now() + 10 * 60 * 1000;
 
@@ -156,10 +167,80 @@ nursesRouter.post("/", async (req, res) => {
       username,
       password,
       status,
+      aadhaarNumber,
+      panNumber,
     } = req.body || {};
 
     if (!name || !String(name).trim()) {
       return res.status(400).json({ success: false, message: "Nurse name is required." });
+    }
+
+    // Duplicate Checks: Email, Phone, Aadhaar, PAN
+    const cleanEmail = email ? String(email).trim().toLowerCase() : "";
+    if (cleanEmail) {
+      const dupEmail = await Nurse.findOne({ email: cleanEmail });
+      if (dupEmail) {
+        return res.status(409).json({
+          success: false,
+          code: "DUPLICATE_EMAIL",
+          message: `A nurse with email ${cleanEmail} is already registered (${dupEmail.name}, ID: ${dupEmail.nurseId}).`
+        });
+      }
+    }
+
+    const cleanPhone = phone ? String(phone).replace(/\D/g, "") : "";
+    if (cleanPhone) {
+      const dupPhone = await Nurse.findOne({ phone: cleanPhone });
+      if (dupPhone) {
+        return res.status(409).json({
+          success: false,
+          code: "DUPLICATE_PHONE",
+          message: `A nurse with mobile number ${cleanPhone} is already registered (${dupPhone.name}, ID: ${dupPhone.nurseId}).`
+        });
+      }
+    }
+
+    const cleanAltPhone = altPhone ? String(altPhone).replace(/\D/g, "") : "";
+    if (cleanAltPhone) {
+      if (cleanPhone && cleanAltPhone === cleanPhone) {
+        return res.status(400).json({
+          success: false,
+          code: "SAME_PHONE_NUMBERS",
+          message: "Alternate contact number cannot be the same as primary contact number."
+        });
+      }
+      const dupAltPhone = await Nurse.findOne({ phone: cleanAltPhone });
+      if (dupAltPhone) {
+        return res.status(409).json({
+          success: false,
+          code: "DUPLICATE_ALT_PHONE",
+          message: `The alternate number ${cleanAltPhone} is already in use as primary mobile by nurse ${dupAltPhone.name} (ID: ${dupAltPhone.nurseId}).`
+        });
+      }
+    }
+
+    const cleanAadhaar = (aadhaarNumber || req.body?.aadhaarNumber) ? String(aadhaarNumber || req.body?.aadhaarNumber).replace(/\D/g, "") : "";
+    if (cleanAadhaar && cleanAadhaar.length === 12) {
+      const dupAadhaar = await Nurse.findOne({ aadhaarNumber: cleanAadhaar });
+      if (dupAadhaar) {
+        return res.status(409).json({
+          success: false,
+          code: "DUPLICATE_AADHAAR",
+          message: `A nurse with Aadhaar number ending in ${cleanAadhaar.slice(-4)} is already registered (${dupAadhaar.name}, ID: ${dupAadhaar.nurseId}).`
+        });
+      }
+    }
+
+    const cleanPan = (panNumber || req.body?.panNumber) ? String(panNumber || req.body?.panNumber).trim().toUpperCase() : "";
+    if (cleanPan) {
+      const dupPan = await Nurse.findOne({ panNumber: cleanPan });
+      if (dupPan) {
+        return res.status(409).json({
+          success: false,
+          code: "DUPLICATE_PAN",
+          message: `A nurse with PAN number ${cleanPan} is already registered (${dupPan.name}, ID: ${dupPan.nurseId}).`
+        });
+      }
     }
 
     const count = await Nurse.countDocuments();
@@ -195,7 +276,9 @@ nursesRouter.post("/", async (req, res) => {
       reference: reference ? String(reference).trim() : "",
       refNote: refNote ? String(refNote).trim() : "",
       aadhaarPhoto: aadhaarPhoto || "",
+      aadhaarNumber: cleanAadhaar,
       panPhoto: panPhoto || "",
+      panNumber: cleanPan,
       role: role || specialty || "Home Care Nurse",
       education: education || "B.Sc Nursing",
       degrees: Array.isArray(degrees) ? degrees : [],

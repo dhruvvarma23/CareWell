@@ -81,7 +81,7 @@ const ContributionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "Verified", "Unverified", "Blocked"],
+      enum: ["Pending", "Verified", "Unverified", "Blocked", "Rejected"],
       default: "Pending",
       index: true,
     },
