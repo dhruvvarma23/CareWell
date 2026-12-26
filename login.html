@@ -275,6 +275,7 @@
     </div>
   </main>
 
+  <script src="carewell-config.js"></script>
   <script>
     const backBtn = document.getElementById('backBtn');
     const loginForm = document.getElementById('loginForm');
@@ -348,15 +349,49 @@
         return;
       }
 
-      // Role-based login via backend /api/auth/login (Doctor_1, samm_10, developer, etc.)
+      // Role-based login via backend /api/auth/login (Doctor, Nurse, Patient, Head Admin, Developer)
+      const apiHosts = Array.isArray(window.CAREWELL_API_BASE_URLS) && window.CAREWELL_API_BASE_URLS.length
+        ? window.CAREWELL_API_BASE_URLS
+        : [window.CAREWELL_API_BASE_URL || ''];
       try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: idVal, password: pwVal })
-        });
-        const data = await res.json();
-        if (data && data.ok) {
+        let res = null;
+        let data = null;
+        for (const base of apiHosts) {
+          const url = `${String(base || '').replace(/\/+$/, '')}/api/auth/login`;
+          try {
+            const attempt = await fetch(url, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ username: idVal, password: pwVal })
+            });
+            if ([404, 405, 502, 503, 504].includes(attempt.status)) continue;
+            res = attempt;
+            data = await attempt.json().catch(() => ({}));
+            break;
+          } catch (netErr) {
+            continue;
+          }
+        }
+        if (res && data && data.ok) {
+          if (data.role === 'patient') {
+            if (data.sessionToken) {
+              sessionStorage.setItem('carewellSessionToken', data.sessionToken);
+              localStorage.setItem('carewellSessionToken', data.sessionToken);
+            }
+            const profile = data.profile || data.user;
+            if (profile) {
+              sessionStorage.setItem('userProfile', JSON.stringify(profile));
+              localStorage.setItem('userProfile', JSON.stringify(profile));
+            }
+            window.location.href = data.redirectUrl || (profile?.registrationCompleted ? 'dashboard.html' : 'registration.html');
+            return;
+          }
+          if (data.role === 'head_admin' || data.role === 'developer') {
+            if (data.role) sessionStorage.setItem('carewell_user_role', data.role);
+            window.location.href = data.redirectUrl || (data.role === 'head_admin' ? 'head-admin-panel.html' : 'developer-panel.html');
+            return;
+          }
           if (data.sessionToken) {
             sessionStorage.setItem('carewell_session', data.sessionToken);
             if (data.role === 'nurse') {
@@ -380,9 +415,9 @@
           if (data.role) sessionStorage.setItem('carewell_user_role', data.role);
           window.location.href = data.redirectUrl || (data.role === 'nurse' ? 'nurse-dashboard.html' : 'head-doctor-dashboard.html');
           return;
-        } else if (res.status === 401) {
+        } else if (res && (res.status === 401 || res.status === 400)) {
           password.classList.add('error');
-          passwordError.textContent = data.message || 'Invalid UserName or Password.';
+          passwordError.textContent = data?.message || 'Invalid UserName or Password.';
           passwordError.style.display = 'block';
           return;
         }

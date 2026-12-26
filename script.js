@@ -352,7 +352,7 @@ async function openOtpModal(email, redirectUrl, onVerified) {
 loginForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = loginUsername ? loginUsername.value.trim() : '';
-  const password = loginPassword ? loginPassword.value.trim() : '';
+  const password = loginPassword ? loginPassword.value : '';
 
   if (!username || !password) {
     if (loginError) {
@@ -377,6 +377,19 @@ loginForm?.addEventListener('submit', async (event) => {
     });
 
     if (response && response.ok) {
+      if (response.role === 'patient') {
+        if (response.sessionToken) {
+          sessionStorage.setItem('carewellSessionToken', response.sessionToken);
+          localStorage.setItem('carewellSessionToken', response.sessionToken);
+        }
+        const profile = response.profile || response.user;
+        if (profile) {
+          sessionStorage.setItem('userProfile', JSON.stringify(profile));
+          localStorage.setItem('userProfile', JSON.stringify(profile));
+        }
+        window.location.href = response.redirectUrl || (profile?.registrationCompleted ? 'dashboard.html' : 'registration.html');
+        return;
+      }
       if (response.sessionToken) {
         sessionStorage.setItem('carewell_session', response.sessionToken);
       }

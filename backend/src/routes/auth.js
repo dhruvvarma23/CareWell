@@ -337,6 +337,60 @@ authRouter.post("/logout", async (req, res) => {
   }
 });
 
+function escapeRegex(value) {
+  return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function ciExact(value) {
+  return new RegExp(`^${escapeRegex(String(value || "").trim())}$`, "i");
+}
+
+function verifyStaffPlainPassword(stored, entered) {
+  const s = String(stored || "");
+  const e = String(entered || "");
+  if (!s || !e) return false;
+  return s === e || s.trim() === e.trim();
+}
+
+function verifyPatientScryptPassword(user, password) {
+  if (!user || !user.passwordHash || !user.passwordSalt || !password) return false;
+  try {
+    const derived = crypto.scryptSync(password, user.passwordSalt, 64).toString("hex");
+    if (derived.length !== user.passwordHash.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(user.passwordHash, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+async function findMatchingPatients(rawIdentifier) {
+  const trimmed = String(rawIdentifier || "").trim();
+  if (!trimmed) return [];
+  const lower = trimmed.toLowerCase();
+  const upper = trimmed.toUpperCase();
+  const digits = onlyDigits(trimmed);
+
+  const orClauses = [
+    { username: ciExact(trimmed) },
+    { patientCode: upper },
+    { email: lower },
+    { "authentication.email": lower },
+    { "contactInformation.email": lower },
+  ];
+
+  if (digits.length >= 10) {
+    const last10 = digits.slice(-10);
+    const phoneRegex = new RegExp(`${escapeRegex(last10)}$`);
+    orClauses.push(
+      { phoneNumber: phoneRegex },
+      { "authentication.phoneNumber": phoneRegex },
+      { "contactInformation.phoneNumber": phoneRegex }
+    );
+  }
+
+  return User.find({ $or: orClauses }).lean();
+}
+
 // Secure Role-Based & Head Doctor Authentication Route
 const handleLoginAuth = async (req, res) => {
   try {
@@ -347,21 +401,25 @@ const handleLoginAuth = async (req, res) => {
       return res.status(400).json({ ok: false, code: "MISSING_CREDENTIALS", message: "Please enter both UserName and Password." });
     }
 
-    // Check any registered Doctor in DB
-    let dbDoc = await Doctor.findOne({
+    const lowerUser = username.toLowerCase();
+    const upperUser = username.toUpperCase();
+    const idCi = ciExact(username);
+
+    // Check ALL matching Doctors in DB (handles case differences & shared emails safely)
+    const docMatches = await Doctor.find({
       $or: [
-        { username: username },
-        { username: username.toLowerCase() },
-        { doctorId: username.toUpperCase() },
-        { email: username.toLowerCase() }
-      ]
+        { username: idCi },
+        { doctorId: upperUser },
+        { doctorId: idCi },
+        { email: lowerUser },
+      ],
     });
 
     // Auto-provision default Doctor_1 profile in MongoDB if not yet created and credentials match
-    if (!dbDoc && username === "Doctor_1" && password === "Doct_one") {
+    if (docMatches.length === 0 && lowerUser === "doctor_1" && password === "Doct_one") {
       const existingA201 = await Doctor.findOne({ doctorId: "A-201" });
       if (!existingA201) {
-        dbDoc = await Doctor.create({
+        const createdDoc = await Doctor.create({
           doctorId: "A-201",
           name: "Rahul Sharma",
           username: "Doctor_1",
@@ -378,19 +436,18 @@ const handleLoginAuth = async (req, res) => {
           registrationStage: "complete",
           firstLoginOnboardingCompleted: true,
         });
+        docMatches.push(createdDoc);
       }
     }
 
-    if (dbDoc) {
-      let isPasswordValid = (dbDoc.password === password);
-      if (!isPasswordValid && username === "head_doctor" && verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) {
-        isPasswordValid = true;
-      }
+    const matchedDoc = docMatches.find((d) => {
+      if (verifyStaffPlainPassword(d.password, password)) return true;
+      if (lowerUser === "head_doctor" && verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) return true;
+      return false;
+    });
 
-      if (!isPasswordValid) {
-        return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
-      }
-
+    if (matchedDoc) {
+      const dbDoc = matchedDoc;
       const sessionToken = crypto.randomUUID();
       const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
       const now = new Date();
@@ -442,22 +499,20 @@ const handleLoginAuth = async (req, res) => {
       });
     }
 
-    // Check registered Nurse in DB
-    let dbNurse = await Nurse.findOne({
+    // Check ALL matching Nurses in DB (handles case differences & shared emails safely)
+    const nurseMatches = await Nurse.find({
       $or: [
-        { username: username },
-        { username: username.toLowerCase() },
-        { nurseId: username.toUpperCase() },
-        { email: username.toLowerCase() }
-      ]
+        { username: idCi },
+        { nurseId: upperUser },
+        { nurseId: idCi },
+        { email: lowerUser },
+      ],
     });
 
-    if (dbNurse) {
-      const isPasswordValid = (dbNurse.password === password);
-      if (!isPasswordValid) {
-        return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
-      }
+    const matchedNurse = nurseMatches.find((n) => verifyStaffPlainPassword(n.password, password));
 
+    if (matchedNurse) {
+      const dbNurse = matchedNurse;
       const sessionToken = crypto.randomUUID();
       const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
       const now = new Date();
@@ -510,7 +565,7 @@ const handleLoginAuth = async (req, res) => {
     }
 
     // Role 1 fallback: head_doctor admin alias only (Doctor_1 removed)
-    if (username === "head_doctor") {
+    if (lowerUser === "head_doctor") {
       const isValid = verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH);
       if (!isValid) {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
@@ -563,7 +618,7 @@ const handleLoginAuth = async (req, res) => {
     }
 
     // Role 2: Head Admin
-    if (username === "samm_10") {
+    if (lowerUser === "samm_10") {
       if (password !== "seema@10##") {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
@@ -576,7 +631,7 @@ const handleLoginAuth = async (req, res) => {
     }
 
     // Role 3: Developer
-    if (username === "dhruvvarma@carewell-developer") {
+    if (lowerUser === "dhruvvarma@carewell-developer") {
       if (password !== "dhruv@9b9mqtge") {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
@@ -585,6 +640,39 @@ const handleLoginAuth = async (req, res) => {
         role: "developer",
         email: "dhruvvarma53@gmail.com",
         redirectUrl: "developer-panel.html"
+      });
+    }
+
+    // Role 4: Patient account fallback (so login.html & main login modal also work for patients!)
+    const patientMatches = await findMatchingPatients(username);
+    const matchedPatient = patientMatches.find((u) => verifyPatientScryptPassword(u, password));
+    if (matchedPatient) {
+      const now = new Date();
+      const sessionToken = crypto.randomUUID();
+      const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+      const updatedUser = await User.findByIdAndUpdate(
+        matchedPatient._id,
+        {
+          $set: {
+            sessionToken,
+            sessionExpiresAt,
+            lastLogin: now,
+            updatedAt: now,
+          },
+        },
+        { new: true }
+      ).lean();
+
+      const profile = sanitizeProfile(updatedUser);
+      res.setHeader("Set-Cookie", buildCookie(sessionToken));
+      return res.json({
+        ok: true,
+        role: "patient",
+        email: profile.email || "",
+        redirectUrl: updatedUser.registrationCompleted ? "dashboard.html" : "registration.html",
+        sessionToken,
+        profile,
+        user: profile,
       });
     }
 
@@ -1067,31 +1155,17 @@ authRouter.post("/assistance/callback-request", handleAssistanceRequest);
 
 authRouter.post("/patient/login", async (req, res) => {
   try {
-    const rawIdentifier = String(req.body?.username || req.body?.identifier || "").trim().toLowerCase();
+    const rawIdentifier = String(req.body?.username || req.body?.identifier || req.body?.userId || "").trim();
     const password = String(req.body?.password || "");
 
     if (!rawIdentifier || !password) {
       return res.status(400).json({ code: "VALIDATION_ERROR", message: "Please enter both username and password." });
     }
 
-    const user = await User.findOne({
-      $or: [
-        { username: rawIdentifier },
-        { email: rawIdentifier },
-        { "authentication.email": rawIdentifier },
-      ],
-    });
+    const candidates = await findMatchingPatients(rawIdentifier);
+    const user = candidates.find((u) => verifyPatientScryptPassword(u, password));
 
-    if (!user || !user.passwordHash || !user.passwordSalt) {
-      return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid username or password." });
-    }
-
-    const derived = crypto.scryptSync(password, user.passwordSalt, 64).toString("hex");
-    const isMatch =
-      derived.length === user.passwordHash.length &&
-      crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(user.passwordHash, "hex"));
-
-    if (!isMatch) {
+    if (!user) {
       return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid username or password." });
     }
 
