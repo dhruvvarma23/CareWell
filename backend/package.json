@@ -11,8 +11,10 @@
     "axios": "^1.18.1",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "jsqr": "^1.4.0",
     "mongoose": "^8.9.5",
     "nodemailer": "^9.0.3",
+    "qrcode": "^1.5.4",
     "resend": "^6.17.2"
   }
 }

@@ -2,30 +2,3022 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CareWell - Dashboard</title>
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://checkout.razorpay.com https://api.razorpay.com data: blob:; script-src 'self' 'unsafe-inline' https://unpkg.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://lh3.googleusercontent.com https://unpkg.com https://*.razorpay.com; media-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' http://127.0.0.1:3000 http://localhost:3000 http://127.0.0.1:3001 http://localhost:3001 https://carewell-oubd.onrender.com https://nominatim.openstreetmap.org https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com;" />
+  <title>CareWell — Quality Healthcare, Comfort at Home</title>
+  <link rel="icon" type="image/png" href="Main_logo_transparent_img_screen7.png" />
   <link rel="shortcut icon" type="image/png" href="Main_logo_transparent_img_screen7.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0f172a}
-    .card{background:#fff;border:1px solid #e5e7eb;border-radius:24px;box-shadow:0 10px 30px rgba(15,23,42,.08);padding:32px 28px;max-width:420px;text-align:center}
-    h1{margin:0 0 8px;font-size:28px}
-    p{margin:0;color:#64748b;line-height:1.6}
+    :root {
+      --navy-950: #061c3d;
+      --navy-900: #0b2447;
+      --blue-900: #0b4f8c;
+      --blue-700: #1166c1;
+      --blue-600: #1677d8;
+      --blue-500: #1896f2;
+      --blue-400: #38b6ff;
+      --slate-600: #3b5370;
+      --slate-500: #5c728d;
+      --red-600: #dc2626;
+      --green-600: #16a34a;
+      --ease: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--navy-950);
+      background:
+        radial-gradient(circle at 78% 18%, rgba(78, 184, 255, 0.56) 0%, transparent 46%),
+        radial-gradient(circle at 15% 12%, rgba(206, 237, 255, 0.88) 0%, transparent 44%),
+        radial-gradient(circle at 18% 66%, rgba(84, 188, 255, 0.44) 0%, transparent 48%),
+        radial-gradient(circle at 82% 78%, rgba(110, 202, 255, 0.48) 0%, transparent 50%),
+        linear-gradient(180deg, #b5dfff 0%, #c6e6ff 38%, #cdeaff 72%, #d8efff 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body { padding-bottom: 84px; }
+    @media (min-width: 960px) {
+      body { padding-bottom: 24px; }
+    }
+
+    .page-canvas {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       DESKTOP HEADER (Matches Reference Image 1 Top Bar)
+    ═══════════════════════════════════════════════════════════════════ */
+    .desktop-topbar { display: none; }
+
+    @media (min-width: 960px) {
+      .desktop-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 28px 6px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: transparent;
+        transition: background 220ms ease;
+      }
+      .desktop-topbar.scrolled {
+        background: rgba(206, 236, 255, 0.85);
+        backdrop-filter: blur(10px);
+      }
+
+      .desk-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        flex-shrink: 0;
+      }
+
+      .desk-brand img,
+      .desk-brand svg {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        background: transparent;
+        flex-shrink: 0;
+        filter: drop-shadow(0 3px 8px rgba(11, 79, 140, 0.14));
+      }
+
+      .desk-brand-copy { display: flex; flex-direction: column; }
+      .desk-brand-name {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: var(--navy-950);
+      }
+      .desk-brand-name span { color: var(--blue-500); }
+      .desk-brand-tag {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--navy-900);
+        margin-top: 2px;
+      }
+
+      .desk-nav {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+        flex-shrink: 1;
+      }
+
+      .desk-nav-btn {
+        border: none;
+        background: transparent;
+        color: var(--navy-950);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        position: relative;
+        white-space: nowrap;
+        transition: all var(--ease);
+      }
+
+      .desk-nav-btn:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        top: 26%;
+        height: 48%;
+        width: 1px;
+        background: rgba(6, 28, 61, 0.22);
+      }
+
+      .desk-nav-btn.active {
+        background: linear-gradient(180deg, #1672cf 0%, #0b4c8d 100%);
+        color: #ffffff;
+        box-shadow: 0 6px 14px rgba(11, 76, 141, 0.34);
+      }
+      .desk-nav-btn.active::after,
+      .desk-nav-btn:has(+ .active)::after { display: none; }
+      .desk-nav-btn:not(.active):hover { background: rgba(255, 255, 255, 0.55); }
+
+      .desk-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-shrink: 0;
+        min-width: 0;
+      }
+
+      /* Inline smoothly left-expanding & collapsing Desktop Search */
+      .desk-inline-search {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.98);
+        border-radius: 999px;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        box-shadow: 0 4px 12px rgba(11, 79, 140, 0.08);
+        overflow: hidden;
+        transition: width 340ms cubic-bezier(0.22, 1, 0.36, 1), padding 340ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+      }
+      .desk-inline-search.expanded {
+        width: 245px;
+        padding: 0 3px 0 0;
+        box-shadow: 0 6px 18px rgba(11, 79, 140, 0.14);
+      }
+      .desk-actions:has(.desk-inline-search.expanded) .location-pill-btn {
+        min-width: 108px;
+        max-width: 136px;
+        padding: 7px 10px;
+      }
+      .desk-inline-search-input-wrap {
+        flex: 1;
+        min-width: 0;
+        opacity: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        padding: 0;
+        pointer-events: none;
+        transition: opacity 220ms ease, padding 340ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .desk-inline-search.expanded .desk-inline-search-input-wrap {
+        opacity: 1;
+        padding: 0 4px 0 14px;
+        pointer-events: auto;
+      }
+      .desk-inline-search-input-wrap input {
+        width: 100%;
+        min-width: 0;
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--navy-950);
+        outline: none;
+      }
+      .desk-inline-search-input-wrap input::placeholder { color: var(--slate-500); }
+      .desk-search-trigger {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        background: transparent;
+        color: var(--navy-950);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .location-pill-btn {
+        border: 1px solid rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.94);
+        color: var(--navy-950);
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        min-width: 120px;
+        max-width: 190px;
+        box-shadow: 0 4px 12px rgba(11, 79, 140, 0.08);
+        transition: max-width 280ms ease, padding 280ms ease, min-width 280ms ease;
+      }
+      .location-pill-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      .desk-utility-wrap {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 28px 8px;
+      }
+      .desk-utility-wrap.open { display: flex; }
+
+      .desk-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 999px;
+        padding: 0 14px;
+        height: 36px;
+        width: 280px;
+        box-shadow: 0 3px 10px rgba(11, 79, 140, 0.06);
+      }
+      .desk-search-bar input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--navy-950);
+        outline: none;
+        min-width: 0;
+      }
+      .desk-search-bar input::placeholder { color: var(--slate-500); }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       MOBILE HEADER + SEARCH + CATEGORIES (Transparent Seamless Top)
+    ═══════════════════════════════════════════════════════════════════ */
+    .mobile-topbar {
+      padding: 12px 14px 2px;
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      background: transparent;
+      transition: background 220ms ease;
+    }
+    .mobile-topbar.scrolled {
+      background: rgba(186, 226, 255, 0.9);
+      backdrop-filter: blur(10px);
+    }
+    @media (min-width: 960px) { .mobile-topbar { display: none; } }
+
+    .mob-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .mob-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-950);
+      line-height: 1.1;
+    }
+    .mob-eyebrow img,
+    .mob-eyebrow svg {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .mob-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 1px;
+    }
+
+    .mob-main-brand {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--navy-950);
+      line-height: 1.05;
+    }
+
+    .mob-fast-pill {
+      background: var(--navy-900);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .mob-loc-trigger {
+      margin-top: 3px;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--navy-950);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mob-loc-trigger span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 265px;
+    }
+
+    .mob-icon-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .circle-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--navy-950);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(11, 79, 140, 0.1);
+    }
+    .circle-icon-btn:has(.wallet-mark) { color: #168f50; background: linear-gradient(145deg,#ffffff,#effff5); border-color: #c8f1d7; box-shadow: 0 4px 13px rgba(23,145,77,.13); }
+    .circle-icon-btn:has(.wallet-mark):hover { transform: translateY(-1px); box-shadow: 0 7px 18px rgba(23,145,77,.2); }
+    .wallet-mark { filter: drop-shadow(0 1px 1px rgba(10,100,50,.12)); }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue-500);
+      border: 1.5px solid #fff;
+    }
+
+    .mob-search-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 14px;
+      padding: 0 13px;
+      height: 44px;
+      box-shadow: 0 4px 12px rgba(11, 79, 140, 0.08);
+    }
+    .mob-search-pill input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--navy-950);
+      outline: none;
+      min-width: 0;
+    }
+    .mob-search-pill input::placeholder { color: #5b6b7f; }
+
+    .clear-search-btn {
+      border: none;
+      background: #dbeafe;
+      color: var(--navy-950);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      place-items: center;
+    }
+    .clear-search-btn.show { display: grid; }
+
+    .category-strip {
+      display: flex;
+      align-items: stretch;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-top: 8px;
+    }
+    .category-strip::-webkit-scrollbar { display: none; }
+
+    .cat-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 11px 8px;
+      min-width: 62px;
+      flex-shrink: 0;
+      color: var(--navy-950);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cat-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 16%;
+      height: 54%;
+      width: 1px;
+      background: rgba(6, 28, 61, 0.14);
+    }
+
+    .cat-item svg { width: 19px; height: 19px; color: var(--navy-950); }
+    .cat-item.active { color: var(--blue-700); font-weight: 700; }
+    .cat-item.active svg { color: var(--blue-700); }
+    .cat-item.active::before {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 16%;
+      right: 16%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--blue-700);
+    }
+
+    @media (min-width: 960px) {
+      .category-strip { padding-top: 0; gap: 4px; }
+      .cat-item {
+        flex-direction: row;
+        min-width: auto;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .cat-item:not(:last-child)::after,
+      .cat-item.active::before { display: none; }
+      .cat-item.active {
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 3px 10px rgba(11, 79, 140, 0.1);
+      }
+    }
+
+    .desk-utility-wrap { display: none; }
+    @media (min-width: 960px) { .desk-utility-wrap.open { display: flex; } }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       MAIN CONTENT SHELL (Transparent Sky Blend on Mobile & Desktop!)
+    ═══════════════════════════════════════════════════════════════════ */
+    .home-main { padding: 6px 12px 20px; display: flex; flex-direction: column; gap: 14px; }
+    @media (min-width: 960px) { .home-main { padding: 0 30px 26px; gap: 18px; } }
+
+    /* ── SEAMLESS HERO BANNER ───────────────────────────────────────── */
+    .hero-banner {
+      position: relative;
+      padding: 8px 6px 14px;
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      align-items: center;
+      gap: 4px;
+      min-height: 215px;
+      overflow: visible;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+
+    @media (min-width: 960px) {
+      .hero-banner {
+        padding: 12px 14px 20px;
+        min-height: 315px;
+        grid-template-columns: 1.04fr 0.96fr;
+      }
+    }
+
+    .hero-plus {
+      position: absolute;
+      color: rgba(22, 119, 216, 0.26);
+      font-weight: 800;
+      font-size: 24px;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .hero-copy-col { position: relative; z-index: 2; }
+
+    .hero-mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .hero-mobile-brand img,
+    .hero-mobile-brand svg {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .hero-mobile-brand .cw-word {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy-950);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .hero-mobile-brand .cw-word span { color: var(--blue-500); }
+    .hero-mobile-brand .cw-sub { font-size: 10px; font-weight: 600; color: var(--navy-900); margin-top: 2px; }
+    @media (min-width: 960px) { .hero-mobile-brand { display: none; } }
+
+    .hero-headline {
+      margin: 0 0 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(25px, 6.2vw, 52px);
+      font-weight: 800;
+      line-height: 1.03;
+      letter-spacing: -0.03em;
+      color: var(--navy-950);
+    }
+    .hero-headline .accent-blue { color: var(--blue-500); }
+
+    .hero-sub {
+      margin: 0 0 16px;
+      font-size: clamp(12.5px, 2vw, 18px);
+      font-weight: 600;
+      color: var(--navy-900);
+    }
+
+    .hero-cta-btn {
+      border: 1px solid rgba(255,255,255,.8);
+      background: linear-gradient(135deg, #1685df, #07539a);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 9px 20px rgba(11, 79, 140, 0.24);
+      transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms ease;
+    }
+
+    @media (min-width: 960px) {
+      .hero-cta-btn {
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        background: linear-gradient(180deg, #1b73d1 0%, #0b4c8d 100%);
+        color: #ffffff;
+        font-size: 15.5px;
+        padding: 13px 30px;
+        box-shadow: 0 12px 24px rgba(11, 76, 141, 0.34);
+      }
+    }
+    .hero-cta-btn:hover { transform: translateY(-1px); }
+
+    .hero-art-col {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .hero-art-col::before {
+      content: "";
+      position: absolute;
+      width: 86%;
+      height: 86%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(31, 149, 255, 0.24) 0%, rgba(125, 211, 252, 0.1) 52%, transparent 74%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-3d-artwork {
+      position: relative;
+      z-index: 1;
+      width: 114%;
+      max-width: 225px;
+      height: auto;
+      object-fit: contain;
+      -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 54%, transparent 96%);
+      mask-image: radial-gradient(ellipse 68% 66% at 50% 50%, #000 54%, transparent 96%);
+      filter: saturate(1.08) contrast(1.02) drop-shadow(0 16px 24px rgba(16,91,145,.16));
+      pointer-events: none;
+      margin-right: -10px;
+    }
+    @media (min-width: 960px) {
+      .hero-3d-artwork {
+        width: 100%;
+        max-width: 455px;
+        margin-right: -6px;
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       FROSTED WHITE BENTO TRAY (Exact Screenshot Composition!)
+    ═══════════════════════════════════════════════════════════════════ */
+    /* ═══════════════════════════════════════════════════════════════════
+       TRANSPARENT BENTO WRAPPER + WARM SOLID INDIVIDUAL CARDS
+    ═══════════════════════════════════════════════════════════════════ */
+    .promo-tray {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin-top: 2px;
+      position: relative;
+      z-index: 3;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    @media (min-width: 960px) {
+      .promo-tray {
+        background: transparent;
+        padding: 0;
+        margin-top: -8px;
+      }
+    }
+
+    .card-3d-img {
+      width: 64px;
+      height: 54px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(11, 79, 140, 0.18));
+    }
+    @media (min-width: 960px) { .card-3d-img { width: 88px; height: 70px; } }
+
+    .strip-3d-img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(11, 79, 140, 0.14));
+    }
+    @media (min-width: 960px) { .strip-3d-img { width: 64px; height: 64px; } }
+
+    .promo-bento {
+      display: grid;
+      grid-template-columns: 1.06fr 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 9px;
+    }
+
+    @media (min-width: 960px) {
+      .promo-bento {
+        grid-template-columns: 1.06fr 1.02fr 1.02fr 1.32fr;
+        gap: 14px;
+      }
+    }
+
+    /* Left Tall Featured Offer Card */
+    .featured-offer-card {
+      grid-row: span 2;
+      background: #fffcf6;
+      border: 1px solid #f4eadc;
+      box-shadow: 0 10px 26px rgba(11, 79, 140, 0.09);
+      border-radius: 18px;
+      padding: 14px 10px 10px;
+      min-height: 264px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--ease);
+    }
+    @media (min-width: 960px) { .featured-offer-card { min-height: 318px; padding: 18px 16px 10px; border-radius: 20px; } }
+    .featured-offer-card:hover { transform: translateY(-2px); }
+
+    .offer-top-badge {
+      background: linear-gradient(180deg, #1b72ce 0%, #0a4684 100%);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.18;
+      box-shadow: 0 5px 14px rgba(11, 76, 141, 0.25);
+    }
+    @media (min-width: 960px) { .offer-top-badge { font-size: 11.5px; padding: 7px 18px; } }
+
+    .offer-eyebrow-sm {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy-950);
+      margin-top: 6px;
+    }
+    @media (min-width: 960px) { .offer-eyebrow-sm { font-size: 16px; } }
+
+    .offer-main-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(28px, 5.5vw, 44px);
+      font-weight: 800;
+      color: var(--navy-950);
+      line-height: 0.96;
+      margin: 2px 0 3px;
+      letter-spacing: -0.04em;
+    }
+
+    .offer-sub-note {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy-950);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    @media (min-width: 960px) { .offer-sub-note { font-size: 16px; } }
+
+    .offer-cta-pill {
+      background: var(--navy-950);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(6, 28, 61, 0.24);
+    }
+    @media (min-width: 960px) { .offer-cta-pill { font-size: 12.5px; padding: 7px 18px; } }
+
+    /* 2x2 Service Promo Cards */
+    .service-promo-card {
+      background: #fffdf9;
+      border: 1px solid #f2ebe1;
+      box-shadow: 0 8px 22px rgba(11, 79, 140, 0.08);
+      border-radius: 18px;
+      padding: 11px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 128px;
+      cursor: pointer;
+      transition: transform var(--ease);
+    }
+    @media (min-width: 960px) { .service-promo-card { padding: 14px 12px 10px; min-height: 152px; border-radius: 20px; } }
+    .service-promo-card:hover { transform: translateY(-2px); }
+
+    .card-price-pill {
+      background: #071e3d;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(6, 28, 61, 0.22);
+    }
+    .card-price-pill span,
+    .card-price-pill b { color: #fde047; font-weight: 800; }
+    @media (min-width: 960px) { .card-price-pill { font-size: 11.5px; padding: 5px 15px; } }
+
+    .card-price-pill b,
+    .offer-main-title {
+      display: inline-block;
+      transform-origin: center bottom;
+      animation: pricePop 900ms cubic-bezier(.2,.75,.25,1) both;
+    }
+    .service-promo-card:nth-of-type(2) .card-price-pill b { animation-delay: 100ms; }
+    .service-promo-card:nth-of-type(3) .card-price-pill b { animation-delay: 180ms; }
+    .service-promo-card:nth-of-type(4) .card-price-pill b { animation-delay: 260ms; }
+    .service-promo-card:nth-of-type(5) .card-price-pill b { animation-delay: 340ms; }
+    @keyframes pricePop {
+      0% { opacity: 0; transform: translateY(7px) scale(0.88); }
+      72% { opacity: 1; transform: translateY(-1px) scale(1.025); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card-price-pill b, .offer-main-title { animation: none; }
+    }
+
+    .featured-offer-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.28) 0%, rgba(196, 232, 255, 0.16) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 22px rgba(11, 79, 140, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .service-promo-card {
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.28) 0%, rgba(204, 236, 255, 0.16) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 20px rgba(11, 79, 140, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    #promoPrice1 b, #promoPrice2 b, #promoPrice3 b, #promoPrice4 b { display: inline-block; animation: pricePop 900ms cubic-bezier(.2,.75,.25,1) both; }
+    .card-price-pill { background: #0b2c50; }
+
+    .card-promo-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(13px, 2.3vw, 17px);
+      font-weight: 800;
+      color: var(--navy-950);
+      line-height: 1.14;
+      margin: 6px 0 4px;
+    }
+    .service-promo-card svg { width: 62px; height: 54px; }
+    @media (min-width: 960px) { .service-promo-card svg { width: 82px; height: 68px; } }
+    .featured-offer-card svg { width: 96px; height: 74px; }
+    @media (min-width: 960px) { .featured-offer-card svg { width: 128px; height: 98px; } }
+
+    /* Secondary Strips: Right column on Desktop, below Tray on Mobile */
+    .secondary-strips-desktop { display: none; }
+    .secondary-strips-mobile {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    @media (min-width: 960px) {
+      .secondary-strips-mobile { display: none; }
+      .secondary-strips-desktop {
+        grid-column: 4;
+        grid-row: 1 / span 2;
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: 12px;
+      }
+    }
+
+    .strip-card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.28) 0%, rgba(204, 236, 255, 0.18) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 13px 14px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(11, 79, 140, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform var(--ease);
+    }
+    @media (min-width: 960px) { .strip-card { padding: 18px 20px; min-height: 152px; border-radius: 20px; } }
+    .strip-card.emergency-strip {
+      background: linear-gradient(145deg, rgba(255, 236, 236, 0.34) 0%, rgba(254, 212, 212, 0.22) 100%);
+      border-color: rgba(254, 202, 202, 0.72);
+    }
+    .strip-card:hover { transform: translateY(-2px); }
+
+    .strip-left { display: flex; align-items: center; gap: 12px; min-width: 0; position: relative; z-index: 1; }
+    .strip-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+      color: var(--blue-900);
+    }
+    @media (min-width: 960px) { .strip-icon { width: 62px; height: 62px; } }
+    .emergency-strip .strip-icon { color: var(--red-600); }
+    .strip-watermark {
+      position: absolute;
+      right: 12px;
+      top: -6px;
+      width: 78px;
+      height: 78px;
+      opacity: 0.08;
+      pointer-events: none;
+    }
+
+    .strip-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy-950);
+      line-height: 1.18;
+    }
+    @media (min-width: 960px) { .strip-title { font-size: 17px; } }
+    .emergency-strip .strip-title { color: #991b1b; }
+
+    .strip-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-600);
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+    @media (min-width: 960px) { .strip-sub { font-size: 13px; } }
+    .emergency-strip .strip-sub { color: #b91c1c; }
+
+    .strip-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: var(--blue-900);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 2px 6px rgba(11, 79, 140, 0.12);
+    }
+    .emergency-strip .strip-arrow { color: var(--red-600); }
+
+    /* ── CARE PROMISE BAR (Elevated Frosted Healthcare Footer) ─────── */
+    .care-promise-bar {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(214, 238, 255, 0.24) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.66);
+      border-radius: 22px;
+      padding: 16px 14px;
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 10px;
+      box-shadow: 0 12px 28px rgba(11, 79, 140, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    @media (min-width: 720px) {
+      .care-promise-bar {
+        grid-template-columns: repeat(4, 1fr);
+        padding: 18px 22px;
+        margin-top: 46px;
+        gap: 0;
+      }
+      .promise-item { padding: 4px 14px; }
+      .promise-item:not(:last-child) { border-right: 1px solid rgba(14, 96, 179, 0.14); }
+    }
+
+    .promise-item {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 11px;
+      color: var(--navy-950);
+      transition: transform var(--ease);
+    }
+    @media (min-width: 720px) { .promise-item { justify-content: center; gap: 13px; } }
+    .promise-item:hover { transform: translateY(-1px); }
+
+    .promise-icon-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #198bf0 0%, #094582 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(14, 96, 179, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    @media (min-width: 960px) {
+      .promise-icon-badge { width: 44px; height: 44px; border-radius: 14px; }
+    }
+    .promise-icon-badge svg { width: 20px; height: 20px; }
+    @media (min-width: 960px) { .promise-icon-badge svg { width: 22px; height: 22px; } }
+
+    .promise-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .promise-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy-950);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .promise-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #4b6584;
+      line-height: 1.2;
+    }
+    @media (min-width: 960px) {
+      .promise-title { font-size: 14px; }
+      .promise-sub { font-size: 11.5px; }
+    }
+
+    /* ── CATALOG / TAB PANELS ────────────────────────────────────────── */
+    .tab-view {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(235, 247, 255, 0.78) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(11, 79, 140, 0.08);
+      backdrop-filter: blur(10px);
+    }
+    .tab-view.services-hub-view {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin-top: 18px;
+      box-shadow: none;
+      backdrop-filter: none;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    @media (min-width: 960px) {
+      .tab-view.services-hub-view { margin-top: 28px; }
+    }
+
+    .services-hub-header {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(224, 243, 255, 0.56) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 26px rgba(11, 79, 140, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .services-hub-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .services-hub-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .services-hub-search-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+    }
+    .svc-search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid rgba(163, 211, 252, 0.9);
+      border-radius: 16px;
+      padding: 0 16px;
+      height: 46px;
+      width: 100%;
+      max-width: 100%;
+      box-shadow: 0 4px 14px rgba(11, 79, 140, 0.07);
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+    .svc-search-box:focus-within {
+      border-color: var(--blue-500);
+      box-shadow: 0 6px 18px rgba(24, 150, 242, 0.16);
+    }
+    .svc-search-box input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--navy-950);
+      outline: none;
+      min-width: 0;
+    }
+    .svc-search-box input::placeholder { color: var(--slate-500); }
+    .svc-247-filter {
+      border: 1px solid rgba(22, 163, 74, 0.28);
+      background: rgba(255, 255, 255, 0.9);
+      color: #15803d;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--ease);
+    }
+    .svc-247-filter.active {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #16a34a;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+    }
+    .svc-cat-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .svc-cat-pills::-webkit-scrollbar { display: none; }
+    @media (min-width: 960px) { .svc-cat-pills { flex-wrap: wrap; overflow-x: visible; } }
+    .svc-cat-pill {
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--navy-950);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all var(--ease);
+      box-shadow: 0 2px 8px rgba(11, 79, 140, 0.05);
+    }
+    .svc-cat-pill:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+    .svc-cat-pill.active {
+      background: linear-gradient(135deg, #1685df 0%, #0a498a 100%);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 14px rgba(11, 76, 141, 0.26);
+    }
+    .svc-cat-pill span {
+      opacity: 0.78;
+      font-weight: 600;
+      margin-left: 3px;
+      font-size: 11px;
+    }
+
+    .section-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .section-title { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 800; color: var(--navy-950); letter-spacing: -0.02em; }
+    .services-list-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 640px) { .services-list-grid { grid-template-columns: repeat(2, 1fr); gap: 18px; } }
+    @media (min-width: 1000px) { .services-list-grid { grid-template-columns: repeat(3, 1fr); gap: 22px; } }
+
+    .svc-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(228, 244, 255, 0.78) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 24px rgba(11, 79, 140, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+    }
+    .svc-card:hover {
+      transform: translateY(-3px);
+      border-color: #9ed4ff;
+      box-shadow: 0 16px 32px rgba(11, 79, 140, 0.14);
+    }
+    .svc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .svc-top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .svc-card-media {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(212, 238, 255, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      display: grid;
+      place-items: center;
+      padding: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(11, 79, 140, 0.09);
+    }
+    .svc-card-img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(11, 79, 140, 0.16));
+    }
+    @media (min-width: 960px) {
+      .svc-card-media { width: 66px; height: 66px; border-radius: 18px; }
+      .svc-card-img { width: 54px; height: 54px; }
+    }
+    .svc-cat {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue-900);
+      background: rgba(219, 238, 255, 0.85);
+      border: 1px solid rgba(147, 197, 253, 0.5);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .svc-247 {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #15803d;
+      background: rgba(220, 252, 231, 0.92);
+      border: 1px solid rgba(134, 239, 172, 0.65);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .svc-body { display: flex; flex-direction: column; gap: 6px; }
+    .svc-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+      color: var(--navy-950);
+      line-height: 1.28;
+    }
+    .svc-desc {
+      font-size: 13px;
+      color: var(--slate-600);
+      line-height: 1.48;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 38px;
+    }
+    .svc-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(14, 96, 179, 0.12);
+    }
+    .svc-price { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17.5px; font-weight: 800; color: var(--navy-950); letter-spacing: -0.02em; }
+    .svc-price small { font-size: 11.5px; font-weight: 600; color: var(--slate-500); }
+    .btn-blue {
+      border: none;
+      background: linear-gradient(135deg, #188ae8 0%, #0b4c8d 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 5px 14px rgba(11, 76, 141, 0.22);
+      transition: transform var(--ease), box-shadow var(--ease);
+    }
+    .btn-blue:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(11, 76, 141, 0.3); }
+
+    /* Home-Visit Doctors Section */
+    .doc-broadcast-banner {
+      background: linear-gradient(135deg, #061c3d 0%, #0b4f8c 55%, #1896f2 100%);
+      border-radius: 22px;
+      padding: 18px 20px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 14px 30px rgba(11, 79, 140, 0.22);
+    }
+    .doc-visit-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 10px 26px rgba(11, 79, 140, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+    }
+    .doc-visit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(11, 79, 140, 0.14);
+      border-color: rgba(24, 150, 242, 0.35);
+    }
+    .doc-card-head { display: flex; align-items: flex-start; gap: 13px; }
+    .doc-avatar-wrap {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #0b4f8c, #38bdf8);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: 0 6px 16px rgba(11, 79, 140, 0.2);
+    }
+    .doc-avatar-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .doc-hv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .doc-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .doc-meta-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      background: #f1f7ff;
+      border: 1px solid #dbeafe;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .doc-fee-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #0b4f8c;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       MOBILE BOTTOM NAVIGATION (Matches Reference Image 2 Bottom Bar)
+    ═══════════════════════════════════════════════════════════════════ */
+    .mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), #edf6ff);
+      backdrop-filter: blur(20px) saturate(1.3);
+      border: 1px solid rgba(255,255,255,.96);
+      border-bottom: 0;
+      border-radius: 26px 26px 0 0;
+      padding: 11px 10px calc(11px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      box-shadow: 0 -14px 34px rgba(11, 79, 140, 0.17), 0 -2px 8px rgba(255,255,255,.9) inset;
+    }
+    @media (min-width: 960px) { .mobile-bottom-nav { display: none; } }
+
+    .mob-nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 4px;
+      color: var(--navy-950);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+    .mob-nav-btn svg { width: 20px; height: 20px; }
+    .mob-nav-btn.active { color: var(--blue-700); font-weight: 700; }
+    .mob-nav-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: 40px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue-400), var(--blue-900));
+      box-shadow: 0 2px 6px rgba(22, 119, 216, 0.25);
+    }
+
+    /* ── MODALS ──────────────────────────────────────────────────────── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(6, 28, 61, 0.54);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 54px rgba(6, 28, 61, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .booking-live-card.is-monochrome {
+      filter: grayscale(100%);
+      -webkit-filter: grayscale(100%);
+      background: linear-gradient(155deg, #f8fafc 0%, #eef2f6 100%);
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+      opacity: 0.86;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+    .modal-head h3 { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; color: var(--navy-950); }
+    .modal-close { border: none; background: #f1f5f9; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+    .loc-opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .loc-opt-card {
+      border: 1.5px solid #dbeafe;
+      background: #f8fbff;
+      border-radius: 16px;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .loc-opt-card.active { border-color: var(--blue-900); background: #e0f2fe; }
+    .loc-opt-card strong { font-size: 13.5px; color: var(--navy-950); }
+    .loc-opt-card span { font-size: 11.5px; color: var(--slate-600); }
+    .form-control { width: 100%; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 13.5px; outline: none; }
+    .form-control:focus { border-color: var(--blue-700); }
+
+    /* Modern Billing & Ticket-Style Coupon Checkout Modal */
+    .bill-svc-summary {
+      background: linear-gradient(135deg, #f0f7ff 0%, #e0f2fe 100%);
+      border: 1px solid #bae6fd;
+      border-radius: 16px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bill-svc-summary strong { font-size: 14.5px; color: var(--navy-950); display: block; }
+    .bill-svc-summary span { font-size: 12px; color: #334155; }
+    .bill-coupon-box {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bill-coupon-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 4px 4px 4px 12px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .bill-coupon-input-row:focus-within {
+      border-color: #0b4f8c;
+      box-shadow: 0 0 0 3px rgba(11, 79, 140, 0.12);
+    }
+    .bill-coupon-input-row input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy-950);
+      background: transparent;
+      min-width: 0;
+    }
+    .bill-coupon-input-row input::placeholder {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+    .bill-coupon-apply-btn {
+      border: none;
+      border-radius: 9px;
+      background: #0b4f8c;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 9px 16px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: background 0.15s;
+    }
+    .bill-coupon-apply-btn:hover { background: #063970; }
+    .bill-coupon-apply-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .bill-coupon-feedback {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 10px;
+      display: none;
+    }
+    .bill-coupon-feedback.ok { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .bill-coupon-feedback.err { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .bill-coupons-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .cw-ticket-card {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      background: #ffffff;
+      border: 1.5px solid #dbeafe;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .cw-ticket-card:hover:not(.is-ineligible) {
+      border-color: #0284c7;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.10);
+      transform: translateY(-1px);
+    }
+    .cw-ticket-card.is-applied {
+      border-color: #059669;
+      background: #f0fdf4;
+    }
+    .cw-ticket-card.is-ineligible {
+      opacity: 0.6;
+      filter: grayscale(35%);
+    }
+    .cw-ticket-stub {
+      width: 82px;
+      flex-shrink: 0;
+      background: linear-gradient(160deg, #0b4f8c 0%, #1896f2 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      text-align: center;
+      position: relative;
+      border-right: 2px dashed rgba(255, 255, 255, 0.55);
+    }
+    .cw-ticket-card.is-applied .cw-ticket-stub {
+      background: linear-gradient(160deg, #047857 0%, #10b981 100%);
+    }
+    .cw-ticket-card.theme-1 .cw-ticket-stub { background: linear-gradient(160deg, #7c3aed 0%, #ec4899 100%); }
+    .cw-ticket-card.theme-2 .cw-ticket-stub { background: linear-gradient(160deg, #0f766e 0%, #14b8a6 100%); }
+    .cw-ticket-card.theme-3 .cw-ticket-stub { background: linear-gradient(160deg, #b45309 0%, #f59e0b 100%); }
+    .cw-ticket-stub strong { font-size: 16px; font-weight: 900; line-height: 1.05; }
+    .cw-ticket-stub small { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.92; margin-top: 2px; }
+    .cw-ticket-body {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cw-ticket-title { font-size: 13px; font-weight: 800; color: var(--navy-950); }
+    .cw-ticket-code-pill {
+      display: inline-block;
+      margin-top: 3px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #0b4f8c;
+      background: #eff6ff;
+      border: 1px dashed #60a5fa;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .cw-ticket-meta { font-size: 11px; color: #64748b; margin-top: 3px; font-weight: 600; }
+    .cw-ticket-action {
+      border: none;
+      background: transparent;
+      color: #0b4f8c;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cw-ticket-action:hover:not(:disabled) { background: #eff6ff; }
+    .cw-ticket-action.applied { color: #059669; background: #dcfce7; }
+    .cw-ticket-action:disabled { color: #94a3b8; cursor: not-allowed; }
+    .bill-breakdown-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: #334155;
+    }
+    .bill-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .bill-row.discount { color: #059669; font-weight: 800; }
+    .bill-row.total {
+      border-top: 1.5px dashed #cbd5e1;
+      padding-top: 10px;
+      margin-top: 2px;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--navy-950);
+    }
+    .bill-savings-banner {
+      background: linear-gradient(90deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1px solid #6ee7b7;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #065f46;
+      text-align: center;
+    }
+    .bill-pay-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .bill-pay-actions .btn-blue {
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 13px;
+      justify-content: center;
+    }
+    @media (max-width: 639px) {
+      .modal-backdrop { padding: 12px; align-items: flex-end; }
+      .modal-sheet { padding: 16px; border-radius: 20px; max-height: 92vh; }
+      .modal-head h3 { font-size: 16.5px; }
+    }
+    @media (max-width: 440px) {
+      .cw-ticket-stub { width: 68px; padding: 8px 4px; }
+      .cw-ticket-stub strong { font-size: 14px; }
+      .cw-ticket-body { padding: 9px 10px; gap: 6px; }
+      .cw-ticket-title { font-size: 12px; }
+      .cw-ticket-action { padding: 5px 8px; font-size: 11px; }
+      .bill-svc-summary { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .pay-methods-grid { grid-template-columns: 1fr; }
+      .pass-alpha-code { font-size: 20px; letter-spacing: 0.1em; word-break: break-all; }
+      .pass-qr-wrap { width: 148px; }
+      .pass-qr-wrap img { width: 122px; height: 122px; }
+      .loc-opt-grid { grid-template-columns: 1fr; }
+      .bk-head-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .nurse-assigned-box { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .find-inline-banner, .wait-doc-inline-banner, .active-pass-floating-strip {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .care-promise-bar { padding: 14px 12px; gap: 12px 8px; }
+    }
+    @media (max-width: 360px) {
+      .care-promise-bar { grid-template-columns: 1fr; }
+    }
+    .leaflet-box { width: 100%; height: 220px; border-radius: 14px; overflow: hidden; border: 1px solid #cbd5e1; }
+    #dashMapCanvas { width: 100%; height: 100%; }
+
+    .radar-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 16px 12px;
+      border-radius: 16px;
+      background: #f5faff;
+      border: 1px solid #bfdbfe;
+    }
+    .radar-circle-box { position: relative; width: 82px; height: 82px; display: grid; place-items: center; }
+    .radar-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(24, 150, 242, 0.45); opacity: 0; }
+    .radar-circle-box.searching .radar-ring:first-child { animation: dashRipple 1.6s ease-out infinite; }
+    .radar-circle-box.searching .radar-ring:nth-child(2) { animation: dashRipple 1.6s 0.7s ease-out infinite; }
+    @keyframes dashRipple { 0% { transform: scale(0.5); opacity: 0.9; } 100% { transform: scale(1.45); opacity: 0; } }
+    .radar-core { width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #0b4f8c, #1896f2); color: #fff; display: grid; place-items: center; z-index: 2; }
+    .radar-circle-box.searching .radar-core svg { animation: spinPulse 1.5s linear infinite; }
+    @keyframes spinPulse { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .radar-circle-box.success .radar-core { background: #16a34a; }
+    .radar-circle-box.error .radar-core { background: var(--red-600); }
+
+    /* ── FLAGSHIP FIND NURSE LIVE RADAR DISPATCH STAGE ─────────────── */
+    .find-nurse-stage {
+      position: relative;
+      border-radius: 22px;
+      padding: 22px 16px 18px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.24) 0%, transparent 62%),
+        linear-gradient(155deg, #061c3d 0%, #0a3c74 55%, #0e63b4 100%);
+      border: 1.5px solid rgba(147, 197, 253, 0.45);
+      box-shadow: 0 18px 40px rgba(6, 28, 61, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .find-nurse-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 26px 26px;
+      pointer-events: none;
+      mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 88%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 88%);
+    }
+    .find-radar-hub {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+    }
+    .find-radar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(125, 211, 252, 0.52);
+      animation: findRadarExpand 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+    .find-radar-ring:nth-child(2) { animation-delay: 0.8s; }
+    .find-radar-ring:nth-child(3) { animation-delay: 1.6s; }
+    @keyframes findRadarExpand {
+      0% { transform: scale(0.36); opacity: 0.95; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    .find-radar-sweep {
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.48) 0deg, rgba(56, 189, 248, 0.08) 55deg, transparent 85deg, transparent 360deg);
+      animation: spinPulse 2.4s linear infinite;
+      pointer-events: none;
+    }
+    .find-radar-core {
+      position: relative;
+      z-index: 3;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #7dd3fc;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.65);
+      display: grid;
+      place-items: center;
+      padding: 10px;
+    }
+    .find-radar-core img { width: 100%; height: 100%; object-fit: contain; }
+    .find-beacon-pin {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px #4ade80;
+      z-index: 3;
+      animation: beaconBlink 1.8s ease-in-out infinite;
+    }
+    .find-beacon-pin.p2 { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; animation-delay: 0.6s; }
+    .find-beacon-pin.p3 { background: #fbbf24; box-shadow: 0 0 12px #fbbf24; animation-delay: 1.15s; }
+    @keyframes beaconBlink { 0%, 100% { transform: scale(0.85); opacity: 0.55; } 50% { transform: scale(1.25); opacity: 1; } }
+
+    .find-elapsed-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e0f2fe;
+      position: relative;
+      z-index: 2;
+    }
+    .find-steps-card {
+      background: #f8fbff;
+      border: 1.5px solid #dbeafe;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .find-step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 12.5px;
+    }
+    .find-step-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .find-step-icon.done { background: #16a34a; color: #ffffff; }
+    .find-step-icon.active { background: #0ea5e9; color: #ffffff; animation: passPulse 1.5s infinite; }
+    .find-step-icon.pending { background: #e2e8f0; color: #64748b; }
+    .find-inline-banner {
+      border-radius: 16px;
+      padding: 13px 14px;
+      background: linear-gradient(145deg, #061c3d 0%, #0b4f8c 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 22px rgba(6, 28, 61, 0.18);
+    }
+
+    /* ── WAITING FOR DOCTOR CONFIRMATION ANIMATION (Distinct from Nurse Radar) ── */
+    .wait-doctor-stage {
+      position: relative;
+      border-radius: 22px;
+      padding: 24px 18px 20px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.28) 0%, transparent 65%),
+        linear-gradient(160deg, #071936 0%, #0c356a 55%, #1655a1 100%);
+      color: #ffffff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      box-shadow: 0 18px 38px rgba(6, 28, 61, 0.26);
+    }
+    .wait-doctor-hub {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      display: grid;
+      place-items: center;
+    }
+    .wait-halo-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(147, 197, 253, 0.45);
+      animation: waitHaloBreathe 2.6s ease-in-out infinite;
+    }
+    .wait-halo-ring.r2 {
+      inset: 12px;
+      border-style: dashed;
+      border-color: rgba(186, 230, 253, 0.55);
+      animation-delay: 0.55s;
+    }
+    @keyframes waitHaloBreathe {
+      0%, 100% { transform: scale(0.92); opacity: 0.45; }
+      50% { transform: scale(1.08); opacity: 0.98; }
+    }
+    .wait-doctor-core {
+      position: relative;
+      z-index: 2;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.18), 0 12px 26px rgba(6, 28, 61, 0.35);
+      color: #0b4f8c;
+    }
+    .wait-pulse-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(191, 219, 254, 0.35);
+    }
+    .wait-pulse-dots i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7dd3fc;
+      display: inline-block;
+      animation: waitDotBounce 1.2s ease-in-out infinite;
+    }
+    .wait-pulse-dots i:nth-child(2) { animation-delay: 0.2s; }
+    .wait-pulse-dots i:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes waitDotBounce {
+      0%, 80%, 100% { transform: translateY(0) scale(0.85); opacity: 0.45; }
+      40% { transform: translateY(-4px) scale(1.2); opacity: 1; background: #ffffff; }
+    }
+    .wait-progress-shimmer {
+      width: 100%;
+      max-width: 260px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      position: relative;
+    }
+    .wait-progress-shimmer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, transparent);
+      animation: waitBarSlide 1.7s ease-in-out infinite;
+    }
+    @keyframes waitBarSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(240%); }
+    }
+    .wait-doc-inline-banner {
+      border-radius: 16px;
+      padding: 13px 14px;
+      background: linear-gradient(145deg, #071936 0%, #104080 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 22px rgba(7, 25, 54, 0.2);
+    }
+
+    /* ── BOOKING HUB, CAREWELL PAY GATEWAY, WALLET & PREPAID QR PASS ── */
+    .booking-live-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(232, 245, 255, 0.88) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 26px rgba(11, 79, 140, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .booking-live-card.is-monochrome {
+      filter: grayscale(100%);
+      -webkit-filter: grayscale(100%);
+      background: linear-gradient(155deg, #f8fafc 0%, #eef2f6 100%);
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+      opacity: 0.86;
+    }
+    .bk-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .bk-left-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .bk-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bk-status-pill { font-size: 11px; font-weight: 800; padding: 4px 11px; border-radius: 999px; letter-spacing: 0.02em; }
+    .bk-status-pill.searching { background: #e0f2fe; color: #0369a1; }
+    .bk-status-pill.accepted { background: #fef3c7; color: #b45309; }
+    .bk-status-pill.prepaid { background: #dcfce7; color: #15803d; }
+    .bk-status-pill.started { background: #ede9fe; color: #6d28d9; }
+    .bk-status-pill.completed { background: #dbeafe; color: #1d4ed8; }
+    .bk-status-pill.cancelled { background: #fee2e2; color: #b91c1c; }
+    .prepaid-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
+    }
+    .nurse-assigned-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .carewell-pass-card {
+      background: linear-gradient(155deg, #ffffff 0%, #f4f9ff 100%);
+      border: 1.5px solid #93c5fd;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 14px 34px rgba(11, 79, 140, 0.14);
+      display: flex;
+      flex-direction: column;
+    }
+    .pass-brand-bar {
+      background: linear-gradient(135deg, #061c3d 0%, #0b4f8c 65%, #1896f2 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    .pass-brand-left { display: flex; align-items: center; gap: 10px; }
+    .pass-brand-left img { width: 32px; height: 32px; object-fit: contain; background: #ffffff; border-radius: 10px; padding: 3px; }
+    .pass-ticket-divider {
+      position: relative;
+      height: 18px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+    }
+    .pass-ticket-divider::before {
+      content: "";
+      width: 100%;
+      border-top: 2px dashed #bfdbfe;
+    }
+    .pass-ticket-body {
+      padding: 6px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .booking-live-card.is-monochrome {
+      filter: grayscale(100%);
+      -webkit-filter: grayscale(100%);
+      background: linear-gradient(155deg, #f8fafc 0%, #eef2f6 100%);
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+      opacity: 0.86;
+    }
+    .pass-split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (min-width: 560px) {
+      .pass-split-grid { grid-template-columns: 168px 1fr; gap: 16px; }
+    }
+    .pass-qr-wrap {
+      background: #ffffff;
+      border: 1.5px solid #dbeafe;
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin: 0 auto;
+      width: 162px;
+      box-shadow: 0 6px 16px rgba(11, 79, 140, 0.09);
+    }
+    .pass-qr-wrap img { width: 134px; height: 134px; display: block; border-radius: 8px; }
+    .pass-code-panel {
+      background: #f8fbff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pass-alpha-code {
+      font-family: 'Courier New', monospace;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: var(--navy-950);
+      background: #ffffff;
+      border: 1.5px dashed #38bdf8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      user-select: all;
+    }
+    .pass-active-banner {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .pass-active-banner.awaiting {
+      background: #eff8ff;
+      border: 1px solid #93c5fd;
+      color: #0b4f8c;
+    }
+    .pass-active-banner.verified {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #15803d;
+    }
+    .pass-live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #16a34a;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
+      animation: passPulse 1.5s infinite;
+    }
+    @keyframes passPulse { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65); } 70% { box-shadow: 0 0 0 8px rgba(22, 163, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); } }
+    .active-pass-floating-strip {
+      background: linear-gradient(135deg, #061c3d 0%, #0b4f8c 68%, #1896f2 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 12px 26px rgba(11, 79, 140, 0.24);
+      margin-bottom: 14px;
+    }
+    .pay-gateway-head {
+      background: linear-gradient(135deg, #072654 0%, #0b4f8c 55%, #3395ff 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 24px rgba(7, 38, 84, 0.24);
+    }
+    .pay-brand-row { display: flex; align-items: center; gap: 10px; }
+    .pay-brand-row img { width: 36px; height: 36px; object-fit: contain; background: #ffffff; border-radius: 10px; padding: 3px; }
+    .rzp-trust-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .rzp-wave-stage {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      margin: 4px auto;
+    }
+    .rzp-pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2.5px solid rgba(51, 149, 255, 0.5);
+      animation: rzpRingPulse 1.3s ease-out infinite;
+    }
+    .rzp-pulse-ring:nth-child(2) { animation-delay: 0.55s; }
+    @keyframes rzpRingPulse { 0% { transform: scale(0.65); opacity: 0.95; } 100% { transform: scale(1.45); opacity: 0; } }
+    .rzp-orbit-spinner {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 4px solid rgba(51, 149, 255, 0.2);
+      border-top-color: #072654;
+      border-right-color: #3395ff;
+      animation: spinPulse 0.78s linear infinite;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+    }
+    .pay-methods-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .pay-method-tile {
+      border: 1.5px solid #dbeafe;
+      background: #f8fbff;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: inherit;
+      transition: all var(--ease);
+    }
+    .pay-method-tile.active {
+      border-color: #0b4f8c;
+      background: #e0f2fe;
+      box-shadow: 0 4px 12px rgba(11, 79, 140, 0.12);
+    }
+    .pay-spinner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 4px solid #dbeafe;
+      border-top-color: #0b4f8c;
+      animation: spinPulse 0.9s linear infinite;
+      margin: 8px auto;
+    }
+    .confirm-prompt-box {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--navy-950);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wallet-hero-card {
+      background: linear-gradient(135deg, #061c3d 0%, #0b4f8c 55%, #1896f2 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 24px rgba(11, 79, 140, 0.22);
+    }
+    .wallet-chips-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .wallet-amt-chip {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #0b4f8c;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .wallet-amt-chip:hover { background: #dbeafe; }
+
+    .hidden { display: none !important; }
+    .toast-banner {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      z-index: 120;
+      width: max-content;
+      max-width: min(92vw, 440px);
+      background: linear-gradient(135deg, rgba(6, 28, 61, 0.96) 0%, rgba(11, 79, 140, 0.95) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 16px 36px rgba(6, 28, 61, 0.34);
+      display: none;
+      align-items: center;
+      gap: 11px;
+      opacity: 0;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+    @media (min-width: 960px) { .toast-banner { bottom: 26px; } }
+    .toast-banner.show {
+      display: flex;
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .toast-status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #38bdf8;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+      animation: passPulse 1.4s infinite;
+    }
+    .toast-banner.is-success .toast-status-dot { background: #4ade80; }
+    .toast-banner.is-searching .toast-status-dot { background: #fbbf24; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <h1>Dashboard</h1>
-    <p>Registration complete. CareWell is ready for the next phase.</p>
-  </main>
+  <div class="page-canvas">
+    <!-- DESKTOP HEADER -->
+    <header class="desktop-topbar">
+      <a class="desk-brand" href="#" id="deskHomeBrand">
+        <img src="carewell_brand_transparent.png" alt="CareWell Logo" />
+        <div class="desk-brand-copy">
+          <span class="desk-brand-name">Care<span>Well</span></span>
+          <span class="desk-brand-tag">Quality Healthcare, Comfort at Home</span>
+        </div>
+      </a>
+
+      <nav class="desk-nav" aria-label="Desktop Navigation">
+        <button type="button" class="desk-nav-btn active" data-nav="home">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+          Home
+        </button>
+        <button type="button" class="desk-nav-btn" data-nav="services">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Services
+        </button>
+        <button type="button" class="desk-nav-btn" data-nav="doctors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+          Doctors
+        </button>
+        <button type="button" class="desk-nav-btn" data-nav="bookings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Bookings
+        </button>
+        <button type="button" class="desk-nav-btn" data-nav="profile">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </button>
+      </nav>
+
+      <div class="desk-actions">
+        <div class="desk-inline-search" id="deskInlineSearch">
+          <div class="desk-inline-search-input-wrap">
+            <input type="text" id="deskSearchInput" placeholder="Search healthcare services..." />
+            <button type="button" class="clear-search-btn" id="deskClearSearchBtn">&times;</button>
+          </div>
+          <button type="button" class="desk-search-trigger" id="deskToggleSearchBtn" aria-label="Search Services" title="Search Healthcare Services">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </div>
+        <button type="button" class="location-pill-btn" id="deskLocationBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#0b2447"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
+          <span class="location-pill-text" id="deskLocationText">Loading address...</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button type="button" class="circle-icon-btn" id="deskNotifBtn" aria-label="CareWell Wallet" title="CareWell Wallet">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="cwWalletBodyDesk" x1="2" y1="5" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#198bf0"/>
+                <stop offset="100%" stop-color="#073d76"/>
+              </linearGradient>
+            </defs>
+            <path d="M4.5 6.8C4.5 5.25 5.75 4 7.3 4H18.5C19.33 4 20 4.67 20 5.5V7.5H5.8C5.08 7.5 4.5 7.18 4.5 6.8Z" fill="#0b2c50"/>
+            <rect x="2.5" y="7" width="18.5" height="13.5" rx="3.4" fill="url(#cwWalletBodyDesk)"/>
+            <path d="M15.2 11.4H21.5V16.1H15.2C13.9 16.1 12.85 15.05 12.85 13.75C12.85 12.45 13.9 11.4 15.2 11.4Z" fill="#ffffff" stroke="#084887" stroke-width="1.2"/>
+            <circle cx="15.5" cy="13.75" r="1.2" fill="#084887"/>
+            <path d="M6.2 10.6H11.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="circle-icon-btn" id="deskProfileBtn" aria-label="Account" title="Account">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- DESKTOP CATEGORY FILTER ROW (Shown cleanly when Services or Search active) -->
+    <div class="desk-utility-wrap">
+      <div class="category-strip" id="deskCategoryStrip">
+        <button type="button" class="cat-item active" data-category="All"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg><span>All</span></button>
+        <button type="button" class="cat-item" data-category="Nursing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h16l-2-6a4 4 0 0 0-4-3h-4a4 4 0 0 0-4 3l-2 6z"/><path d="M12 8v4"/><path d="M10 10h4"/></svg><span>Nursing</span></button>
+        <button type="button" class="cat-item" data-category="Medical Care"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2l4 4"/><path d="M19 9L8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5l4 4z"/></svg><span>Medical Care</span></button>
+        <button type="button" class="cat-item" data-category="Elderly Care"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Elderly Care</span></button>
+        <button type="button" class="cat-item" data-category="Physiotherapy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M6 21l3-6 3 2 4-5"/></svg><span>Physiotherapy</span></button>
+        <button type="button" class="cat-item" data-category="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button>
+      </div>
+    </div>
+
+    <!-- MOBILE HEADER -->
+    <header class="mobile-topbar">
+      <div class="mob-header-row">
+        <div class="mob-brand-area">
+          <div class="mob-eyebrow">
+            <img src="carewell_brand_transparent.png" alt="CareWell Logo" />
+            <span>CareWell Homecare</span>
+          </div>
+          <div class="mob-title-line">
+            <span class="mob-main-brand">CareWell</span>
+            <span class="mob-fast-pill">&#9889; Fast &amp; Reliable</span>
+          </div>
+          <button type="button" class="mob-loc-trigger" id="mobLocationBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="#0b2447"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+            <span id="mobLocationText">Loading address...</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+
+        <div class="mob-icon-actions">
+          <button type="button" class="circle-icon-btn" id="mobNotifBtn" aria-label="CareWell Wallet" title="CareWell Wallet">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="cwWalletBodyMob" x1="2" y1="5" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#198bf0"/>
+                  <stop offset="100%" stop-color="#073d76"/>
+                </linearGradient>
+              </defs>
+              <path d="M4.5 6.8C4.5 5.25 5.75 4 7.3 4H18.5C19.33 4 20 4.67 20 5.5V7.5H5.8C5.08 7.5 4.5 7.18 4.5 6.8Z" fill="#0b2c50"/>
+              <rect x="2.5" y="7" width="18.5" height="13.5" rx="3.4" fill="url(#cwWalletBodyMob)"/>
+              <path d="M15.2 11.4H21.5V16.1H15.2C13.9 16.1 12.85 15.05 12.85 13.75C12.85 12.45 13.9 11.4 15.2 11.4Z" fill="#ffffff" stroke="#084887" stroke-width="1.2"/>
+              <circle cx="15.5" cy="13.75" r="1.2" fill="#084887"/>
+              <path d="M6.2 10.6H11.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="circle-icon-btn" id="mobProfileBtn" aria-label="Profile" title="Profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mob-search-pill">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b2447" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="mobSearchInput" placeholder="Search healthcare services..." />
+        <button type="button" class="clear-search-btn" id="mobClearSearchBtn">&times;</button>
+      </div>
+
+      <div class="category-strip" id="mobCategoryStrip">
+        <button type="button" class="cat-item active" data-category="All"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg><span>All</span></button>
+        <button type="button" class="cat-item" data-category="Nursing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h16l-2-6a4 4 0 0 0-4-3h-4a4 4 0 0 0-4 3l-2 6z"/><path d="M12 8v4"/><path d="M10 10h4"/><path d="M6 14v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3"/></svg><span>Nursing</span></button>
+        <button type="button" class="cat-item" data-category="Medical Care"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2l4 4"/><path d="M19 9L8.7 19.3a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5l4 4z"/></svg><span>Medical Care</span></button>
+        <button type="button" class="cat-item" data-category="Elderly Care"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Elderly Care</span></button>
+        <button type="button" class="cat-item" data-category="Physiotherapy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M6 21l3-6 3 2 4-5"/><path d="M9 11l3-3 4 2"/></svg><span>Physiotherapy</span></button>
+        <button type="button" class="cat-item" data-category="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <!-- HOME VIEW -->
+      <section id="viewHome">
+        <section class="home-main-active-pass" id="homeActivePassBanner"></section>
+      <!-- HERO BANNER -->
+        <section class="hero-banner" aria-label="Healthcare at Your Doorstep">
+          <span class="hero-plus" style="top:12%;left:49%;">+</span>
+          <span class="hero-plus" style="top:20%;right:30%;">+</span>
+          <span class="hero-plus" style="bottom:14%;left:46%;">+</span>
+          <span class="hero-plus" style="top:16%;right:6%;">+</span>
+
+          <div class="hero-copy-col">
+            <div class="hero-mobile-brand">
+              <img src="carewell_brand_transparent.png" alt="CareWell Logo" />
+              <div>
+                <div class="cw-word">Care<span>Well</span></div>
+                <div class="cw-sub">Quality Healthcare, Comfort at Home.</div>
+              </div>
+            </div>
+
+            <h1 class="hero-headline">Healthcare<br />at Your <span class="accent-blue">Doorstep</span></h1>
+            <p class="hero-sub">Professional Care. Right at Home.</p>
+            <button type="button" class="hero-cta-btn" id="heroBookBtn">Book Now &rarr;</button>
+          </div>
+
+          <div class="hero-art-col" aria-hidden="true">
+            <img src="hero_homecare_3d.jpg" class="hero-3d-artwork" alt="" />
+          </div>
+        </section>
+
+        <!-- PROMOTIONAL BENTO CARD GRID -->
+        <section class="promo-tray" aria-label="CareWell Promotional Services">
+          <div class="promo-bento">
+            <article class="featured-offer-card" id="featuredOfferCard">
+              <div class="offer-top-badge" id="offerTopBadge">CAREWELL<br/>CARE DEALS</div>
+              <div>
+                <div class="offer-eyebrow-sm">Starting</div>
+                <h2 class="offer-main-title" id="offerMainTitle">&#8377;199</h2>
+                <div class="offer-sub-note" id="offerSubNote">ONWARDS</div>
+              </div>
+              <button type="button" class="offer-cta-pill" id="offerCtaBtn">Explore Services &rarr;</button>
+              <svg width="108" height="82" viewBox="0 0 112 84" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="shield3d" x1="16" y1="6" x2="68" y2="74" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#7dd3fc"/><stop offset="45%" stop-color="#1896f2"/><stop offset="100%" stop-color="#073b70"/>
+                  </linearGradient>
+                  <linearGradient id="shieldRim" x1="18" y1="8" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+                  </linearGradient>
+                  <filter id="soft3d" x="-15%" y="-15%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0b4f8c" flood-opacity="0.28"/>
+                  </filter>
+                </defs>
+                <g filter="url(#soft3d)">
+                  <path d="M40 8L68 18V39C68 55 55 67 40 73C25 67 12 55 12 39V18L40 8Z" fill="url(#shield3d)" stroke="url(#shieldRim)" stroke-width="2.2"/>
+                  <rect x="34.5" y="24" width="11" height="29" rx="3" fill="#ffffff"/>
+                  <rect x="25.5" y="33" width="29" height="11" rx="3" fill="#ffffff"/>
+                  <path d="M68 17C84 18 93 33 88 50C86 58 80 62 74 62" stroke="#0b4c8d" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="84" cy="60" r="11" fill="#e0f2fe" stroke="#0b4c8d" stroke-width="3.2"/>
+                  <circle cx="84" cy="60" r="5" fill="#1896f2"/>
+                </g>
+              </svg>
+            </article>
+
+            <article class="service-promo-card" data-promo-cat="Nursing" data-promo-query="nursing">
+              <span class="card-price-pill" id="promoPrice1">From <b>&#8377;499</b></span>
+              <h3 class="card-promo-title">Nursing<br/>Care</h3>
+              <svg viewBox="0 0 80 62" fill="none">
+                <defs>
+                  <linearGradient id="capDome3d" x1="18" y1="8" x2="62" y2="42" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#8be0ff"/><stop offset="48%" stop-color="#1993f0"/><stop offset="100%" stop-color="#094a94"/>
+                  </linearGradient>
+                  <linearGradient id="capRim3d" x1="12" y1="36" x2="68" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1b74d4"/><stop offset="100%" stop-color="#072c57"/>
+                  </linearGradient>
+                  <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#0b4f8c" stop-opacity="0.28"/><stop offset="100%" stop-color="#0b4f8c" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <ellipse cx="40" cy="54" rx="28" ry="5" fill="url(#floorShadow)"/>
+                <path d="M8 38h64l-6.5-21.5a10 10 0 0 0-9.6-7.2H24.1a10 10 0 0 0-9.6 7.2L8 38z" fill="url(#capDome3d)" stroke="#d8f3ff" stroke-width="1.6"/>
+                <path d="M12 37h56v9a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6v-9z" fill="url(#capRim3d)"/>
+                <path d="M19 14c8-2.5 28-2.5 40 0" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+                <rect x="36.5" y="15" width="7" height="17" rx="2" fill="#ffffff"/>
+                <rect x="31.5" y="20" width="17" height="7" rx="2" fill="#ffffff"/>
+              </svg>
+            </article>
+
+            <article class="service-promo-card" data-promo-cat="Medical Care" data-promo-query="vital">
+              <span class="card-price-pill" id="promoPrice2">From <b>&#8377;199</b></span>
+              <h3 class="card-promo-title">Health<br/>Checkup</h3>
+              <svg viewBox="0 0 74 64" fill="none">
+                <defs>
+                  <linearGradient id="stethTube" x1="16" y1="8" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#1993f0"/><stop offset="55%" stop-color="#0b4f8c"/><stop offset="100%" stop-color="#062447"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="38" cy="57" rx="26" ry="5" fill="url(#floorShadow)"/>
+                <path d="M16 10v15a14 14 0 0 0 28 0V10" stroke="url(#stethTube)" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="16" cy="10" r="3.6" fill="#062849"/><circle cx="44" cy="10" r="3.6" fill="#062849"/>
+                <path d="M30 39v5.5a11.5 11.5 0 0 0 23 0V33" stroke="#1896f2" stroke-width="4.4" stroke-linecap="round"/>
+                <circle cx="53" cy="28" r="8.5" fill="url(#stethTube)" stroke="#d8f3ff" stroke-width="2.5"/>
+                <circle cx="53" cy="28" r="3.4" fill="#90dcff"/>
+              </svg>
+            </article>
+
+            <article class="service-promo-card" data-promo-cat="Nursing" data-promo-query="injection">
+              <span class="card-price-pill" id="promoPrice3">From <b>&#8377;299</b></span>
+              <h3 class="card-promo-title">Injection &amp;<br/>IV Therapy</h3>
+              <svg viewBox="0 0 72 64" fill="none">
+                <defs>
+                  <linearGradient id="syr3d" x1="20" y1="40" x2="52" y2="12" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#094a94"/><stop offset="45%" stop-color="#22a7ff"/><stop offset="100%" stop-color="#dcf4ff"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="34" cy="56" rx="24" ry="5" fill="url(#floorShadow)"/>
+                <path d="M47 9l10 10M41 15l10 10" stroke="#0b4c8d" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M46 20L24 42l-8-8L38 12l8 8z" fill="url(#syr3d)" stroke="#073466" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M20 39L9 50" stroke="#062849" stroke-width="3" stroke-linecap="round"/>
+                <line x1="29" y1="23" x2="34" y2="28" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                <line x1="25" y1="27" x2="30" y2="32" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                <line x1="33" y1="19" x2="38" y2="24" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </article>
+
+            <article class="service-promo-card" data-promo-cat="Medical Care" data-promo-query="wound">
+              <span class="card-price-pill" id="promoPrice4">From <b>&#8377;399</b></span>
+              <h3 class="card-promo-title">Wound<br/>Dressing</h3>
+              <img src="card_bandage_transparent.png" class="card-3d-img" alt="" />
+            </article>
+
+            <!-- DESKTOP STACKED RIGHT STRIPS (exact Col 4 of Desktop Reference!) -->
+            <div class="secondary-strips-desktop">
+              <article class="strip-card" id="comfortableCareStrip">
+                <svg class="strip-watermark" viewBox="0 0 24 24" fill="#0b4f8c"><path d="M12 3l9 8h-3v9H6v-9H3l9-8z"/></svg>
+                <div class="strip-left">
+                  <div class="strip-icon">
+                    <img src="card_house_check_transparent.png" class="strip-3d-img" alt="" />
+                  </div>
+                  <div>
+                    <div class="strip-title">Reliable Home Healthcare</div>
+                    <div class="strip-sub">Elderly Care &amp; Physiotherapy</div>
+                  </div>
+                </div>
+                <span class="strip-arrow">&rsaquo;</span>
+              </article>
+
+              <article class="strip-card emergency-strip" id="emergencyAssistStrip">
+                <svg class="strip-watermark" viewBox="0 0 24 24" fill="#dc2626"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                <div class="strip-left">
+                  <div class="strip-icon">
+                    <svg width="46" height="46" viewBox="0 0 52 52" fill="none">
+                      <defs>
+                        <linearGradient id="emRed" x1="10" y1="6" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#f87171"/><stop offset="100%" stop-color="#b91c1c"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M26 5L44 12V25C44 36 36 44 26 48C16 44 8 36 8 25V12L26 5Z" fill="url(#emRed)" stroke="#fff" stroke-width="2"/>
+                      <rect x="23" y="16" width="6" height="19" rx="2" fill="#fff"/>
+                      <rect x="16.5" y="22.5" width="19" height="6" rx="2" fill="#fff"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="strip-title">24/7 Emergency Assistance</div>
+                    <div class="strip-sub">Urgent Home Alert &rarr;</div>
+                  </div>
+                </div>
+                <span class="strip-arrow">&rsaquo;</span>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- MOBILE SECONDARY PROMOTIONAL STRIPS (Below Tray as in Mobile Reference!) -->
+        <section class="secondary-strips-mobile" aria-label="Additional Care Options">
+          <article class="strip-card" data-mob-strip="comfort">
+            <div class="strip-left">
+              <div class="strip-icon">
+                <img src="card_house_check_transparent.png" class="strip-3d-img" alt="" />
+              </div>
+              <div>
+                <div class="strip-title">Reliable Homecare</div>
+                <div class="strip-sub">Elderly &amp; Physio Care</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="strip-card emergency-strip" data-mob-strip="emergency">
+            <div class="strip-left">
+              <div class="strip-icon">
+                <svg width="38" height="38" viewBox="0 0 52 52" fill="none">
+                  <path d="M26 5L44 12V25C44 36 36 44 26 48C16 44 8 36 8 25V12L26 5Z" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+                  <rect x="23" y="16" width="6" height="19" rx="2" fill="#fff"/>
+                  <rect x="16.5" y="22.5" width="19" height="6" rx="2" fill="#fff"/>
+                </svg>
+              </div>
+              <div>
+                <div class="strip-title">24/7 Emergency</div>
+                <div class="strip-sub">Urgent Help &rarr;</div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- CARE PROMISE SECTION -->
+        <section class="care-promise-bar" aria-label="CareWell Promise">
+          <div class="promise-item">
+            <span class="promise-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5.2v6c0 5.4 3.4 10.4 8 11.8 4.6-1.4 8-6.4 8-11.8v-6L12 2zm-1.1 13.1-3.2-3.2 1.4-1.4 1.8 1.8 4.2-4.2 1.4 1.4-5.6 5.6z"/></svg>
+            </span>
+            <div class="promise-copy">
+              <span class="promise-title">Safe &amp; Professional</span>
+              <span class="promise-sub">Verified Care Standards</span>
+            </div>
+          </div>
+          <div class="promise-item">
+            <span class="promise-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3.2 11h2.6v9h5v-5.5h2.4V20h5v-9h2.6L12 3.2z"/></svg>
+            </span>
+            <div class="promise-copy">
+              <span class="promise-title">Comfort at Home</span>
+              <span class="promise-sub">Doorstep Medical Visits</span>
+            </div>
+          </div>
+          <div class="promise-item">
+            <span class="promise-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+            <div class="promise-copy">
+              <span class="promise-title">Compassionate Support</span>
+              <span class="promise-sub">Patient-First Recovery</span>
+            </div>
+          </div>
+          <div class="promise-item">
+            <span class="promise-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            </span>
+            <div class="promise-copy">
+              <span class="promise-title">24/7 Assistance</span>
+              <span class="promise-sub">Round-the-Clock Help</span>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- SERVICES TAB VIEW -->
+      <section class="tab-view services-hub-view hidden" id="viewServices">
+        <div class="services-hub-header">
+          <div class="services-hub-top">
+            <div class="services-hub-title-wrap">
+              <h2 class="section-title" id="allServicesHeading">All CareWell Home Services</h2>
+              <span class="svc-cat" id="servicesCountBadge">Loading...</span>
+            </div>
+            <button type="button" class="svc-247-filter" id="svcOnly24x7Btn">&#9679; 24/7 Only</button>
+          </div>
+          <div class="services-hub-search-row">
+            <div class="svc-search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b2447" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="svcSectionSearchInput" placeholder="Search all CareWell home healthcare services (nursing, ECG, injection, physiotherapy)..." />
+              <button type="button" class="clear-search-btn" id="svcSectionClearBtn">&times;</button>
+            </div>
+          </div>
+          <div class="svc-cat-pills" id="servicesCategoryPills" aria-label="Service Categories"></div>
+        </div>
+        <div class="services-list-grid" id="allServicesGrid"></div>
+      </section>
+
+      <!-- HOME-VISIT DOCTORS TAB VIEW -->
+      <section class="tab-view services-hub-view hidden" id="viewDoctors">
+        <div class="services-hub-header">
+          <div class="services-hub-top">
+            <div class="services-hub-title-wrap">
+              <h2 class="section-title" id="allDoctorsHeading">CareWell Home-Visit Doctors</h2>
+              <span class="svc-cat" id="doctorsCountBadge">Loading...</span>
+            </div>
+            <span class="doc-fee-pill">Fixed Home Consultation: &#8377;300 / Visit</span>
+          </div>
+
+          <div class="doc-broadcast-banner">
+            <div style="display:flex;flex-direction:column;gap:4px;max-width:640px;">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#bae6fd;">Direct Doctor Request &bull; Fixed &#8377;300</span>
+              <strong style="font-size:17px;font-weight:800;">Choose Your CareWell Home-Visit Doctor</strong>
+              <span style="font-size:12.5px;color:#e0f2fe;">Select a verified Home-Visit Doctor below to send your request directly to them. Pay the fixed &#8377;300 consultation fee via Razorpay once your chosen doctor confirms.</span>
+            </div>
+            <span class="doc-fee-pill" style="background:rgba(255,255,255,0.16);color:#ffffff;border-color:rgba(255,255,255,0.35);">Fixed &#8377;300 / Home Visit</span>
+          </div>
+
+          <div class="services-hub-search-row">
+            <div class="svc-search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b2447" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="docSectionSearchInput" placeholder="Search home-visit doctors by name, specialty, clinic or area..." />
+              <button type="button" class="clear-search-btn" id="docSectionClearBtn">&times;</button>
+            </div>
+          </div>
+          <div class="svc-cat-pills" id="doctorSpecialtyPills" aria-label="Doctor Specialties"></div>
+        </div>
+        <div class="services-list-grid" id="homeVisitDoctorsGrid"></div>
+      </section>
+
+      <!-- BOOKINGS TAB VIEW -->
+      <section class="tab-view hidden" id="viewBookings">
+        <div class="section-head-row">
+          <h2 class="section-title">My Service Bookings</h2>
+          <button type="button" class="btn-blue" id="browseFromBookingsBtn">+ Book New Service</button>
+        </div>
+        <div id="bookingsActivePassHost"></div>
+        <div id="bookingsContainer"></div>
+      </section>
+
+      <!-- PROFILE TAB VIEW -->
+      <section class="tab-view hidden" id="viewProfile">
+        <div class="section-head-row">
+          <h2 class="section-title">Patient Profile</h2>
+          <button type="button" class="btn-blue" id="signOutBtn" style="background:#dc2626;">Sign Out</button>
+        </div>
+        <div id="profileSummaryContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Bottom Navigation">
+    <button type="button" class="mob-nav-btn active" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-nav="services">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Services</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-nav="doctors">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+      <span>Doctors</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-nav="bookings">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <span>Bookings</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-nav="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- LOCATION SELECTION MODAL / SHEET -->
+  <div class="modal-backdrop" id="locationModal">
+    <div class="modal-sheet" role="dialog" aria-label="Select Service Location">
+      <div class="modal-head">
+        <h3>Select Service Location</h3>
+        <button type="button" class="modal-close" id="closeLocationModal">&times;</button>
+      </div>
+
+      <div class="loc-opt-grid">
+        <button type="button" class="loc-opt-card" id="optChooseMapBtn">
+          <strong>Choose on Map</strong>
+          <span>Search &amp; drop a pin on map</span>
+        </button>
+        <button type="button" class="loc-opt-card" id="optGetGpsBtn">
+          <strong>Get My Location</strong>
+          <span>Use device GPS location</span>
+        </button>
+      </div>
+
+      <div id="locMapWorkspace" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:8px;">
+          <input type="text" class="form-control" id="dashMapSearchInput" placeholder="Search area, street or landmark..." />
+          <button type="button" class="btn-blue" id="dashMapSearchBtn">Search</button>
+        </div>
+        <div id="dashMapResults" style="max-height:140px;overflow-y:auto;display:none;border:1px solid #dbeafe;border-radius:12px;"></div>
+        <div class="leaflet-box"><div id="dashMapCanvas"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <small id="dashMapHint" style="color:#475569;">Tap map or drag pin, then fetch address.</small>
+          <button type="button" class="btn-blue" id="dashPinResolveBtn">Use This Pin</button>
+        </div>
+      </div>
+
+      <div id="locGpsWorkspace" class="radar-panel hidden">
+        <div class="radar-circle-box" id="dashRadarBox">
+          <span class="radar-ring"></span>
+          <span class="radar-ring"></span>
+          <div class="radar-core">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </div>
+        </div>
+        <strong id="dashGpsTitle">Detecting location...</strong>
+        <span id="dashGpsSub" style="font-size:12.5px;color:#475569;">Finding your location...</span>
+        <button type="button" class="btn-blue hidden" id="dashManualFallbackBtn">Enter Manually</button>
+      </div>
+
+      <div id="locConfirmForm" style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" class="form-control" id="locHouseInput" placeholder="House / Flat No., Building (Optional)" />
+        <input type="text" class="form-control" id="locStreetInput" placeholder="Street / Area *" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input type="text" class="form-control" id="locCityInput" placeholder="City *" />
+          <input type="text" class="form-control" id="locStateInput" placeholder="State *" />
+        </div>
+        <input type="text" class="form-control" id="locPinInput" maxlength="6" placeholder="6-digit PIN Code *" />
+        <div id="locErrorMsg" style="color:#dc2626;font-size:12.5px;font-weight:600;" class="hidden"></div>
+        <button type="button" class="btn-blue" id="confirmSaveLocationBtn" style="padding:12px;font-size:14px;">Confirm Service Location</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKING / SERVICE DETAIL MODAL -->
+  <div class="modal-backdrop" id="serviceModal">
+    <div class="modal-sheet" role="dialog" aria-label="Service Booking">
+      <div class="modal-head">
+        <h3 id="svcModalTitle">Book Service</h3>
+        <button type="button" class="modal-close" id="closeServiceModal">&times;</button>
+      </div>
+      <div id="svcModalBody" style="font-size:13.5px;color:#334155;line-height:1.5;"></div>
+      <div id="svcFormFields" style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" class="form-control" id="bookAddressPreview" readonly />
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;font-size:12.5px;color:#0b4f8c;font-weight:600;">
+          <span>Booking Date &amp; Time:</span>
+          <strong id="bookAutoTimePreview">Capturing exact current time...</strong>
+        </div>
+        <textarea class="form-control" id="bookNotes" rows="2" placeholder="Optional patient instructions..."></textarea>
+      </div>
+      <div id="bookConfirmPromptBox" class="confirm-prompt-box hidden">
+        <strong id="bookConfirmPromptTitle">Confirm CareWell Home Booking?</strong>
+        <span id="bookConfirmPromptSub" style="color:#334155;"></span>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          <button type="button" class="modal-close" id="cancelConfirmPromptBtn" style="width:auto;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;">Edit Details</button>
+          <button type="button" class="btn-blue" id="confirmDispatchBtn">Yes, Find CareWell Nurse &rarr;</button>
+        </div>
+      </div>
+      <button type="button" class="btn-blue" id="confirmBookBtn" style="padding:12px;font-size:14px;">Confirm Booking</button>
+    </div>
+  </div>
+
+  <!-- LIVE NURSE DISPATCH TRACKER & VERIFICATION PASS MODAL -->
+  <div class="modal-backdrop" id="bookingTrackerModal">
+    <div class="modal-sheet" role="dialog" aria-label="CareWell Booking Live Tracker">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="modal-close" id="trackerHeaderBackBtn" title="Back" style="font-size:15px;font-weight:800;">&larr;</button>
+          <h3 id="trackerModalTitle">Live CareWell Dispatch</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeTrackerModal">&times;</button>
+      </div>
+      <div id="trackerModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px;">
+        <span style="font-size:12px;color:#475569;" id="trackerBackHint">You can safely go back anytime — your pass stays active until verified by Nurse.</span>
+        <button type="button" class="btn-blue" id="trackerBackBtn" style="white-space:nowrap;">&larr; Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODERN BILLING & COUPON CHECKOUT MODAL -->
+  <div class="modal-backdrop" id="billingModal">
+    <div class="modal-sheet" role="dialog" aria-label="CareWell Billing and Coupons" style="max-width:480px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">Billing &amp; Offers</h3>
+          <div id="billingModalSub" style="font-size:11.5px;color:#64748b;font-weight:600;margin-top:2px;">Review bill &amp; apply coupon before payment</div>
+        </div>
+        <button type="button" class="modal-close" id="closeBillingModal">&times;</button>
+      </div>
+      <div id="billingModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- CAREWELL WALLET & OFFERS MODAL -->
+  <div class="modal-backdrop" id="notifModal">
+    <div class="modal-sheet" role="dialog" aria-label="CareWell Wallet and Offers">
+      <div class="modal-head">
+        <h3>CareWell Wallet</h3>
+        <button type="button" class="modal-close" id="closeNotifModal">&times;</button>
+      </div>
+      <div id="notifListBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="carewell-config.js"></script>
-  <script src="registration-state.js" defer></script>
-  <script>
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (window.CareWellRegistration) {
-        await window.CareWellRegistration.gateDashboard();
-      }
-    });
-  </script>
+  <script src="carewell-notif-sound.js"></script>
+  <script src="registration-state.js"></script>
+  <script src="dashboard.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_PROD_URL = 'https://care-well-1.onrender.com';
+  const DEFAULT_PROD_URL = 'https://carewell-oubd.onrender.com';
   const API_BASE = window.CAREWELL_API_BASE_URL || DEFAULT_PROD_URL;
   const API_HOSTS = (Array.isArray(window.CAREWELL_API_BASE_URLS) && window.CAREWELL_API_BASE_URLS.length)
     ? window.CAREWELL_API_BASE_URLS
@@ -24,19 +24,18 @@
     profile: {},
     progress: {
       currentStep: 1,
-      totalSteps: 7,
+      totalSteps: 6,
       percent: 0,
     },
   };
 
   const STEP_TO_SECTION = {
-    1: "personalInformation",
-    2: "biologicalInformation",
+    1: "accountCredentials",
+    2: "personalInformation",
     3: "contactInformation",
     4: "addressInformation",
     5: "emergencyContact",
     6: "healthcarePreferences",
-    7: "consentInformation",
   };
 
   const SECTION_TO_STEP = Object.entries(STEP_TO_SECTION).reduce((acc, [step, section]) => {
@@ -52,7 +51,6 @@
     4: "registration.html",
     5: "registration.html",
     6: "registration.html",
-    7: "dashboard.html",
   };
 
   const SAVE_DEBOUNCE_MS = 550;
@@ -108,8 +106,9 @@
 
   function buildAuthHeaders() {
     const headers = {};
-    const token = sessionStorage.getItem(STORAGE_KEYS.sessionToken);
+    const token = sessionStorage.getItem(STORAGE_KEYS.sessionToken) || localStorage.getItem(STORAGE_KEYS.sessionToken);
     if (token) {
+      sessionStorage.setItem(STORAGE_KEYS.sessionToken, token);
       headers["x-carewell-session"] = token;
     }
     return headers;
@@ -118,12 +117,12 @@
   function normalizeStep(step) {
     const value = Number(step);
     if (!Number.isFinite(value)) return 1;
-    return Math.min(7, Math.max(1, Math.trunc(value)));
+    return Math.min(6, Math.max(1, Math.trunc(value)));
   }
 
   function computeProgress(step, completed) {
     const currentStep = normalizeStep(step);
-    const totalSteps = 7;
+    const totalSteps = 6;
     const percent = Math.round((Math.min(currentStep, totalSteps) / totalSteps) * 100);
     return {
       currentStep,
@@ -505,7 +504,7 @@
   }
 
   function goNext() {
-    const nextStep = Math.min(7, normalizeStep(getState().registrationStep) + 1);
+    const nextStep = Math.min(6, normalizeStep(getState().registrationStep) + 1);
     return navigateToStep(nextStep);
   }
 

@@ -184,6 +184,14 @@
       box-shadow:0 0 0 4px rgba(11,79,140,0.10);
       transform:translateY(-1px);
     }
+    @media (max-width: 600px){
+      .digits{ gap:5px; }
+      .digit{ min-height:44px; border-radius:10px; font-size:18px; border-width:1.5px; padding:0; }
+    }
+    @media (max-width: 390px){
+      .digits{ gap:3px; }
+      .digit{ min-height:38px; border-radius:8px; font-size:15px; }
+    }
 
     .helper{
       min-height:20px;
@@ -425,7 +433,7 @@
     confirmBtn.addEventListener('click', () => {
       if (confirmBtn.disabled) return;
       const phoneNumber = getValue();
-      const sessionToken = sessionStorage.getItem('carewellSessionToken') || '';
+      const sessionToken = sessionStorage.getItem('carewellSessionToken') || localStorage.getItem('carewellSessionToken') || '';
       confirmBtn.disabled = true;
       confirmBtn.textContent = 'Saving...';
 
@@ -433,6 +441,7 @@
         const requestUrl = new URL('/api/auth/phone/start', baseUrl).toString();
         const response = await fetch(requestUrl, {
           method: 'POST',
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -447,23 +456,40 @@
 
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          const statusMessage = payload?.message || `Request failed with status ${response.status}.`;
-          throw new Error(statusMessage);
+          const err = new Error(payload?.message || `Request failed with status ${response.status}.`);
+          err.status = response.status;
+          throw err;
         }
         return payload;
       }
 
       (async () => {
         let lastError = null;
-        try {
-          const payload = await submitPhone(API_BASE);
+        let payload = null;
+        const retryStatuses = [404, 405, 408, 429, 500, 502, 503, 504];
+
+        for (const host of API_HOSTS) {
+          try {
+            payload = await submitPhone(host);
+            break;
+          } catch (error) {
+            lastError = error;
+            if (error && typeof error.status === 'number' && !retryStatuses.includes(error.status)) {
+              break;
+            }
+          }
+        }
+
+        if (payload) {
           if (payload.profile?.sessionToken) {
             sessionStorage.setItem('carewellSessionToken', payload.profile.sessionToken);
+            localStorage.setItem('carewellSessionToken', payload.profile.sessionToken);
           }
           sessionStorage.setItem('userProfile', JSON.stringify(payload.profile || { phoneNumber }));
+          localStorage.setItem('userProfile', JSON.stringify(payload.profile || { phoneNumber }));
           window.location.href = 'registration.html';
-        } catch (error) {
-          helperText.textContent = error?.message || 'Unable to save your information. Please try again.';
+        } else {
+          helperText.textContent = lastError?.message || 'Unable to save your information. Please try again.';
           helperText.classList.add('show');
           confirmBtn.textContent = 'Confirm';
           confirmBtn.disabled = false;

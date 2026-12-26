@@ -5,7 +5,7 @@
     window.CAREWELL_API_BASE_URL,
     ...(Array.isArray(window.CAREWELL_API_BASE_URLS) ? window.CAREWELL_API_BASE_URLS : []),
     window.location.origin && window.location.origin !== 'null' ? window.location.origin : '',
-    'https://care-well-1.onrender.com',
+    'https://carewell-oubd.onrender.com',
   ].filter(Boolean);
   const BACKEND_BASE_URLS = Array.from(new Set(DEFAULT_BASE_URLS.map((value) => String(value).trim()).filter(Boolean)));
 
@@ -65,8 +65,10 @@
     sessionStorage.setItem('googleEmailVerified', String(profile.emailVerified));
     if (profile.sessionToken) {
       sessionStorage.setItem('carewellSessionToken', profile.sessionToken);
+      localStorage.setItem('carewellSessionToken', profile.sessionToken);
     }
     sessionStorage.setItem('userProfile', JSON.stringify(profile));
+    localStorage.setItem('userProfile', JSON.stringify(profile));
   }
 
   function ensureToastHost() {
@@ -121,6 +123,14 @@
           client_id: CLIENT_ID,
           scope: 'openid email profile',
           prompt: 'select_account',
+          error_callback: (err) => {
+            const code = err?.type || '';
+            const message = code === 'popup_failed_to_open'
+              ? 'Popup blocked. Please allow popups or use Continue with Email below.'
+              : 'Google sign-in unavailable here. Please use Continue with Email below.';
+            showToast(message);
+            onError?.(message, { type: code || 'origin_blocked' });
+          },
           callback: async (tokenResponse) => {
             try {
               if (!tokenResponse || tokenResponse.error) {
@@ -131,7 +141,7 @@
                     ? 'Popup blocked. Please allow popups and try again.'
                     : 'Authentication failed.';
                 showToast(message);
-                onError?.(message);
+                onError?.(message, { type: errorCode === 'popup_closed_by_user' ? 'popup_closed' : (errorCode || 'auth_error') });
                 return;
               }
 

@@ -10,6 +10,13 @@ const { doctorsRouter } = require("./src/routes/doctors");
 const { nursesRouter } = require("./src/routes/nurses");
 const { contributionsRouter } = require("./src/routes/contributions");
 const { supportRouter } = require("./src/routes/support");
+const { couponsRouter } = require("./src/routes/coupons");
+const { deploymentsRouter } = require("./src/routes/deployments");
+const { walletRouter } = require("./src/routes/wallet");
+const { bookingsRouter } = require("./src/routes/bookings");
+const { referralsRouter } = require("./src/routes/referrals");
+const { paymentsRouter } = require("./src/routes/payments");
+const { cutRouter } = require("./src/routes/cut");
 const net = require("net");
 
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
@@ -18,14 +25,14 @@ const app = express();
 const preferredPort = Number(process.env.PORT) || 3000;
 let activePort = preferredPort;
 
-app.use(express.json({ limit: "5mb" }));
-app.use(express.urlencoded({ extended: true, limit: "5mb" }));
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use((req, res, next) => {
   const origin = req.headers.origin || "*";
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-CareWell-Session, Authorization");
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
@@ -41,6 +48,13 @@ app.use("/api/doctors", doctorsRouter);
 app.use("/api/nurses", nursesRouter);
 app.use("/api/contributions", contributionsRouter);
 app.use("/api/support", supportRouter);
+app.use("/api/coupons", couponsRouter);
+app.use("/api/deployments", deploymentsRouter);
+app.use("/api/wallet", walletRouter);
+app.use("/api/bookings", bookingsRouter);
+app.use("/api/referrals", referralsRouter);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/cut", cutRouter);
 
 app.use(express.static(path.join(__dirname, "..")));
 

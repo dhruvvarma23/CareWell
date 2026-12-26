@@ -129,7 +129,7 @@ function getApiCandidates() {
   candidates.push('http://localhost:3000');
   candidates.push('http://127.0.0.1:3001');
   candidates.push('http://localhost:3001');
-  candidates.push('https://care-well-1.onrender.com');
+  candidates.push('https://carewell-oubd.onrender.com');
 
   return Array.from(new Set(candidates.map(u => String(u || '').trim().replace(/\/+$/, '')).filter(Boolean)));
 }
@@ -380,8 +380,13 @@ loginForm?.addEventListener('submit', async (event) => {
       if (response.sessionToken) {
         sessionStorage.setItem('carewell_session', response.sessionToken);
       }
+      sessionStorage.setItem('carewell_first_login', response.isFirstLogin ? '1' : '0');
       if (response.user) {
-        sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(response.user));
+        if (response.role === 'nurse') {
+          sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(response.user));
+        } else {
+          sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(response.user));
+        }
       }
       if (loginError) {
         loginError.style.display = 'none';

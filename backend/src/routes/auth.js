@@ -978,7 +978,7 @@ async function handleAssistanceRequest(req, res) {
         `  <strong>CareWell Nursing Care at Home</strong><br/>`,
         `  📞 Contact: 8446204228<br/>`,
         `  📧 Email: carewellofficiall@gmail.com<br/>`,
-        `  🌐 Website: <a href="https://care-well-1.onrender.com" style="color:#0b4f8c; text-decoration:none;">https://care-well-1.onrender.com</a>`,
+        `  🌐 Website: <a href="https://carewell-oubd.onrender.com" style="color:#0b4f8c; text-decoration:none;">https://carewell-oubd.onrender.com</a>`,
         `</p>`
       ];
 
@@ -1014,7 +1014,7 @@ async function handleAssistanceRequest(req, res) {
         "CareWell Nursing Care at Home",
         "Contact: 8446204228",
         "Email: carewellofficiall@gmail.com",
-        "Website: https://care-well-1.onrender.com"
+        "Website: https://carewell-oubd.onrender.com"
       ];
 
       try {

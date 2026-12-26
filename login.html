@@ -357,13 +357,24 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          if (data.sessionToken) sessionStorage.setItem('carewell_session', data.sessionToken);
+          if (data.sessionToken) {
+            sessionStorage.setItem('carewell_session', data.sessionToken);
+            if (data.role === 'nurse') {
+              sessionStorage.setItem('carewell_nurse_session', data.sessionToken);
+              localStorage.setItem('carewell_nurse_session', data.sessionToken);
+            } else {
+              sessionStorage.setItem('carewell_doctor_session', data.sessionToken);
+              localStorage.setItem('carewell_doctor_session', data.sessionToken);
+            }
+          }
+          sessionStorage.setItem('carewell_first_login', data.isFirstLogin ? '1' : '0');
           if (data.user) {
             if (data.role === 'nurse') {
               sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(data.user));
               localStorage.setItem('carewell_nurse_profile', JSON.stringify(data.user));
             } else {
               sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(data.user));
+              localStorage.setItem('carewell_doctor_profile', JSON.stringify(data.user));
             }
           }
           if (data.role) sessionStorage.setItem('carewell_user_role', data.role);

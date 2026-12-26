@@ -590,7 +590,9 @@ button { cursor: pointer; }
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   padding: 36px 24px 32px !important;
   align-items: center !important;
-  width: 340px !important;
+  width: min(92vw, 340px) !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 @media(min-width: 768px) { .otp-modal { width: 400px !important; padding: 40px 32px 36px !important; } }
 @media(min-width: 1024px) { .otp-modal { width: 430px !important; } }
@@ -604,8 +606,8 @@ button { cursor: pointer; }
   display: flex; 
   justify-content: center; 
   margin-bottom: 30px; 
-  --box-w: 52px;
-  --gap: 12px;
+  --box-w: clamp(44px, 14vw, 52px);
+  --gap: clamp(8px, 2.5vw, 12px);
   height: var(--box-w);
   width: 100%;
 }

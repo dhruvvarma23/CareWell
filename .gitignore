@@ -1,8 +1,10 @@
 node_modules/
 .env
 .env.*
+*-keys.env
 /data/
 /backend/data/
+/backend/backend/data/
 
 Cred.txt
 *.bak*

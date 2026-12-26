@@ -9,8 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons CDN -->
+  <!-- Lucide Icons CDN & Local QR Scanner Decoder -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="jsQR.js"></script>
+  <script src="carewell-notif-sound.js"></script>
 
   <style>
     /* =========================================================
@@ -509,6 +511,92 @@
       object-fit: cover;
     }
 
+    /* Header Duty ON / OFF Control Button */
+    .header-duty-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-duty-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      transition: all 0.22s ease;
+    }
+    .header-duty-btn:hover {
+      background: rgba(16, 185, 129, 0.24);
+      transform: translateY(-1px);
+    }
+    .header-duty-btn.is-off {
+      border-color: rgba(244, 114, 182, 0.35);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+    }
+    .header-duty-btn.is-off:hover {
+      background: rgba(219, 39, 119, 0.16);
+      color: #fff;
+    }
+    .duty-switch-track {
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: #10b981;
+      position: relative;
+      transition: background 0.22s ease;
+      flex-shrink: 0;
+    }
+    .header-duty-btn.is-off .duty-switch-track {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .duty-switch-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 16px;
+      transition: left 0.22s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    .header-duty-btn.is-off .duty-switch-thumb {
+      left: 2px;
+    }
+    .header-duty-auto-btn {
+      display: none;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      background: rgba(219, 39, 119, 0.14);
+      color: #fbcfe8;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .header-duty-auto-btn:hover {
+      background: rgba(219, 39, 119, 0.28);
+      color: #fff;
+    }
+    .on-duty-badge.off-duty {
+      background: rgba(148, 163, 184, 0.15) !important;
+      border-color: rgba(148, 163, 184, 0.3) !important;
+      color: #cbd5e1 !important;
+    }
+    .on-duty-badge.off-duty .duty-dot {
+      background: #94a3b8 !important;
+      box-shadow: none !important;
+      animation: none !important;
+    }
+
     /* Header Logout Button */
     .header-logout-btn {
       display: inline-flex;
@@ -804,23 +892,1102 @@
       pointer-events: auto;
     }
 
-    /* Responsive adjustments */
-    @media (max-width: 900px) {
+    /* Responsive adjustments & Head-Nurse Parity Collapsible Sidebar */
+    .sb-collapse-btn {
+      margin-left: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .sb-collapse-btn:hover {
+      background: rgba(219, 39, 119, 0.28);
+      border-color: rgba(244, 114, 182, 0.45);
+    }
+    .sb-collapse-btn span {
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 2px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .sidebar-expand-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      margin-right: 14px;
+      flex-shrink: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      transition: all 0.2s ease;
+      padding: 0;
+    }
+    .sidebar-expand-btn span {
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: #f9a8d4;
+      border-radius: 2px;
+    }
+    .sidebar-expand-btn:hover {
+      background: rgba(219, 39, 119, 0.28);
+      border-color: rgba(244, 114, 182, 0.55);
+    }
+    @media (min-width: 901px) {
       .nurse-sidebar {
-        width: 74px;
-        min-width: 74px;
-        padding: 16px 8px;
+        transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.28s cubic-bezier(0.4, 0, 0.2, 1), padding 0.28s ease, transform 0.28s ease, opacity 0.22s ease;
       }
-      .brand-info, .nav-link span, .nav-badge {
-        display: none;
+      .nurse-sidebar.collapsed {
+        width: 0 !important;
+        min-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-right: none !important;
+        overflow: hidden !important;
+        opacity: 0;
+        pointer-events: none;
       }
-      .nav-link {
-        justify-content: center;
-        padding: 12px;
+      body.nurse-sidebar-collapsed .sidebar-expand-btn {
+        display: inline-flex !important;
+      }
+    }
+    @media (max-width: 900px) {
+      .sidebar-expand-btn {
+        display: inline-flex !important;
+      }
+      .nurse-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform 0.28s ease;
+        animation: none;
+        width: var(--sidebar-width);
+        min-width: var(--sidebar-width);
+      }
+      .nurse-sidebar.open {
+        transform: translateX(0);
       }
       .header-meta-pill:not(.header-clock-pill) {
         display: none;
       }
+    }
+
+    /* Doctor-Parity Hero Container & Today's Overview Card */
+    .nurse-hero-container {
+      background: linear-gradient(135deg, rgba(219, 39, 119, 0.16) 0%, rgba(36, 23, 56, 0.94) 48%, rgba(22, 14, 34, 0.98) 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(244, 114, 182, 0.28);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+      min-height: 178px;
+    }
+    .nurse-hero-container::before {
+      content: "";
+      position: absolute;
+      top: -70px;
+      left: 34%;
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.14) 0%, rgba(244, 114, 182, 0) 68%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .nurse-hero-welcome {
+      max-width: 340px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .nurse-hero-welcome .hero-heading {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+    .nurse-hero-welcome .hero-heading span {
+      display: block;
+      font-weight: 600;
+      font-size: 18px;
+      color: #f9a8d4;
+      margin-bottom: 2px;
+    }
+    .nurse-hero-welcome .hero-description {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.48;
+      margin: 8px 0 16px;
+    }
+    .nurse-hero-view-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: var(--pink-gradient);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(219, 39, 119, 0.35);
+      transition: all 0.2s ease;
+    }
+    .nurse-hero-view-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(219, 39, 119, 0.48);
+    }
+    .nurse-hero-visual {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      min-width: 140px;
+    }
+    .nurse-hero-visual-frame {
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.65), rgba(219, 39, 119, 0.25));
+      box-shadow: 0 12px 30px rgba(219, 39, 119, 0.25);
+    }
+    .nurse-hero-visual-frame img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      background: #140d1e;
+    }
+    .nurse-today-overview-card {
+      width: 292px;
+      min-width: 278px;
+      background: rgba(20, 13, 30, 0.92);
+      border-radius: 18px;
+      padding: 16px 18px;
+      border: 1px solid rgba(244, 114, 182, 0.26);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      z-index: 2;
+    }
+    .nurse-overview-header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .nurse-overview-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(219, 39, 119, 0.16);
+      border: 1px solid rgba(244, 114, 182, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f472b6;
+      flex-shrink: 0;
+    }
+    .nurse-overview-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+    .nurse-overview-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 4px 0 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .nurse-overview-stat-col:first-child {
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding-right: 10px;
+    }
+    .nurse-overview-stat-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .nurse-overview-stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 3px;
+    }
+    .nurse-overview-strip {
+      min-height: 22px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+    .nurse-overview-trend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2px;
+    }
+    @media (max-width: 1080px) {
+      .nurse-hero-visual { display: none; }
+    }
+    @media (max-width: 820px) {
+      .nurse-hero-container { flex-direction: column; align-items: stretch; }
+      .nurse-hero-welcome { max-width: 100%; }
+      .nurse-today-overview-card { width: 100%; }
+    }
+    .stat-metric-card {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-metric-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 114, 182, 0.38);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+    }
+
+    /* Upgraded Home Lower Panels (Recent Activity & Upcoming Allocations) */
+    .nurse-lower-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 22px;
+    }
+    @media (max-width: 960px) {
+      .nurse-lower-panels { grid-template-columns: 1fr; }
+    }
+    .nurse-panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .nurse-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 12px;
+    }
+    .nurse-panel-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .nurse-panel-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.78rem;
+    }
+    .nurse-panel-links a {
+      color: #f472b6;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nurse-panel-links a:hover { text-decoration: underline; }
+    .nurse-feed-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .live-dot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .live-dot-badge i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      display: inline-block;
+    }
+
+    /* Warm Rose-Cream Nurse Card Preview UI (Exact Directory Layout) */
+    .nurse-preview-card {
+      background: linear-gradient(145deg, #FFF7FA 0%, #FFEAF2 54%, #FCDCE9 100%);
+      border: 1.5px solid rgba(219, 39, 119, 0.3);
+      border-radius: 22px;
+      padding: 22px;
+      color: #3B0A24;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .nurse-preview-top {
+      display: flex;
+      gap: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 640px) {
+      .nurse-preview-top { flex-direction: column; }
+    }
+    .nurse-preview-portrait {
+      width: 195px;
+      min-width: 195px;
+      height: 210px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(219, 39, 119, 0.25);
+      background: #fff;
+    }
+    @media (max-width: 640px) {
+      .nurse-preview-portrait { width: 100%; height: 220px; }
+    }
+    .nurse-preview-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .nurse-preview-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #9D174D;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(219, 39, 119, 0.25);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    /* Live Notifications & Contact Support Cards (Pink-Plum Color-Coding) */
+    .nurse-notif-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 15px 18px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+    .nurse-notif-card.unread {
+      background: rgba(219, 39, 119, 0.09);
+      border-color: rgba(244, 114, 182, 0.35);
+    }
+
+    /* Live Incoming Patient Dispatch Cards, QR Camera Scanner & Animated Banner */
+    .dispatch-alert-card {
+      background: linear-gradient(135deg, rgba(219, 39, 119, 0.16) 0%, rgba(38, 25, 56, 0.94) 100%);
+      border: 1.5px solid rgba(244, 114, 182, 0.55);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 28px rgba(219, 39, 119, 0.18);
+      animation: dispatchSlideIn 0.32s ease;
+    }
+    @keyframes dispatchSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .dispatch-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .dispatch-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.25);
+      border: 1px solid rgba(244, 114, 182, 0.55);
+      color: #fbcfe8;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .dispatch-live-pill i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      display: inline-block;
+      animation: pulseLiveDot 1.2s infinite;
+    }
+    @keyframes pulseLiveDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.35); } }
+    .dispatch-price-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .dispatch-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px 14px;
+      background: rgba(14, 9, 20, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+    .nurse-accept-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+      transition: transform 0.15s ease;
+    }
+    .nurse-accept-btn:hover { transform: translateY(-1px); }
+    .nurse-verify-btn {
+      padding: 9px 16px;
+      border-radius: 11px;
+      border: none;
+      background: var(--pink-gradient);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(219, 39, 119, 0.3);
+    }
+    .nurse-verify-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(8, 4, 14, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .nurse-verify-modal-backdrop.open { display: flex; }
+    .nurse-verify-sheet {
+      width: 100%;
+      max-width: 490px;
+      background: #1b1227;
+      border: 1px solid rgba(244, 114, 182, 0.4);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      color: #ffffff;
+    }
+    /* Alternating Dual-Message Banner at the exact same spot */
+    .verify-animated-ticker {
+      position: relative;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(219, 39, 119, 0.2), rgba(16, 185, 129, 0.16));
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+    }
+    .verify-ticker-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      padding: 0 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .verify-ticker-msg.active { opacity: 1; transform: translateY(0); }
+    .verify-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .verify-mode-tab {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+    .verify-mode-tab.active {
+      background: rgba(219, 39, 119, 0.24);
+      border-color: #f472b6;
+      color: #ffffff;
+    }
+    .qr-camera-stage {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #090510;
+      border: 1.5px solid rgba(244, 114, 182, 0.45);
+      display: grid;
+      place-items: center;
+    }
+    .qr-camera-stage video { width: 100%; height: 100%; object-fit: cover; }
+    .qr-reticle {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border: 2px solid rgba(244, 114, 182, 0.85);
+      border-radius: 18px;
+      box-shadow: 0 0 0 999px rgba(8, 4, 14, 0.42);
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .qr-laser-line {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, #4ade80, #f472b6, transparent);
+      box-shadow: 0 0 12px #4ade80;
+      animation: qrScanSweep 2s ease-in-out infinite;
+    }
+    @keyframes qrScanSweep { 0%, 100% { top: 10px; } 50% { top: 152px; } }
+    .earnings-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .nurse-report-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .nurse-report-priority-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .nurse-report-priority-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .nurse-report-prio-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .nurse-report-prio-pill.active {
+      background: rgba(219, 39, 119, 0.22);
+      border-color: #f472b6;
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.4);
+    }
+    .nurse-textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      outline: none;
+      resize: vertical;
+    }
+    .nurse-textarea:focus {
+      border-color: #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.18);
+    }
+    .nurse-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 4, 12, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 99990;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .nurse-modal-panel {
+      width: min(640px, 95vw);
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #171022;
+      border: 1px solid rgba(244, 114, 182, 0.28);
+      border-radius: 20px;
+      padding: 24px;
+      color: #fff;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Head-Nurse Parity Logout Confirmation Modal & Snackbar */
+    .logout-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 5, 12, 0.80);
+      backdrop-filter: blur(12px);
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.24s ease, visibility 0.24s ease;
+    }
+    .logout-modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .logout-modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(145deg, rgba(32, 18, 28, 0.98), rgba(18, 10, 20, 0.99));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.24s ease;
+    }
+    .logout-modal-overlay.open .logout-modal-card {
+      transform: scale(1) translateY(0);
+    }
+    .logout-modal-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(248, 113, 113, 0.15);
+      border: 1px solid rgba(248, 113, 113, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      animation: nurseLogoutPulse 2s ease-in-out infinite;
+    }
+    @keyframes nurseLogoutPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.25); }
+      50% { box-shadow: 0 0 0 12px rgba(248, 113, 113, 0); }
+    }
+    .logout-modal-icon svg {
+      width: 30px;
+      height: 30px;
+      stroke: #f87171;
+      stroke-width: 2;
+      fill: none;
+    }
+    .logout-modal-title {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .logout-modal-msg {
+      font-size: 0.86rem;
+      color: rgba(255, 255, 255, 0.55);
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+    .logout-modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .logout-cancel-btn {
+      height: 44px;
+      padding: 0 22px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .logout-cancel-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .logout-confirm-btn {
+      height: 44px;
+      padding: 0 24px;
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 1px solid rgba(220, 38, 38, 0.7);
+      border-radius: 12px;
+      color: #ffffff;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .logout-confirm-btn:hover {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      transform: translateY(-1px);
+    }
+    .logout-confirm-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+    }
+    .logout-snackbar {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: linear-gradient(135deg, rgba(32, 18, 28, 0.95), rgba(18, 10, 20, 0.98));
+      border: 1px solid rgba(248, 113, 113, 0.30);
+      border-radius: 14px;
+      padding: 13px 22px;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 100000;
+      opacity: 0;
+      visibility: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .logout-snackbar.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      visibility: visible;
+    }
+    .logout-snackbar-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f87171;
+      flex-shrink: 0;
+    }
+
+    /* ── DOCTOR DIRECTORY & ASSIGN PATIENT FLOW ── */
+    .nurse-doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .nurse-doc-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(244, 114, 182, 0.22);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .nurse-doc-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 114, 182, 0.55);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    .nurse-doc-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+    }
+    .nurse-doc-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.25rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+    }
+    .nurse-doc-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nurse-doc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nurse-doc-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .nurse-doc-assign-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #db2777, #ec4899);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(219, 39, 119, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .nurse-doc-assign-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    /* Assign Modal */
+    .nurse-assign-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      background: rgba(7, 4, 12, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .nurse-assign-modal-backdrop.open { display: flex; }
+    .nurse-assign-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #170f23;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      border-radius: 22px;
+      padding: 22px;
+      color: #fff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .assign-field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fbcfe8;
+      margin-bottom: 6px;
+    }
+    .assign-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.32);
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .assign-input:focus { border-color: #f472b6; }
+    .assign-row-inline { display: flex; gap: 10px; align-items: stretch; }
+    .assign-fetch-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Crisp PDF Format Document Preview inside Assign Modal */
+    .cw-pdf-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      font-family: 'Inter', sans-serif;
+    }
+    .cw-pdf-header {
+      background: linear-gradient(135deg, #061c3d, #0b4f8c);
+      color: #ffffff;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cw-pdf-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .cw-pdf-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .cw-pdf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    @media (max-width: 600px) { .cw-pdf-grid { grid-template-columns: 1fr; } }
+    .cw-pdf-kv small { display: block; font-size: 0.68rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cw-pdf-kv strong { font-size: 0.84rem; color: #0f172a; }
+
+    /* Camera & Upload Boxes */
+    .assign-media-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) { .assign-media-grid { grid-template-columns: 1fr; } }
+    .assign-media-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px dashed rgba(244, 114, 182, 0.32);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .assign-thumb-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .assign-thumb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+    }
+    .assign-thumb-pill img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+
+    /* Mobile & Tablet Responsive Polish (Desktop Untouched) */
+    @media (max-width: 900px) {
+      .nurse-section-body, .main-content, .dashboard-body { max-width: 100%; min-width: 0; }
+      .nurse-verify-modal-backdrop { padding: 12px; }
+      .nurse-verify-modal-card, .nurse-modal-card, .nurse-doc-assign-sheet {
+        width: 100% !important;
+        max-width: calc(100vw - 24px) !important;
+        max-height: 92vh;
+        overflow-y: auto;
+      }
+      .nurse-docs-grid, .earnings-stats-grid, .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px;
+      }
+    }
+    @media (max-width: 600px) {
+      .nurse-feed-item, .dispatch-card, .dispatch-meta-grid {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .dispatch-meta-grid { grid-template-columns: 1fr !important; gap: 8px; }
+      .nurse-docs-grid, .earnings-stats-grid, .stats-grid {
+        grid-template-columns: 1fr !important;
+      }
+      .nurse-verify-modal-card, .nurse-modal-card, .nurse-doc-assign-sheet {
+        padding: 16px 14px !important;
+        border-radius: 18px !important;
+      }
+      .nurse-accept-btn, .nurse-verify-btn, .nurse-doc-assign-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .cw-pdf-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .top-header, .nurse-topbar { flex-wrap: wrap; gap: 10px; }
+      .table-responsive, .nurse-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+    @media (max-width: 400px) {
+      .nurse-report-priority-grid { grid-template-columns: 1fr; }
+      .assign-thumb-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     }
   </style>
 </head>
@@ -831,16 +1998,23 @@
     <!-- =========================================================
          1. LEFT NAVIGATION BAR (SIDEBAR)
          ========================================================= -->
-    <aside class="nurse-sidebar">
+    <aside class="nurse-sidebar" id="nurseSidebar">
       
-      <!-- Top Brand: CareWell Logo + Name + Tagline -->
-      <a href="#home" class="sidebar-brand" onclick="switchSection('home')">
-        <img src="carewell_logo_clean.png" alt="CareWell Logo" class="brand-logo-img" onerror="this.onerror=null; this.src='Main_logo_transparent_img_screen7.png';" />
-        <div class="brand-info">
-          <span class="brand-title">CareWell</span>
-          <span class="brand-tagline">Care in minutes</span>
-        </div>
-      </a>
+      <!-- Top Brand: CareWell Logo + Name + Collapse Toggle -->
+      <div class="sidebar-brand">
+        <a href="#home" onclick="switchSection('home'); return false;" style="display:flex;align-items:center;gap:12px;text-decoration:none;flex:1;min-width:0;">
+          <img src="carewell_brand_transparent.png" alt="CareWell Logo" class="brand-logo-img" onerror="this.onerror=null; this.src='favicon.png';" />
+          <div class="brand-info">
+            <span class="brand-title">CareWell</span>
+            <span class="brand-tagline">Care in minutes</span>
+          </div>
+        </a>
+        <button type="button" class="sb-collapse-btn" id="nurseSidebarCollapseBtn" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
 
       <!-- Navigation Links -->
       <nav class="sidebar-nav">
@@ -853,6 +2027,11 @@
         <button type="button" class="nav-link" data-section="allocation" onclick="switchSection('allocation')">
           <i data-lucide="calendar-check"></i>
           <span>Allocation</span>
+        </button>
+
+        <button type="button" class="nav-link" data-section="doctor" onclick="switchSection('doctor')">
+          <i data-lucide="stethoscope"></i>
+          <span>Doctor</span>
         </button>
 
         <button type="button" class="nav-link" data-section="earnings" onclick="switchSection('earnings')">
@@ -868,17 +2047,12 @@
         <button type="button" class="nav-link" data-section="notification" onclick="switchSection('notification')">
           <i data-lucide="bell"></i>
           <span>Notification</span>
-          <span class="nav-badge" id="sidebarNotifBadge">3</span>
+          <span class="nav-badge" id="sidebarNotifBadge" style="display:none;">0</span>
         </button>
 
         <button type="button" class="nav-link" data-section="account" onclick="switchSection('account')">
           <i data-lucide="user"></i>
           <span>My Account</span>
-        </button>
-
-        <button type="button" class="nav-link" data-section="settings" onclick="switchSection('settings')">
-          <i data-lucide="settings"></i>
-          <span>Settings</span>
         </button>
 
         <button type="button" class="nav-link" data-section="contact" onclick="switchSection('contact')">
@@ -905,15 +2079,20 @@
       <!-- Top Page Header -->
       <header class="nurse-header">
         
-        <!-- Header Left: Nurse Name & On Duty Badge -->
+        <!-- Header Left: Expand Toggle + Nurse Name & On Duty Badge -->
         <div class="header-left">
+          <button type="button" class="sidebar-expand-btn" id="nurseSidebarExpandBtn" aria-label="Expand sidebar" title="Show sidebar">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
           <div class="header-nurse-info">
             <div class="header-nurse-greeting">
               <span id="nurseGreetingText">Good Day 👋</span>
               <span>&middot;</span>
-              <span class="on-duty-badge">
+              <span class="on-duty-badge" id="headerOnDutyBadge">
                 <span class="duty-dot"></span>
-                On Duty
+                <span id="headerOnDutyText">On Duty</span>
               </span>
             </div>
             <div class="header-nurse-name">
@@ -937,12 +2116,14 @@
             <span id="headerLiveClock">00:00:00 AM</span>
           </div>
 
-          <!-- Nurse Profile Avatar -->
-          <button type="button" class="header-avatar-btn" onclick="switchSection('account')" title="My Account">
-            <div class="header-avatar-wrap">
-              <img id="headerNurseAvatar" src="nurse_professional_avatar.jpg" alt="Nurse Avatar" class="header-avatar-img" onerror="this.onerror=null; this.src='nurse_professional_avatar.jpg';" />
-            </div>
-          </button>
+          <!-- Header Duty ON / OFF Control -->
+          <div class="header-duty-wrap" id="headerDutyWrap">
+            <button type="button" class="header-duty-btn" id="headerDutyToggleBtn" title="Toggle Duty Availability">
+              <span class="duty-switch-track"><span class="duty-switch-thumb"></span></span>
+              <span id="headerDutyBtnLabel">Duty ON</span>
+            </button>
+            <button type="button" class="header-duty-auto-btn" id="headerDutyAutoBtn" title="Reset to automatic working shift schedule">Auto</button>
+          </div>
 
           <!-- Quick Header Logout -->
           <button type="button" class="header-logout-btn" onclick="confirmNurseLogout()" title="Logout from Nurse Dashboard">
@@ -959,54 +2140,112 @@
            ========================================================= -->
       <div class="nurse-content">
 
-        <!-- ── SECTION 1: HOME ── -->
+        <!-- ── SECTION 1: HOME (DOCTOR DASHBOARD PARITY) ── -->
         <section id="sec-home" class="dashboard-section active">
           
-          <!-- Hero Overview Banner -->
-          <div class="home-hero-card">
-            <div class="hero-info-col">
-              <span class="hero-badge">
-                <i data-lucide="sparkles" style="width:12px; height:12px;"></i>
-                CareWell Clinical Staff Portal
-              </span>
-              <h1 class="hero-heading">Welcome Back, <span id="nurseHeroName">Nurse Seema</span> 👋</h1>
-              <p class="hero-sub">
-                Your daily patient duty allocations, verified medical card credentials, shift schedules, and earnings are centralized here.
+          <!-- Hero Overview Banner (Same 3-Column Architecture as Doctor Portal) -->
+          <section class="nurse-hero-container" aria-label="Nurse Overview Banner">
+            <!-- Left: Welcome Back Copy -->
+            <div class="nurse-hero-welcome">
+              <h1 class="hero-heading">
+                <span>Welcome Back,</span>
+                <div id="nurseHeroName">Clinical Nurse!</div>
+              </h1>
+              <p class="hero-description" id="nurseHeroSub">
+                Manage your bedside care, patient shift allocations, and CareWell schedule with precision.
               </p>
-              <div class="hero-action-row">
-                <button type="button" class="hero-btn hero-btn-primary" onclick="switchSection('allocation')">
-                  <i data-lucide="calendar-check" style="width:15px; height:15px;"></i>
-                  <span>View Today's Allocations</span>
-                </button>
-                <button type="button" class="hero-btn hero-btn-outline" onclick="switchSection('card-preview')">
-                  <i data-lucide="credit-card" style="width:15px; height:15px;"></i>
-                  <span>View ID Card</span>
-                </button>
+              <button type="button" class="nurse-hero-view-btn" onclick="switchSection('account')">
+                <span>View Profile</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+
+            <!-- Center: Nurse Visual -->
+            <div class="nurse-hero-visual" aria-hidden="true">
+              <div class="nurse-hero-visual-frame">
+                <img id="heroNurseVisualImg" src="nurse_professional_avatar.jpg" alt="CareWell Clinical Nurse" onerror="this.onerror=null; this.src='nurse_default_avatar.jpg';" />
               </div>
             </div>
-          </div>
 
-          <!-- 4 Stats Overview Cards -->
+            <!-- Right: Today's Overview Card (Exact Doctor Dashboard Card Style) -->
+            <aside class="nurse-today-overview-card" aria-label="Today's Overview Summary">
+              <div class="nurse-overview-header">
+                <div class="nurse-overview-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="4" rx="2"/>
+                    <line x1="16" x2="16" y1="2" y2="6"/>
+                    <line x1="8" x2="8" y1="2" y2="6"/>
+                    <line x1="3" x2="21" y1="10" y2="10"/>
+                  </svg>
+                </div>
+                <h2 class="nurse-overview-title">Today's Overview</h2>
+                <span class="live-dot-badge" style="margin-left:auto;"><i></i>LIVE</span>
+              </div>
+
+              <div class="nurse-overview-stats-grid">
+                <div class="nurse-overview-stat-col">
+                  <div class="nurse-overview-stat-num" id="heroNursePatientsVal">0</div>
+                  <div class="nurse-overview-stat-lbl">Assigned Patients</div>
+                </div>
+                <div class="nurse-overview-stat-col">
+                  <div class="nurse-overview-stat-num" id="heroNurseShiftsVal">0</div>
+                  <div class="nurse-overview-stat-lbl">Active Visits</div>
+                </div>
+              </div>
+
+              <div class="nurse-overview-strip" id="nurseOverviewDeployedStrip">
+                <span>No patients allocated right now</span>
+              </div>
+
+              <div class="nurse-overview-trend-row">
+                <div>
+                  <div style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#6ee7b7;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="19" x2="12" y2="5"/>
+                      <polyline points="5 12 12 5 19 12"/>
+                    </svg>
+                    <span id="nurseTodayTrendLabel">Live Sync</span>
+                  </div>
+                  <div style="font-size:10.5px;color:var(--text-dim);margin-top:2px;">Head Nurse Allocations</div>
+                </div>
+
+                <!-- Rose-Pink Sparkline Trend SVG -->
+                <div style="width:92px;height:30px;">
+                  <svg viewBox="0 0 95 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
+                    <path d="M2 24 C 18 20, 28 26, 42 16 C 54 8, 64 22, 78 12 C 86 6, 90 8, 93 4" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="42" cy="16" r="2.5" fill="#f472b6"/>
+                    <circle cx="78" cy="12" r="2.5" fill="#f472b6"/>
+                    <circle cx="93" cy="4" r="2.8" fill="#f472b6"/>
+                  </svg>
+                </div>
+              </div>
+            </aside>
+          </section>
+
+          <!-- Live Incoming Patient Dispatch Banner (Visible on Home when requests active) -->
+          <div id="nurseHomeIncomingWrap" style="display:none;flex-direction:column;gap:10px;margin-bottom:18px;"></div>
+
+          <!-- 4 Dynamic Stats Overview Cards -->
           <div class="stats-overview-grid">
             <div class="stat-metric-card">
               <div class="stat-metric-icon" style="background:rgba(219,39,119,0.15); color:#f472b6;">
-                <i data-lucide="calendar-check" style="width:22px; height:22px;"></i>
+                <i data-lucide="users" style="width:22px; height:22px;"></i>
               </div>
               <div class="stat-metric-info">
-                <span class="stat-metric-label">Allocated Shifts</span>
-                <span class="stat-metric-value">4</span>
-                <span class="stat-metric-meta">Active assignments this week</span>
+                <span class="stat-metric-label">Total Patients</span>
+                <span class="stat-metric-value" id="statNurseTotalPatients">0</span>
+                <span class="stat-metric-meta">Assigned bedside patients</span>
               </div>
             </div>
 
-            <div class="stat-metric-card">
+            <div class="stat-metric-card" style="cursor:pointer;" onclick="switchSection('allocation')">
               <div class="stat-metric-icon" style="background:rgba(16,185,129,0.15); color:#10b981;">
-                <i data-lucide="wallet" style="width:22px; height:22px;"></i>
+                <i data-lucide="calendar-check" style="width:22px; height:22px;"></i>
               </div>
               <div class="stat-metric-info">
-                <span class="stat-metric-label">Total Earnings</span>
-                <span class="stat-metric-value">₹18,500</span>
-                <span class="stat-metric-meta">Updated for current cycle</span>
+                <span class="stat-metric-label">Total Appointments</span>
+                <span class="stat-metric-value" id="statNurseTotalAppointments">0</span>
+                <span class="stat-metric-meta">Duty allocations &amp; visits</span>
               </div>
             </div>
 
@@ -1015,36 +2254,58 @@
                 <i data-lucide="check-circle" style="width:22px; height:22px;"></i>
               </div>
               <div class="stat-metric-info">
-                <span class="stat-metric-label">Verification</span>
-                <span class="stat-metric-value" style="font-size:1.15rem; color:#6ee7b7;">✓ Verified</span>
-                <span class="stat-metric-meta">State Nursing Council</span>
+                <span class="stat-metric-label">Clinical Skills</span>
+                <span class="stat-metric-value" id="statNurseSkillsCount">1</span>
+                <span class="stat-metric-meta" id="statNurseVerifiedMeta">Verified Registry Staff</span>
               </div>
             </div>
 
-            <div class="stat-metric-card">
+            <div class="stat-metric-card" style="cursor:pointer;" onclick="switchSection('notification')">
               <div class="stat-metric-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;">
                 <i data-lucide="bell" style="width:22px; height:22px;"></i>
               </div>
               <div class="stat-metric-info">
-                <span class="stat-metric-label">Notifications</span>
-                <span class="stat-metric-value">3 New</span>
-                <span class="stat-metric-meta">Shift updates & requests</span>
+                <span class="stat-metric-label">Live Notifications</span>
+                <span class="stat-metric-value" id="statNurseNotifCount">0 New</span>
+                <span class="stat-metric-meta">Real-time portal alerts</span>
               </div>
             </div>
           </div>
 
-          <!-- Section Ready Notice Card -->
-          <div class="section-placeholder-box" style="min-height:220px; padding:28px 24px;">
-            <div class="placeholder-icon-ring" style="width:54px; height:54px; margin-bottom:12px;">
-              <i data-lucide="activity" style="width:24px; height:24px;"></i>
+          <!-- Lower Panels Row (Recent Activity + Upcoming Appointments — Exact Doctor Dashboard Pattern) -->
+          <div class="nurse-lower-panels">
+            <!-- Left Panel: Recent Activity -->
+            <div class="nurse-panel-card">
+              <div class="nurse-panel-header">
+                <div class="nurse-panel-title">
+                  <i data-lucide="activity" style="width:18px;height:18px;color:#f472b6;"></i>
+                  <span>Recent Activity</span>
+                </div>
+                <div class="nurse-panel-links">
+                  <a href="#past-history" onclick="event.preventDefault(); openNurseHistoryModal('past');">View Past History</a>
+                  <a href="#view-activity" onclick="event.preventDefault(); openNurseHistoryModal('activity');">View All &rarr;</a>
+                </div>
+              </div>
+              <div id="nurseRecentActivityList" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:0.84rem;color:var(--text-dim);text-align:center;padding:18px 8px;">Loading live nursing activity...</div>
+              </div>
             </div>
-            <h2 class="placeholder-title" style="font-size:1.2rem;">Home Dashboard Overview Active</h2>
-            <p class="placeholder-subtitle" style="font-size:0.85rem; margin-bottom:14px;">
-              All navigation sections are configured on the left navigation bar. Click on any section in the sidebar to preview.
-            </p>
-            <div class="placeholder-status-tag">
-              <i data-lucide="check-circle" style="width:13px; height:13px;"></i>
-              <span>Navigation Bar & Header Configured Successfully</span>
+
+            <!-- Right Panel: Upcoming Appointments / Duty Allocations -->
+            <div class="nurse-panel-card">
+              <div class="nurse-panel-header">
+                <div class="nurse-panel-title">
+                  <i data-lucide="calendar-clock" style="width:18px;height:18px;color:#10b981;"></i>
+                  <span>Upcoming Appointments</span>
+                </div>
+                <div class="nurse-panel-links">
+                  <a href="#past-history" onclick="event.preventDefault(); openNurseHistoryModal('past');">Past History</a>
+                  <a href="#view-upcoming" onclick="event.preventDefault(); openNurseHistoryModal('upcoming');">View All &rarr;</a>
+                </div>
+              </div>
+              <div id="nurseUpcomingList" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:0.84rem;color:var(--text-dim);text-align:center;padding:18px 8px;">Loading upcoming allocations...</div>
+              </div>
             </div>
           </div>
 
@@ -1052,123 +2313,180 @@
 
         <!-- ── SECTION 2: ALLOCATION ── -->
         <section id="sec-allocation" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring">
-              <i data-lucide="calendar-check" style="width:34px; height:34px;"></i>
+          <div style="max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0;">Duty Allocation &amp; Live Patient Bookings</h2>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Accept live home requests, verify patient Prepaid QR/Code on arrival, and manage visits</p>
+              </div>
+              <span class="live-dot-badge"><i></i>REAL-TIME</span>
             </div>
-            <h2 class="placeholder-title">Duty Allocation & Shift Management</h2>
-            <p class="placeholder-subtitle">
-              View your assigned home visits, hospital duty rotations, patient addresses, shift timings, and real-time route instructions.
-            </p>
-            <div class="placeholder-status-tag">
-              <i data-lucide="clock" style="width:14px; height:14px;"></i>
-              <span>Allocation Section Ready</span>
+            <div id="nurseAllocationIncomingHost" style="display:flex;flex-direction:column;gap:12px;"></div>
+            <div id="nurseAllocationHost" class="nurse-panel-card">
+              <div style="font-size:0.88rem;color:var(--text-dim);text-align:center;padding:28px 12px;">No active patient allocations right now. New assignments will appear here automatically.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── SECTION 2B: DOCTOR ASSIGNMENT DIRECTORY ── -->
+        <section id="sec-doctor" class="dashboard-section">
+          <div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0;">CareWell Doctor Directory &amp; Patient Assignment</h2>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Select a Doctor to assign a CareWell patient along with their current booked service summary, notes &amp; clinical media.</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input type="search" id="nurseDocSearchInput" class="assign-input" style="width:240px;padding:9px 13px;font-size:0.82rem;" placeholder="Search doctor, specialty, clinic..." oninput="renderNurseDoctorsGrid()" />
+                <button type="button" onclick="loadNurseDoctorDirectory()" class="assign-fetch-btn" style="height:38px;">Refresh</button>
+              </div>
+            </div>
+
+            <div class="nurse-doc-grid" id="nurseDoctorsListGrid">
+              <div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--text-dim);">Loading CareWell Doctors...</div>
+            </div>
+
+            <div class="nurse-panel-card" style="margin-top:6px;">
+              <div class="nurse-panel-header">
+                <div class="nurse-panel-title"><i data-lucide="send" style="width:18px;height:18px;color:#38bdf8;"></i><span>Recent Doctor Assignments Sent by Me</span></div>
+              </div>
+              <div id="nurseSentReferralsHost" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:0.84rem;color:var(--text-dim);text-align:center;padding:18px;">No doctor assignments sent yet.</div>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- ── SECTION 3: EARNINGS ── -->
         <section id="sec-earnings" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.35); color:#10b981;">
-              <i data-lucide="wallet" style="width:34px; height:34px;"></i>
+          <div style="max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0;">CareWell Nurse Earnings &amp; Payouts</h2>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Verified treatment earnings marked automatically after QR Scan or Alpha-Numeric Code check</p>
+              </div>
+              <span class="live-dot-badge"><i></i>VERIFIED LEDGER</span>
             </div>
-            <h2 class="placeholder-title">Nurse Earnings & Duty Payouts</h2>
-            <p class="placeholder-subtitle">
-              Track completed shifts, hourly visit payouts, weekly settlement reports, bank transfer receipts, and incentives.
-            </p>
-            <div class="placeholder-status-tag" style="color:#6ee7b7;">
-              <i data-lucide="trending-up" style="width:14px; height:14px;"></i>
-              <span>Earnings Section Ready</span>
+            <div class="earnings-stats-grid" id="nurseEarningsSummaryCards">
+              <div class="stat-metric-card">
+                <div class="stat-metric-icon" style="background:rgba(16,185,129,0.18);color:#34d399;"><i data-lucide="indian-rupee" style="width:22px;height:22px;"></i></div>
+                <div class="stat-metric-info">
+                  <span class="stat-metric-label">Total Credited Earnings</span>
+                  <span class="stat-metric-value" id="nurseEarnTotalVal">&#8377;0</span>
+                  <span class="stat-metric-meta">Verified &amp; marked to earnings</span>
+                </div>
+              </div>
+              <div class="stat-metric-card">
+                <div class="stat-metric-icon" style="background:rgba(219,39,119,0.18);color:#f472b6;"><i data-lucide="check-circle-2" style="width:22px;height:22px;"></i></div>
+                <div class="stat-metric-info">
+                  <span class="stat-metric-label">Verified Visits</span>
+                  <span class="stat-metric-value" id="nurseEarnVisitsCount">0</span>
+                  <span class="stat-metric-meta">QR / Code verified treatments</span>
+                </div>
+              </div>
+              <div class="stat-metric-card">
+                <div class="stat-metric-icon" style="background:rgba(245,158,11,0.18);color:#fbbf24;"><i data-lucide="clock" style="width:22px;height:22px;"></i></div>
+                <div class="stat-metric-info">
+                  <span class="stat-metric-label">Pending Arrival Verification</span>
+                  <span class="stat-metric-value" id="nurseEarnPendingAmt">&#8377;0</span>
+                  <span class="stat-metric-meta" id="nurseEarnPendingMeta">0 prepaid visits awaiting arrival</span>
+                </div>
+              </div>
+            </div>
+            <div class="nurse-panel-card">
+              <div class="nurse-panel-header">
+                <div class="nurse-panel-title"><i data-lucide="wallet" style="width:18px;height:18px;color:#10b981;"></i><span>Credited Payout History</span></div>
+              </div>
+              <div id="nurseEarningsLedgerHost" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:0.86rem;color:var(--text-dim);text-align:center;padding:22px 10px;">No verified visit payouts yet. Scan a Patient QR or enter their Verification Code on arrival to mark earnings.</div>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- ── SECTION 4: CARD PREVIEW ── -->
+        <!-- ── SECTION 4: CARD PREVIEW (EXACT HEAD ADMIN NURSE CARD UI) ── -->
         <section id="sec-card-preview" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring">
-              <i data-lucide="credit-card" style="width:34px; height:34px;"></i>
+          <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+            <div>
+              <h2 style="font-size:1.35rem;font-weight:800;margin:0;">Nurse Directory Card Preview</h2>
+              <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Exact card appearance shown in CareWell Head Admin Nurse Directory</p>
             </div>
-            <h2 class="placeholder-title">Clinical ID Card & Profile Preview</h2>
-            <p class="placeholder-subtitle">
-              Live preview of your verified CareWell Staff Nurse Badge, digital QR verification code, credentials, and nearest station coverage.
-            </p>
-            <div class="placeholder-status-tag">
-              <i data-lucide="shield-check" style="width:14px; height:14px;"></i>
-              <span>Card Preview Ready</span>
-            </div>
+            <div id="nursePreviewCardHost"></div>
           </div>
         </section>
 
-        <!-- ── SECTION 5: NOTIFICATION ── -->
+        <!-- ── SECTION 5: LIVE NOTIFICATION SECTION ── -->
         <section id="sec-notification" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring" style="background:rgba(245,158,11,0.15); border-color:rgba(245,158,11,0.35); color:#f59e0b;">
-              <i data-lucide="bell" style="width:34px; height:34px;"></i>
+          <div style="max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <h2 style="font-size:1.35rem;font-weight:800;margin:0;">Live Notifications</h2>
+                  <span class="live-dot-badge"><i></i>REAL-TIME</span>
+                </div>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Real-time updates on patient deployments, shifts, and CareWell Head Admin notices</p>
+              </div>
+              <button type="button" id="nurseMarkAllReadBtn" style="padding:8px 14px;border-radius:10px;border:1px solid rgba(244,114,182,0.35);background:rgba(219,39,119,0.16);color:#fbcfe8;font-size:0.78rem;font-weight:700;cursor:pointer;">
+                Mark All Read
+              </button>
             </div>
-            <h2 class="placeholder-title">Notifications & System Alerts</h2>
-            <p class="placeholder-subtitle">
-              Realtime dispatch notifications, new home care patient bookings, schedule updates, and urgent messages from CareWell Head Admin.
-            </p>
-            <div class="placeholder-status-tag" style="color:#fcd34d;">
-              <i data-lucide="message-square" style="width:14px; height:14px;"></i>
-              <span>Notifications Section Ready</span>
-            </div>
+            <div id="nurseNotificationList" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
         </section>
 
-        <!-- ── SECTION 6: MY ACCOUNT ── -->
+        <!-- ── SECTION 6: MY ACCOUNT (CENTERED UPGRADED UI MATCHING DOCTOR PORTAL) ── -->
         <section id="sec-account" class="dashboard-section">
-          <div style="max-width:520px;margin:0 auto;padding:30px 18px;">
+          <div style="max-width:640px;margin:0 auto;padding:12px 10px 30px;">
 
             <!-- Section Header -->
-            <div style="text-align:center;margin-bottom:28px;">
-              <div style="width:64px;height:64px;border-radius:50%;background:rgba(244,114,182,0.12);border:2px solid rgba(244,114,182,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
-                <i data-lucide="shield-check" style="width:30px;height:30px;color:#f472b6;"></i>
+            <div style="text-align:center;margin-bottom:22px;">
+              <div style="width:68px;height:68px;border-radius:50%;background:rgba(236,72,153,0.14);border:2px solid rgba(244,114,182,0.4);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 8px 24px rgba(219,39,119,0.22);">
+                <i data-lucide="shield-check" style="width:32px;height:32px;color:#f472b6;"></i>
               </div>
-              <h2 style="font-size:1.35rem;font-weight:700;color:#fff;margin:0 0 6px;">My Account & Security</h2>
-              <p style="font-size:0.82rem;color:rgba(255,255,255,0.5);margin:0;">Manage your login credentials securely.</p>
+              <h2 style="font-size:1.45rem;font-weight:800;color:#fff;margin:0 0 6px;">My Account &amp; Security</h2>
+              <p style="font-size:0.84rem;color:var(--text-muted);margin:0;">Manage your nurse profile and update your password securely via Email OTP verification.</p>
             </div>
 
             <!-- Current Profile Info Card -->
-            <div id="nurseAccProfileCard" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:18px 20px;margin-bottom:22px;">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-                <i data-lucide="user-circle" style="width:18px;height:18px;color:#f472b6;"></i>
-                <span style="font-size:0.82rem;font-weight:600;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.5px;">Current Profile</span>
+            <div id="nurseAccProfileCard" style="background:var(--bg-card);border:1px solid rgba(244,114,182,0.22);border-radius:18px;padding:20px 22px;margin-bottom:18px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:12px;margin-bottom:14px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <i data-lucide="user-circle" style="width:18px;height:18px;color:#f472b6;"></i>
+                  <span style="font-size:0.78rem;font-weight:700;color:#f9a8d4;text-transform:uppercase;letter-spacing:0.6px;">Nurse Profile Details</span>
+                </div>
+                <span id="nurseAccId" style="font-family:monospace;font-size:0.76rem;font-weight:800;padding:4px 11px;border-radius:999px;background:rgba(219,39,119,0.18);color:#f9a8d4;border:1px solid rgba(244,114,182,0.35);">ID: —</span>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
                 <div>
-                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Name</span>
-                  <div id="nurseAccName" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;">—</div>
+                  <span style="font-size:0.68rem;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Nurse Name</span>
+                  <div id="nurseAccName" style="font-size:0.92rem;color:#fff;font-weight:700;margin-top:3px;">—</div>
                 </div>
                 <div>
-                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Role</span>
-                  <div style="font-size:0.88rem;color:#f472b6;font-weight:500;margin-top:2px;">Nurse</div>
+                  <span style="font-size:0.68rem;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Username</span>
+                  <div id="nurseAccUsername" style="font-size:0.92rem;color:#f472b6;font-weight:700;margin-top:3px;">—</div>
                 </div>
                 <div>
-                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Username</span>
-                  <div id="nurseAccUsername" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;">—</div>
+                  <span style="font-size:0.68rem;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Registered Email</span>
+                  <div id="nurseAccEmail" style="font-size:0.86rem;color:#e2e8f0;font-weight:600;margin-top:3px;word-break:break-all;">—</div>
                 </div>
                 <div>
-                  <span style="font-size:0.7rem;color:rgba(255,255,255,0.4);text-transform:uppercase;">Email</span>
-                  <div id="nurseAccEmail" style="font-size:0.88rem;color:#fff;font-weight:500;margin-top:2px;word-break:break-all;">—</div>
+                  <span style="font-size:0.68rem;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Shift &amp; Location</span>
+                  <div id="nurseAccLocation" style="font-size:0.86rem;color:#e2e8f0;font-weight:600;margin-top:3px;">—</div>
                 </div>
               </div>
             </div>
 
-            <!-- ══ MAIN ACTIONS: Two buttons ══ -->
-            <div id="nurseAccMainActions" style="display:flex;flex-direction:column;gap:12px;">
-              <!-- Change Credentials Button -->
+            <!-- ══ MAIN ACTIONS: Side-by-side matching Doctor Portal ══ -->
+            <div id="nurseAccMainActions" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
               <button type="button" id="nurseChangeCredBtn"
-                style="width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;font-size:0.92rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity 0.2s,transform 0.15s;">
-                <i data-lucide="key-round" style="width:18px;height:18px;"></i>
-                <span>Change Credentials</span>
+                style="width:100%;padding:13px 16px;border-radius:12px;border:none;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:0.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(219,39,119,0.32);">
+                <i data-lucide="key-round" style="width:17px;height:17px;"></i>
+                <span>Change Password</span>
               </button>
-              <!-- Forgot Password Link -->
               <button type="button" id="nurseForgotBtn"
-                style="background:none;border:none;color:rgba(244,114,182,0.7);font-size:0.84rem;cursor:pointer;text-decoration:underline;padding:6px 0;">
-                🔒 Forgot Username / Password?
+                style="width:100%;padding:13px 16px;border-radius:12px;border:1px solid rgba(244,114,182,0.35);background:rgba(255,255,255,0.04);color:#fbcfe8;font-size:0.86rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <i data-lucide="lock" style="width:16px;height:16px;"></i>
+                <span>Forgot Password (Email OTP)</span>
               </button>
             </div>
 
@@ -1337,44 +2655,281 @@
           </div>
         </section>
 
-        <!-- ── SECTION 7: SETTINGS ── -->
-        <section id="sec-settings" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring">
-              <i data-lucide="settings" style="width:34px; height:34px;"></i>
+        <!-- ── SECTION 7: CONTACT CAREWELL (DOCTOR SUPPORT UI & LOGIC PARITY, PINK COLOR-CODING) ── -->
+        <section id="sec-contact" class="dashboard-section">
+          <div style="max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0;">Contact CareWell Support</h2>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Share an issue or message with a Priority Tag — sent straight with your Nurse details</p>
+              </div>
+              <div style="display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.32);font-size:0.78rem;color:#a7f3d0;">
+                <span style="width:7px;height:7px;border-radius:50%;background:#10B981;"></span>
+                <span>Inbox: <strong>pixelforgemumbai@gmail.com</strong></span>
+              </div>
             </div>
-            <h2 class="placeholder-title">Dashboard & Preference Settings</h2>
-            <p class="placeholder-subtitle">
-              Configure shift notification sound alerts, emergency call preferences, language, availability toggles, and security settings.
-            </p>
-            <div class="placeholder-status-tag">
-              <i data-lucide="sliders" style="width:14px; height:14px;"></i>
-              <span>Settings Section Ready</span>
+
+            <form id="nurseReportForm" class="nurse-report-card" onsubmit="event.preventDefault(); submitNurseSupportReport();">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:rgba(219,39,119,0.1);border:1px solid rgba(244,114,182,0.28);font-size:0.8rem;color:#fce7f3;">
+                <span>Sending as: <strong id="nurseContactSenderLabel">Clinical Nurse</strong></span>
+                <span id="nurseContactIdBadge" style="font-family:monospace;font-weight:700;color:#f472b6;">ID: —</span>
+              </div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                  <label style="font-size:0.76rem;font-weight:700;color:#f9a8d4;text-transform:uppercase;letter-spacing:0.05em;">Select Priority</label>
+                  <span id="nurseReportPriorityTag" style="font-size:0.72rem;font-weight:700;padding:4px 11px;border-radius:999px;background:rgba(219,39,119,0.2);color:#fbcfe8;border:1px solid rgba(244,114,182,0.45);">NORMAL PRIORITY</span>
+                </div>
+                <div class="nurse-report-priority-grid" id="nurseReportPriorityGroup" role="radiogroup" aria-label="Message Priority">
+                  <button type="button" class="nurse-report-prio-pill" data-priority="low" onclick="selectNurseReportPriority('low')">
+                    <span style="width:8px;height:8px;border-radius:50%;background:#10B981;"></span>
+                    Low
+                  </button>
+                  <button type="button" class="nurse-report-prio-pill active" data-priority="normal" onclick="selectNurseReportPriority('normal')">
+                    <span style="width:8px;height:8px;border-radius:50%;background:#ec4899;"></span>
+                    Normal
+                  </button>
+                  <button type="button" class="nurse-report-prio-pill" data-priority="high" onclick="selectNurseReportPriority('high')">
+                    <span style="width:8px;height:8px;border-radius:50%;background:#F59E0B;"></span>
+                    High
+                  </button>
+                  <button type="button" class="nurse-report-prio-pill" data-priority="critical" onclick="selectNurseReportPriority('critical')">
+                    <span style="width:8px;height:8px;border-radius:50%;background:#EF4444;"></span>
+                    Critical
+                  </button>
+                </div>
+                <input type="hidden" id="nurseReportPriorityVal" value="normal" />
+              </div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <label for="nurseReportProblemInput" style="font-size:0.8rem;font-weight:700;color:#e2e8f0;">Describe Your Message / Problem <span style="color:#EF4444;">*</span></label>
+                  <span id="nurseReportCharCount" style="font-size:0.74rem;color:var(--text-dim);">0 chars</span>
+                </div>
+                <textarea
+                  id="nurseReportProblemInput"
+                  class="nurse-textarea"
+                  rows="5"
+                  placeholder="Write clearly what support or help you need from CareWell..."
+                  required
+                  oninput="document.getElementById('nurseReportCharCount').textContent = this.value.length + ' chars';"
+                ></textarea>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <span style="font-size:0.78rem;color:var(--text-muted);">Includes your Nurse Name, ID &amp; Service Location automatically</span>
+                <button type="submit" id="nurseReportSendBtn" class="hero-btn hero-btn-primary" style="padding:11px 22px;">
+                  <span>Send Message</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="nurse-report-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h4 style="margin:0;font-size:0.95rem;font-weight:700;color:#fff;">Recent Sent Messages</h4>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span id="nurseRecentReportsCount" style="font-size:0.76rem;font-weight:700;color:#f472b6;">0 Sent</span>
+                  <button type="button" onclick="clearNurseReportHistory()" style="padding:5px 10px;font-size:0.74rem;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;cursor:pointer;">Clear History</button>
+                </div>
+              </div>
+              <div id="nurseRecentReportsList" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
           </div>
         </section>
 
-        <!-- ── SECTION 8: CONTACT CAREWELL ── -->
-        <section id="sec-contact" class="dashboard-section">
-          <div class="section-placeholder-box">
-            <div class="placeholder-icon-ring" style="background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.35); color:#38bdf8;">
-              <i data-lucide="headphones" style="width:34px; height:34px;"></i>
-            </div>
-            <h2 class="placeholder-title">Contact CareWell Support Desk</h2>
-            <p class="placeholder-subtitle">
-              Need assistance with patient visits, billing, or emergency escalation? Directly connect with CareWell Operations & Head Admin.
-            </p>
-            <div class="placeholder-status-tag" style="color:#7dd3fc;">
-              <i data-lucide="phone-call" style="width:14px; height:14px;"></i>
-              <span>Help Desk Ready &middot; carewellofficiall@gmail.com</span>
-            </div>
+        <!-- History / View All Modal (Past History & Upcoming Allocations) -->
+        <div id="nurseHistoryModal" class="nurse-modal-backdrop" onclick="if(event.target===this) closeNurseHistoryModal()">
+          <div class="nurse-modal-panel">
+            <button type="button" onclick="closeNurseHistoryModal()" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,0.08);border:none;color:#cbd5e1;width:34px;height:34px;border-radius:50%;font-size:1.2rem;cursor:pointer;">&times;</button>
+            <h3 id="nurseHistoryModalTitle" style="margin:0 0 6px;font-size:1.15rem;font-weight:800;">Activity &amp; Allocations</h3>
+            <p id="nurseHistoryModalSub" style="margin:0 0 16px;font-size:0.82rem;color:var(--text-muted);"></p>
+            <div id="nurseHistoryModalBody" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
-        </section>
+        </div>
 
       </div>
 
     </main>
 
+  </div>
+
+  <!-- Head-Nurse Parity Logout Confirmation Modal & Snackbar -->
+  <div class="logout-modal-overlay" id="nurseLogoutModal" role="dialog" aria-modal="true" aria-labelledby="nurseLogoutModalTitle" onclick="if(event.target===this) closeNurseLogoutModal()">
+    <div class="logout-modal-card">
+      <div class="logout-modal-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </div>
+      <h2 class="logout-modal-title" id="nurseLogoutModalTitle">Confirm Logout</h2>
+      <p class="logout-modal-msg">Are you sure you want to log out of the Clinical Nurse Dashboard? You will need to sign in again to access the portal.</p>
+      <div class="logout-modal-actions">
+        <button class="logout-cancel-btn" onclick="closeNurseLogoutModal()" type="button">Cancel</button>
+        <button class="logout-confirm-btn" onclick="executeNurseLogout()" type="button">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="logout-snackbar" id="nurseLogoutSnackbar" role="status" aria-live="polite">
+    <div class="logout-snackbar-dot"></div>
+    <div id="nurseLogoutSnackbarText">Logged out successfully! Redirecting…</div>
+  </div>
+
+  <!-- NURSE VISIT VERIFICATION MODAL (BACK CAMERA QR + CODE TO BEGIN & MARK EARNINGS) -->
+  <div class="nurse-verify-modal-backdrop" id="nurseVerifyVisitModal" role="dialog" aria-modal="true" aria-label="Verify Patient Treatment Start">
+    <div class="nurse-verify-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h3 style="margin:0;font-size:1.15rem;font-weight:800;">Begin Treatment Verification</h3>
+          <div id="nurseVerifyBookingMeta" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">CareWell Prepaid Visit</div>
+        </div>
+        <button type="button" onclick="closeNurseVerifyModal()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- Dual Animated Prompt Banner (Alternates smoothly at the exact same spot) -->
+      <div class="verify-animated-ticker" aria-live="polite">
+        <div class="verify-ticker-msg active" id="verifyTickerMsgA" style="color:#fbcfe8;">
+          <i data-lucide="key-round" style="width:16px;height:16px;"></i>
+          <span>Enter code to begin treatment</span>
+        </div>
+        <div class="verify-ticker-msg" id="verifyTickerMsgB" style="color:#6ee7b7;">
+          <i data-lucide="qr-code" style="width:16px;height:16px;"></i>
+          <span>Code or Scan QR required to mark to earnings</span>
+        </div>
+      </div>
+
+      <div class="verify-mode-tabs">
+        <button type="button" class="verify-mode-tab active" id="tabVerifyCodeMode" onclick="switchNurseVerifyMode('code')">Enter Alpha-Numeric Code</button>
+        <button type="button" class="verify-mode-tab" id="tabVerifyQrMode" onclick="switchNurseVerifyMode('qr')">Scan QR (Back Camera)</button>
+      </div>
+
+      <div id="nurseVerifyCodePanel" style="display:flex;flex-direction:column;gap:10px;">
+        <label style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">Ask patient for their CareWell Verification Code:</label>
+        <input type="text" id="nurseVerifyCodeInput" maxlength="16" placeholder="E.G. CW7K4M9P" style="width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid rgba(244,114,182,0.45);background:rgba(0,0,0,0.35);color:#fff;font-family:monospace;font-size:1.25rem;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;text-align:center;outline:none;" />
+        <button type="button" id="nurseVerifySubmitBtn" onclick="submitNurseVerifyCode()" class="nurse-accept-btn" style="width:100%;padding:12px;">
+          Verify Code &amp; Mark to Earnings &rarr;
+        </button>
+      </div>
+
+      <div id="nurseVerifyQrPanel" style="display:none;flex-direction:column;gap:10px;">
+        <div class="qr-camera-stage">
+          <video id="nurseQrVideo" playsinline autoplay muted></video>
+          <canvas id="nurseQrCanvas" style="display:none;"></canvas>
+          <div class="qr-reticle"><div class="qr-laser-line"></div></div>
+        </div>
+        <div id="nurseQrStatusText" style="font-size:0.8rem;color:#6ee7b7;text-align:center;font-weight:600;">Accessing back camera... Point at Patient's CareWell QR Code</div>
+      </div>
+
+      <div id="nurseVerifyErrBox" style="display:none;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fca5a5;padding:9px 12px;border-radius:10px;font-size:0.8rem;font-weight:600;"></div>
+    </div>
+  </div>
+
+  <!-- NURSE 3-CHAR COMPLETION CODE MODAL -->
+  <div class="nurse-verify-modal-backdrop" id="nurseEndVisitModal" role="dialog" aria-modal="true" aria-label="Enter Patient 3-Char End Code" onclick="if(event.target===this) closeNurseEndVisitModal()">
+    <div class="nurse-verify-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h3 style="margin:0;font-size:1.15rem;font-weight:800;">Complete Visit &mdash; Patient End Code</h3>
+          <div id="nurseEndBookingMeta" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Ask patient for the 3-character code from their End? alert</div>
+        </div>
+        <button type="button" onclick="closeNurseEndVisitModal()" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+      </div>
+
+      <div style="background:rgba(59,130,246,0.14);border:1px solid rgba(96,165,250,0.4);color:#bfdbfe;padding:11px 13px;border-radius:12px;font-size:0.82rem;line-height:1.45;">
+        &#128274; CareWell sent an <strong>"End?"</strong> notification with a <strong>3-character alphanumeric code</strong> to the patient. Enter it below to mark this visit completed.
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label for="nurseEndCodeInput" style="font-size:0.8rem;font-weight:700;color:#f1f5f9;">3-Character End Code</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="nurseEndCodeInput" maxlength="3" placeholder="E.g. 7K9" autocomplete="off" style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.18);background:rgba(15,23,42,0.85);color:#fff;font-family:monospace;font-size:1.3rem;font-weight:900;letter-spacing:0.28em;text-transform:uppercase;text-align:center;" />
+          <button type="button" id="nurseSubmitEndCodeBtn" class="nurse-accept-btn" style="padding:10px 18px;font-size:0.85rem;" onclick="submitNurseEndVisitCode()">Verify &amp; Complete</button>
+        </div>
+      </div>
+
+      <div id="nurseEndErrBox" style="display:none;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fca5a5;padding:9px 12px;border-radius:10px;font-size:0.8rem;font-weight:600;"></div>
+    </div>
+  </div>
+
+  <!-- ASSIGN PATIENT TO DOCTOR MODAL -->
+  <div class="nurse-assign-modal-backdrop" id="nurseAssignDoctorModal" role="dialog" aria-modal="true" aria-label="Assign Patient to Doctor">
+    <div class="nurse-assign-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#f472b6;">Assign Patient to CareWell Doctor</span>
+          <h3 id="assignModalDocName" style="margin:3px 0 0;font-size:1.2rem;font-weight:800;">Dr. CareWell</h3>
+          <div id="assignModalDocMeta" style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;"></div>
+        </div>
+        <button type="button" onclick="closeNurseAssignModal()" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- 1. Patient Unique Code -->
+      <div>
+        <label class="assign-field-label" for="assignPatientUniqueCodeInput">1. Patient Unique Code * <span style="font-weight:500;color:var(--text-muted);">(From Patient Profile &rarr; Show My Unique Code)</span></label>
+        <input type="text" id="assignPatientUniqueCodeInput" class="assign-input" placeholder="e.g. CWP-7K4M9P" style="font-family:monospace;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;" autocomplete="off" />
+      </div>
+
+      <!-- 2. Current Service Code + Fetch Button -->
+      <div>
+        <label class="assign-field-label" for="assignServiceCodeInput">2. Current Service Code * <span style="font-weight:500;color:var(--text-muted);">(Code shown on Patient's Booked Service Pass)</span></label>
+        <div class="assign-row-inline">
+          <input type="text" id="assignServiceCodeInput" class="assign-input" placeholder="e.g. CW7K4M9P" style="font-family:monospace;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;" autocomplete="off" />
+          <button type="button" id="assignFetchServiceBtn" class="assign-fetch-btn" onclick="fetchAssignServiceDetails()">Fetch Details</button>
+        </div>
+      </div>
+
+      <!-- PDF Format Service & Patient Summary -->
+      <div id="nurseAssignPdfPreview" style="display:none;"></div>
+
+      <!-- 3. Additional Instructions -->
+      <div>
+        <label class="assign-field-label" for="assignExtraNotesInput">3. Additional Instructions for Doctor</label>
+        <textarea id="assignExtraNotesInput" class="assign-input" rows="3" placeholder="Enter vitals observed, symptoms, urgent clinical instructions, or patient handover notes..."></textarea>
+      </div>
+
+      <!-- 4. Camera Capture + 5. File Upload -->
+      <div class="assign-media-grid">
+        <!-- Camera UI -->
+        <div class="assign-media-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <strong style="font-size:0.84rem;color:#fbcfe8;">4. Open Camera (Vitals / Wound / Report)</strong>
+          </div>
+          <div id="assignCameraStage" style="display:none;flex-direction:column;gap:8px;">
+            <video id="assignCameraVideo" playsinline autoplay muted style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;background:#000;"></video>
+            <canvas id="assignCameraCanvas" style="display:none;"></canvas>
+            <div style="display:flex;gap:8px;">
+              <button type="button" onclick="captureAssignCameraPhoto()" class="nurse-doc-assign-btn" style="flex:1;padding:8px;">Capture Photo</button>
+              <button type="button" onclick="stopAssignCamera()" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">Close Cam</button>
+            </div>
+          </div>
+          <button type="button" id="openAssignCameraBtn" onclick="startAssignCamera()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(244,114,182,0.4);background:rgba(219,39,119,0.16);color:#fbcfe8;font-weight:700;font-size:0.82rem;cursor:pointer;">
+            &#128247; Open Camera
+          </button>
+        </div>
+
+        <!-- File Upload UI -->
+        <div class="assign-media-card">
+          <strong style="font-size:0.84rem;color:#fbcfe8;">5. Upload Prescriptions / Documents</strong>
+          <label for="assignFileUploadInput" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:rgba(2,132,199,0.16);color:#bae6fd;font-weight:700;font-size:0.82rem;cursor:pointer;text-align:center;">
+            &#128206; Choose PDF / JPG / PNG Files
+          </label>
+          <input type="file" id="assignFileUploadInput" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display:none;" onchange="handleAssignFileSelect(event)" />
+          <span style="font-size:0.72rem;color:var(--text-dim);">Max 6 files &bull; Up to 6 MB each</span>
+        </div>
+      </div>
+
+      <!-- Attached Camera & File Preview List -->
+      <div id="assignAttachmentsListHost" class="assign-thumb-list"></div>
+
+      <div id="assignModalErrBox" style="display:none;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#fca5a5;padding:10px 13px;border-radius:10px;font-size:0.82rem;font-weight:600;"></div>
+
+      <!-- 6. Done Submit Button -->
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding-top:4px;">
+        <button type="button" onclick="closeNurseAssignModal()" style="padding:11px 18px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;font-weight:700;cursor:pointer;">Cancel</button>
+        <button type="button" id="assignSubmitDoneBtn" class="nurse-doc-assign-btn" style="width:auto;padding:11px 28px;" onclick="submitNurseDoctorAssignment()">Done &mdash; Assign Doctor &rarr;</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification -->
@@ -1432,24 +2987,241 @@
     setInterval(updateLiveDateTime, 1000);
     updateLiveDateTime();
 
-    // 2. Load Nurse Profile from Session / LocalStorage / Fallback
+    const NURSE_API_BASE = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '3000'))
+      ? 'http://localhost:3000'
+      : window.location.origin;
+
+    function nurseApiUrl(path) {
+      return `${NURSE_API_BASE}${path}`;
+    }
+
+    function escNurseHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let ACTIVE_NURSE_PROFILE = null;
+    let FULL_NURSE_RECORD = null;
+    let NURSE_ALLOCATIONS = [];
+    let NURSE_INCOMING_REQUESTS = [];
+    let NURSE_BOOKINGS = [];
+    let NURSE_EARNINGS = { totalEarnings: 0, verifiedVisitsCount: 0, pendingVerificationCount: 0, pendingAmount: 0, ledger: [] };
+    let ACTIVE_VERIFY_BOOKING_ID = '';
+    let NURSE_QR_STREAM = null;
+    let NURSE_QR_RAF = null;
+    let NURSE_VERIFY_TICKER_TIMER = null;
+    let NURSE_BOOKING_SSE = null;
+
+    function nurseSessionHeaders(jsonBody = false) {
+      const h = { Accept: 'application/json' };
+      if (jsonBody) h['Content-Type'] = 'application/json';
+      try {
+        const tok =
+          sessionStorage.getItem('carewell_nurse_session') ||
+          localStorage.getItem('carewell_nurse_session') ||
+          sessionStorage.getItem('carewell_session') ||
+          localStorage.getItem('carewell_session') ||
+          '';
+        if (tok) h['X-CareWell-Session'] = tok;
+      } catch (e) {}
+      return h;
+    }
+
+    // Schedule Parser Matching Backend (Supports 24x7, Day 8 AM-8 PM, Night 8 PM-8 AM, Custom HH:MM ranges)
+    function parseNurseClockToken(token) {
+      const m = String(token || '').trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+      if (!m) return null;
+      let hour = parseInt(m[1], 10);
+      const min = m[2] ? parseInt(m[2], 10) : 0;
+      const mer = m[3] ? m[3].toUpperCase() : '';
+      if (isNaN(hour) || isNaN(min) || min < 0 || min > 59) return null;
+      if (mer === 'AM') { if (hour === 12) hour = 0; }
+      else if (mer === 'PM') { if (hour < 12) hour += 12; }
+      if (hour < 0 || hour > 23) return null;
+      return hour * 60 + min;
+    }
+
+    function computeNurseShiftWindow(workTime, now = new Date()) {
+      const raw = String(workTime || '').trim();
+      const lower = raw.toLowerCase();
+      if (!raw || lower.includes('24x7') || lower.includes('24 hour') || lower.includes('full time')) {
+        return { inShift: true, scheduleType: '24x7', label: raw || 'Full Time (24x7)' };
+      }
+      if (lower.includes('flexible') || lower.includes('part time')) {
+        return { inShift: true, scheduleType: 'flexible', label: raw };
+      }
+      const rangeMatch = raw.match(/(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*[-–to]+\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)/i);
+      if (rangeMatch) {
+        const startMins = parseNurseClockToken(rangeMatch[1]);
+        const endMins = parseNurseClockToken(rangeMatch[2]);
+        if (startMins !== null && endMins !== null && startMins !== endMins) {
+          const nowMins = now.getHours() * 60 + now.getMinutes();
+          const inShift = endMins > startMins
+            ? (nowMins >= startMins && nowMins < endMins)
+            : (nowMins >= startMins || nowMins < endMins);
+          return { inShift, scheduleType: 'window', label: raw };
+        }
+      }
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      if (lower.includes('day')) {
+        return { inShift: nowMins >= 8 * 60 && nowMins < 20 * 60, scheduleType: 'window', label: raw };
+      }
+      if (lower.includes('night')) {
+        return { inShift: nowMins >= 20 * 60 || nowMins < 8 * 60, scheduleType: 'window', label: raw };
+      }
+      return { inShift: true, scheduleType: 'default', label: raw };
+    }
+
+    function renderDutyStatusUi() {
+      const n = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+      const workTime = n.workTime || 'Full Time (24x7)';
+      const shiftInfo = computeNurseShiftWindow(workTime, new Date());
+      const isManual = Boolean(n.dutyManualOverride);
+      let isOn = shiftInfo.inShift;
+      if (isManual && n.dutyStatus) {
+        isOn = String(n.dutyStatus).toUpperCase() === 'ON';
+      } else if (n.status === 'Off Duty' || String(n.dutyStatus || '').toUpperCase() === 'OFF') {
+        isOn = isManual ? false : shiftInfo.inShift;
+      }
+
+      const btn = document.getElementById('headerDutyToggleBtn');
+      const lbl = document.getElementById('headerDutyBtnLabel');
+      const autoBtn = document.getElementById('headerDutyAutoBtn');
+      const leftBadge = document.getElementById('headerOnDutyBadge');
+      const leftText = document.getElementById('headerOnDutyText');
+      const trendLbl = document.getElementById('nurseTodayTrendLabel');
+
+      if (btn) {
+        btn.classList.toggle('is-off', !isOn);
+        btn.title = `${isManual ? 'Manual override' : 'Auto schedule'} • Working Time: ${workTime}`;
+      }
+      if (lbl) lbl.textContent = isOn ? 'Duty ON' : 'Duty OFF';
+      if (autoBtn) autoBtn.style.display = isManual ? 'inline-flex' : 'none';
+      if (leftBadge) leftBadge.classList.toggle('off-duty', !isOn);
+      if (leftText) leftText.textContent = isOn ? 'On Duty' : 'Off Duty';
+      if (trendLbl) trendLbl.textContent = `Shift: ${workTime}`;
+    }
+
+    async function updateNurseDutyOnServer(mode) {
+      const n = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+      const id = n.nurseId || n._id || n.username;
+      if (!id) return;
+      const btn = document.getElementById('headerDutyToggleBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const payload = mode === 'AUTO'
+          ? { dutyStatus: 'AUTO' }
+          : { dutyStatus: mode, manualOverride: true };
+        let res = await fetch(nurseApiUrl(`/api/nurses/${encodeURIComponent(id)}/duty`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 404 || res.status === 405) {
+          res = await fetch(nurseApiUrl(`/api/nurses/${encodeURIComponent(id)}/duty`), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('Backend server is running an older build. Please restart node server.js on port 3000.');
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Unable to update duty status');
+
+        const updated = {
+          ...(FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {}),
+          dutyStatus: data.dutyStatus,
+          status: data.status,
+          dutyManualOverride: data.dutyManualOverride
+        };
+        FULL_NURSE_RECORD = updated;
+        ACTIVE_NURSE_PROFILE = updated;
+        try { sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(updated)); } catch (e) {}
+        renderDutyStatusUi();
+        if (document.getElementById('sec-card-preview')?.classList.contains('active')) {
+          renderNursePreviewCard();
+        }
+        showNurseToast(
+          mode === 'AUTO'
+            ? `Auto shift schedule enabled (${updated.workTime || 'Working Hours'}): Duty ${data.dutyStatus}`
+            : `Duty manually turned ${data.dutyStatus} (Shift: ${updated.workTime || 'Custom'})`
+        );
+      } catch (err) {
+        showNurseToast('Duty update failed: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function handleHeaderDutyToggleClick() {
+      const btn = document.getElementById('headerDutyToggleBtn');
+      const currentlyOff = btn ? btn.classList.contains('is-off') : false;
+      updateNurseDutyOnServer(currentlyOff ? 'ON' : 'OFF');
+    }
+
+    // 2. Load Nurse Profile from Session / LocalStorage / Live API
+    function applyNurseProfileToUi(nurse) {
+      if (!nurse) return;
+      ACTIVE_NURSE_PROFILE = nurse;
+      const nurseName = nurse.name || 'Clinical Nurse';
+      const nurseId = nurse.nurseId || 'CW-N-101';
+      const workTime = nurse.workTime || 'Full Time (24x7)';
+      const area = nurse.area || nurse.place || nurse.location || 'Mumbai';
+      const avatar = nurse.photo || nurse.avatar || 'nurse_default_avatar.jpg';
+
+      const headerNameEl = document.getElementById('nurseHeaderName');
+      const heroNameEl = document.getElementById('nurseHeroName');
+      const heroVisualImg = document.getElementById('heroNurseVisualImg');
+
+      if (headerNameEl) headerNameEl.textContent = nurseName.toLowerCase().startsWith('nurse') ? nurseName : `Nurse ${nurseName}`;
+      if (heroNameEl) heroNameEl.textContent = nurseName + '!';
+      if (heroVisualImg && avatar) heroVisualImg.src = avatar;
+
+      const chipId = document.getElementById('heroChipNurseId');
+      const chipShift = document.getElementById('heroChipWorkTime');
+      const chipArea = document.getElementById('heroChipArea');
+      if (chipId) chipId.textContent = `ID: ${nurseId}`;
+      if (chipShift) chipShift.textContent = `Shift: ${workTime}`;
+      if (chipArea) chipArea.textContent = `Area: ${area}`;
+
+      const ovHome = document.getElementById('heroOverviewHomeVisit');
+      const ovStatus = document.getElementById('heroOverviewStatus');
+      if (ovHome) ovHome.textContent = nurse.homeVisit === false ? 'Center Only' : 'Available';
+      if (ovStatus) ovStatus.textContent = (nurse.status || 'Active') + ' / On Duty';
+
+      const skills = Array.isArray(nurse.specialties) && nurse.specialties.length > 0
+        ? nurse.specialties
+        : [nurse.specialty || nurse.role || 'Home Bedside Care'];
+      const skEl = document.getElementById('statNurseSkillsCount');
+      if (skEl) skEl.textContent = String(skills.length);
+      const verEl = document.getElementById('statNurseVerifiedMeta');
+      if (verEl) verEl.textContent = `${nurseId} • Verified`;
+
+      const senderLbl = document.getElementById('nurseContactSenderLabel');
+      const senderIdBadge = document.getElementById('nurseContactIdBadge');
+      if (senderLbl) senderLbl.textContent = nurseName;
+      if (senderIdBadge) senderIdBadge.textContent = `ID: ${nurseId}`;
+
+      const accId = document.getElementById('nurseAccId');
+      const accLoc = document.getElementById('nurseAccLocation');
+      if (accId) accId.textContent = `ID: ${nurseId}`;
+      if (accLoc) accLoc.textContent = `${workTime} • ${area}`;
+
+      renderDutyStatusUi();
+    }
+
     function loadNurseProfile() {
       try {
-        let nurse = null;
         const raw = sessionStorage.getItem('carewell_nurse_profile') || localStorage.getItem('carewell_nurse_profile');
         if (raw) {
-          nurse = JSON.parse(raw);
-        }
-
-        if (nurse) {
-          const nurseName = nurse.name || 'Nurse';
-          const headerNameEl = document.getElementById('nurseHeaderName');
-          const heroNameEl = document.getElementById('nurseHeroName');
-          const avatarEl = document.getElementById('headerNurseAvatar');
-
-          if (headerNameEl) headerNameEl.textContent = nurseName.toLowerCase().startsWith('nurse') ? nurseName : `Nurse ${nurseName}`;
-          if (heroNameEl) heroNameEl.textContent = nurseName;
-          if (avatarEl && nurse.avatar) avatarEl.src = nurse.avatar;
+          applyNurseProfileToUi(JSON.parse(raw));
         }
       } catch (err) {
         console.warn('Profile load note:', err);
@@ -1458,11 +3230,23 @@
 
     loadNurseProfile();
 
+    // Sidebar Collapse / Expand Controller (Matches Doctor Dashboard)
+    function toggleNurseSidebar() {
+      const sb = document.getElementById('nurseSidebar');
+      if (!sb) return;
+      if (window.innerWidth <= 900) {
+        sb.classList.toggle('open');
+      } else {
+        const isCollapsed = sb.classList.toggle('collapsed');
+        document.body.classList.toggle('nurse-sidebar-collapsed', isCollapsed);
+        try { localStorage.setItem('carewell_nurse_sidebar_collapsed', isCollapsed ? '1' : '0'); } catch (e) {}
+      }
+    }
+
     // 3. Section Switcher Navigation
     function switchSection(sectionId) {
       if (!sectionId) return;
 
-      // Update Nav links active state
       document.querySelectorAll('.sidebar-nav .nav-link').forEach(btn => {
         if (btn.getAttribute('data-section') === sectionId) {
           btn.classList.add('active');
@@ -1471,7 +3255,6 @@
         }
       });
 
-      // Update Active Section Visibility
       document.querySelectorAll('.dashboard-section').forEach(sec => {
         sec.classList.remove('active');
       });
@@ -1481,14 +3264,999 @@
         targetSec.classList.add('active');
       }
 
-      // Update URL hash without scroll jump
+      if (sectionId === 'doctor') loadNurseDoctorDirectory();
+      if (sectionId === 'card-preview') renderNursePreviewCard();
+      if (sectionId === 'notification') renderNurseNotifications();
+      if (sectionId === 'contact') renderNurseRecentReports();
+
+      if (window.innerWidth <= 900) {
+        document.getElementById('nurseSidebar')?.classList.remove('open');
+      }
+
       history.replaceState(null, null, `#${sectionId}`);
 
-      // Re-trigger icon rendering
       if (window.lucide && typeof lucide.createIcons === 'function') {
         lucide.createIcons();
       }
     }
+    window.switchSection = switchSection;
+
+    // 4. Live Nurse Telemetry, Allocations, Activity, Preview Card & Notifications
+    function getNurseReadNotifKey() {
+      const id = FULL_NURSE_RECORD?.nurseId || ACTIVE_NURSE_PROFILE?.nurseId || 'nurse';
+      return `carewell_nurse_read_notifs_${id}`;
+    }
+
+    function getNurseReadNotifs() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(getNurseReadNotifKey()) || '[]'));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveNurseReadNotifs(setObj) {
+      try { localStorage.setItem(getNurseReadNotifKey(), JSON.stringify(Array.from(setObj))); } catch (e) {}
+    }
+
+    function buildNurseLiveNotifications() {
+      const readSet = getNurseReadNotifs();
+      const d = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+      const notifs = [];
+
+      NURSE_INCOMING_REQUESTS.forEach(req => {
+        const id = `incoming_${req._id}`;
+        const bookedStr = req.preferredTime || (req.createdAt ? new Date(req.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Live');
+        notifs.push({
+          id,
+          type: 'incoming_booking',
+          booking: req,
+          title: `LIVE Booking Request: ${req.serviceName} (₹${Number(req.clinicianPayout ?? req.price ?? 0)})`,
+          desc: `Patient: ${req.patientName || 'CareWell Patient'} • Address: ${req.address || 'Home Visit'}`,
+          timeStr: `Booked: ${bookedStr}`,
+          color: '#10b981',
+          unread: true
+        });
+      });
+
+      NURSE_BOOKINGS.forEach(bk => {
+        if (bk.paymentStatus === 'Prepaid' && bk.status === 'paid_awaiting_arrival') {
+          const id = `prepaid_${bk._id}`;
+          notifs.push({
+            id,
+            type: 'prepaid_booking',
+            booking: bk,
+            title: `PREPAID Receipt Confirmed: ${bk.serviceName} (₹${Number(bk.clinicianPayout ?? bk.price ?? 0)})`,
+            desc: `${bk.patientName} paid via ${bk.paymentMethod || 'CareWell Pay'}. Receipt sent to your email. Verify QR / Code at patient doorstep.`,
+            timeStr: 'PREPAID • Action Needed',
+            color: '#f59e0b',
+            unread: !readSet.has(id)
+          });
+        }
+      });
+
+      NURSE_ALLOCATIONS.forEach(dep => {
+        const id = `dep_${dep._id || dep.patientCode}`;
+        const code = dep.patientCode || 'PT-CODE';
+        const dt = dep.createdAt ? new Date(dep.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Live';
+        notifs.push({
+          id,
+          title: `Patient Shift Assigned (${code})`,
+          desc: `${dep.patientName || 'CareWell Patient'} • ${dep.notes || dep.clinicName || 'Home / Clinical Nursing Duty'}`,
+          timeStr: dt,
+          color: '#ec4899',
+          unread: !readSet.has(id)
+        });
+      });
+
+      const verId = `verified_${d.nurseId || 'staff'}`;
+      notifs.push({
+        id: verId,
+        title: `Verified Nurse Portal Active (${d.nurseId || 'Staff'})`,
+        desc: `Shift: ${d.workTime || 'Full Time'} • Area: ${d.area || d.place || 'Mumbai'}. Your live directory badge is published.`,
+        timeStr: 'Live Status',
+        color: '#10b981',
+        unread: !readSet.has(verId)
+      });
+
+      return notifs;
+    }
+
+    function renderNurseNotifications() {
+      const notifs = buildNurseLiveNotifications();
+      const unreadCount = notifs.filter(n => n.unread).length;
+
+      const sbBadge = document.getElementById('sidebarNotifBadge');
+      const statBadge = document.getElementById('statNurseNotifCount');
+      if (sbBadge) {
+        sbBadge.textContent = String(unreadCount);
+        sbBadge.style.display = unreadCount > 0 ? 'inline-flex' : 'none';
+      }
+      if (statBadge) {
+        statBadge.textContent = `${unreadCount} New`;
+      }
+
+      const listEl = document.getElementById('nurseNotificationList');
+      if (!listEl) return;
+
+      if (notifs.length === 0) {
+        listEl.innerHTML = `<div class="nurse-report-card" style="text-align:center;color:var(--text-dim);">No live notifications yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = notifs.map(n => {
+        if (n.type === 'incoming_booking' && n.booking) {
+          return renderIncomingBookingCardHtml(n.booking);
+        }
+        const idEnc = encodeURIComponent(n.id);
+        return `
+          <div class="nurse-notif-card ${n.unread ? 'unread' : ''}">
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <span style="width:10px;height:10px;border-radius:50%;background:${n.color};margin-top:6px;flex-shrink:0;"></span>
+              <div>
+                <div style="font-size:0.92rem;font-weight:700;color:#fff;">${escNurseHtml(n.title)}</div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:3px;">${escNurseHtml(n.desc)}</div>
+                <div style="font-size:0.72rem;color:var(--text-dim);margin-top:5px;">${escNurseHtml(n.timeStr)}</div>
+              </div>
+            </div>
+            ${n.type === 'prepaid_booking' && n.booking
+              ? `<button type="button" class="nurse-verify-btn" onclick="openNurseVerifyModal('${escNurseHtml(String(n.booking._id))}')">Verify QR / Code</button>`
+              : n.unread
+                ? `<button type="button" onclick="markOneNurseNotifRead(decodeURIComponent('${idEnc}'))" style="padding:6px 11px;border-radius:8px;border:1px solid rgba(244,114,182,0.4);background:rgba(219,39,119,0.18);color:#fbcfe8;font-size:0.74rem;font-weight:700;cursor:pointer;flex-shrink:0;">Mark Read</button>`
+                : `<span style="font-size:0.74rem;color:var(--text-dim);font-weight:600;flex-shrink:0;">Read</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderIncomingBookingCardHtml(req) {
+      const id = escNurseHtml(String(req._id || ''));
+      const bookedAt = req.preferredTime || (req.createdAt ? new Date(req.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Just Now');
+      return `
+        <article class="dispatch-alert-card">
+          <div class="dispatch-top-row">
+            <div>
+              <span class="dispatch-live-pill"><i></i>LIVE PATIENT REQUEST &bull; ${escNurseHtml(req.bookingCode || 'CAREWELL')}</span>
+              <h3 style="margin:8px 0 2px;font-size:1.06rem;font-weight:800;color:#fff;">${escNurseHtml(req.serviceName || 'Home Healthcare Service')}</h3>
+              <div style="font-size:0.78rem;color:var(--text-muted);">${escNurseHtml(req.category || 'CareWell Visit')} &bull; Requested: <strong style="color:#fff;">${escNurseHtml(bookedAt)}</strong></div>
+            </div>
+            <span class="dispatch-price-badge">&#8377;${Number(req.clinicianPayout ?? req.price ?? 0)} Payout</span>
+          </div>
+          <div class="dispatch-meta-grid">
+            <div><span style="color:var(--text-dim);display:block;font-size:0.72rem;">Patient Name</span><strong style="color:#fff;">${escNurseHtml(req.patientName || 'CareWell Patient')}</strong></div>
+            <div><span style="color:var(--text-dim);display:block;font-size:0.72rem;">Booking Date &amp; Time</span><strong style="color:#6ee7b7;">${escNurseHtml(bookedAt)}</strong></div>
+            <div><span style="color:var(--text-dim);display:block;font-size:0.72rem;">Service Address</span><strong style="color:#fbcfe8;">${escNurseHtml(req.address || 'Home Visit')}</strong></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.76rem;color:var(--text-muted);">${req.notes ? 'Note: ' + escNurseHtml(req.notes) : 'First CareWell nurse to accept claims this visit.'}</span>
+            <button type="button" class="nurse-accept-btn" onclick="acceptNurseBooking('${id}', this)">Accept Booking &check;</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderNurseBookingItemHtml(bk) {
+      const id = escNurseHtml(String(bk._id || ''));
+      const st = bk.status || 'nurse_accepted';
+      const isPaid = bk.paymentStatus === 'Prepaid';
+      let badgeHtml = `<span style="padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fde68a;font-size:0.72rem;font-weight:700;">Awaiting Patient Pay</span>`;
+      let actionHtml = '';
+
+      if (st === 'paid_awaiting_arrival') {
+        badgeHtml = `<span style="padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:0.72rem;font-weight:800;">PREPAID &bull; READY</span>`;
+        actionHtml = `<button type="button" class="nurse-verify-btn" onclick="openNurseVerifyModal('${id}')">Verify QR / Code to Begin &rarr;</button>`;
+      } else if (st === 'treatment_started') {
+        badgeHtml = `<span style="padding:4px 10px;border-radius:999px;background:rgba(168,85,247,0.22);color:#e9d5ff;font-size:0.72rem;font-weight:800;">In Progress &bull; &#8377;${Number(bk.nurseEarningAmount || bk.clinicianPayout || bk.price || 0)} Marked</span>`;
+        actionHtml = `<button type="button" class="nurse-accept-btn" style="padding:8px 14px;font-size:0.78rem;" onclick="requestNurseCompleteVisit('${id}', this)">Complete Visit &check;</button>`;
+      } else if (st === 'awaiting_completion_code') {
+        badgeHtml = `<span style="padding:4px 10px;border-radius:999px;background:rgba(59,130,246,0.22);color:#bfdbfe;font-size:0.72rem;font-weight:800;">Awaiting 3-Char End Code</span>`;
+        actionHtml = `<button type="button" class="nurse-verify-btn" onclick="openNurseEndVisitModal('${id}')">Enter 3-Char End Code &rarr;</button>`;
+      } else if (st === 'completed') {
+        badgeHtml = `<span style="padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.2);color:#bae6fd;font-size:0.72rem;font-weight:800;">Completed &bull; &#8377;${Number(bk.nurseEarningAmount || bk.clinicianPayout || bk.price || 0)} Credited</span>`;
+      }
+
+      return `
+        <div class="nurse-feed-item" style="flex-wrap:wrap;gap:12px;">
+          <div style="flex:1;min-width:220px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:0.95rem;color:#fff;">${escNurseHtml(bk.serviceName || 'Home Care')}</strong>
+              <span style="font-family:monospace;font-size:0.74rem;color:#f472b6;">${escNurseHtml(bk.bookingCode || '')}</span>
+              ${isPaid ? `<span style="background:#16a34a;color:#fff;font-size:0.68rem;font-weight:800;padding:2px 8px;border-radius:999px;">PREPAID &#8377;${Number(bk.clinicianPayout ?? bk.price ?? 0)}</span>` : `<span style="color:#6ee7b7;font-weight:700;font-size:0.76rem;">&#8377;${Number(bk.clinicianPayout ?? bk.price ?? 0)}</span>`}
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">Patient: <strong style="color:#fff;">${escNurseHtml(bk.patientName)}</strong> &bull; ${escNurseHtml(bk.address)}</div>
+            <div style="font-size:0.74rem;color:#93c5fd;margin-top:3px;">Booked On: <strong>${escNurseHtml(bk.preferredTime || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Live'))}</strong></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${badgeHtml}
+            ${actionHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNurseEarningsSection() {
+      const s = NURSE_EARNINGS || {};
+      const totEl = document.getElementById('nurseEarnTotalVal');
+      const visEl = document.getElementById('nurseEarnVisitsCount');
+      const penEl = document.getElementById('nurseEarnPendingAmt');
+      const penMeta = document.getElementById('nurseEarnPendingMeta');
+      const ledgerHost = document.getElementById('nurseEarningsLedgerHost');
+      if (totEl) totEl.textContent = `₹${Number(s.totalEarnings || 0).toLocaleString('en-IN')}`;
+      if (visEl) visEl.textContent = String(s.verifiedVisitsCount || 0);
+      if (penEl) penEl.textContent = `₹${Number(s.pendingAmount || 0).toLocaleString('en-IN')}`;
+      if (penMeta) penMeta.textContent = `${Number(s.pendingVerificationCount || 0)} prepaid visits awaiting arrival`;
+
+      if (!ledgerHost) return;
+      const rows = Array.isArray(s.ledger) ? s.ledger : [];
+      if (!rows.length) {
+        ledgerHost.innerHTML = `<div style="font-size:0.86rem;color:var(--text-dim);text-align:center;padding:22px 10px;">No verified visit payouts yet. Scan a Patient QR or enter their Verification Code on arrival to mark earnings.</div>`;
+        return;
+      }
+      ledgerHost.innerHTML = rows.map(item => `
+        <div class="nurse-feed-item">
+          <div>
+            <div style="font-size:0.9rem;font-weight:700;color:#fff;">${escNurseHtml(item.serviceName)} <span style="font-family:monospace;color:#f472b6;font-size:0.75rem;">(${escNurseHtml(item.bookingCode)})</span></div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">Patient: ${escNurseHtml(item.patientName)} &bull; Verified via ${item.verifiedMethod === 'qr' ? 'QR Scan' : 'Alpha-Numeric Code'}</div>
+            <div style="font-size:0.72rem;color:#93c5fd;margin-top:2px;">Booked: ${escNurseHtml(item.bookedTime || '—')} &bull; Credited: ${item.creditedAt ? new Date(item.creditedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : 'Just Now'}</div>
+          </div>
+          <span style="padding:5px 12px;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;font-weight:800;font-size:0.86rem;">+ &#8377;${Number(item.amount || 0)}</span>
+        </div>
+      `).join('');
+    }
+
+    window.markOneNurseNotifRead = function (id) {
+      const s = getNurseReadNotifs();
+      s.add(id);
+      saveNurseReadNotifs(s);
+      renderNurseNotifications();
+    };
+
+    function renderNurseHomeFeeds() {
+      const actEl = document.getElementById('nurseRecentActivityList');
+      const upEl = document.getElementById('nurseUpcomingList');
+      const allocHost = document.getElementById('nurseAllocationHost');
+      const ptCountEl = document.getElementById('statNurseTotalPatients');
+      const apptCountEl = document.getElementById('statNurseTotalAppointments');
+      const ovPatientsEl = document.getElementById('heroNursePatientsVal');
+      const ovShiftsEl = document.getElementById('heroNurseShiftsVal');
+      const ovStripEl = document.getElementById('nurseOverviewDeployedStrip');
+
+      const activeDeps = NURSE_ALLOCATIONS.filter(x => String(x.status || 'Active').toLowerCase() !== 'completed');
+      const uniquePts = new Set(NURSE_ALLOCATIONS.map(x => x.patientCode || x._id).filter(Boolean));
+      if (ptCountEl) ptCountEl.textContent = String(uniquePts.size);
+      if (apptCountEl) apptCountEl.textContent = String(NURSE_ALLOCATIONS.length);
+      if (ovPatientsEl) ovPatientsEl.textContent = String(uniquePts.size);
+      if (ovShiftsEl) ovShiftsEl.textContent = String(activeDeps.length);
+      if (ovStripEl) {
+        ovStripEl.innerHTML = activeDeps.length === 0
+          ? '<span>No patients allocated right now</span>'
+          : activeDeps.slice(0, 3).map(dep => `<span style="padding:2px 8px;border-radius:999px;background:rgba(219,39,119,0.2);border:1px solid rgba(244,114,182,0.38);color:#fbcfe8;font-family:monospace;font-size:11px;font-weight:700;">${escNurseHtml(dep.patientCode || dep.patientName || 'Patient')}</span>`).join('');
+      }
+
+      const d = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+      const recentItems = [
+        ...NURSE_ALLOCATIONS.slice(0, 3).map(dep => ({
+          title: `Patient Assignment (${dep.patientCode || 'Code'})`,
+          sub: `${dep.patientName || 'CareWell Patient'} • ${dep.status || 'Active'}`,
+          time: dep.createdAt ? new Date(dep.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Live'
+        })),
+        {
+          title: 'Nurse Profile Synced with Head Admin',
+          sub: `${d.name || 'Nurse'} • ${d.workTime || 'Full Time'} (${d.area || d.place || 'Mumbai'})`,
+          time: 'Active'
+        }
+      ];
+
+      if (actEl) {
+        actEl.innerHTML = recentItems.slice(0, 4).map(item => `
+          <div class="nurse-feed-item">
+            <div>
+              <div style="font-size:0.86rem;font-weight:700;color:#fff;">${escNurseHtml(item.title)}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;">${escNurseHtml(item.sub)}</div>
+            </div>
+            <span style="font-size:0.72rem;color:#f472b6;font-weight:700;white-space:nowrap;">${escNurseHtml(item.time)}</span>
+          </div>
+        `).join('');
+      }
+
+      if (upEl) {
+        if (activeDeps.length === 0) {
+          upEl.innerHTML = `<div style="font-size:0.84rem;color:var(--text-dim);text-align:center;padding:18px 8px;">No upcoming duty allocations scheduled yet. Live assignments will appear here immediately.</div>`;
+        } else {
+          upEl.innerHTML = activeDeps.slice(0, 4).map(dep => `
+            <div class="nurse-feed-item">
+              <div>
+                <div style="font-size:0.86rem;font-weight:700;color:#fff;">${escNurseHtml(dep.patientName || 'Patient')} <span style="font-family:monospace;color:#f472b6;">(${escNurseHtml(dep.patientCode || '—')})</span></div>
+                <div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;">${escNurseHtml(dep.clinicAddress || dep.notes || 'Bedside Clinical Visit')}</div>
+              </div>
+              <span style="padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.16);color:#6ee7b7;font-size:0.7rem;font-weight:700;">${escNurseHtml(dep.status || 'Active')}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      const homeIncoming = document.getElementById('nurseHomeIncomingWrap');
+      const allocIncoming = document.getElementById('nurseAllocationIncomingHost');
+      if (homeIncoming) {
+        if (NURSE_INCOMING_REQUESTS.length > 0) {
+          homeIncoming.style.display = 'flex';
+          homeIncoming.innerHTML = NURSE_INCOMING_REQUESTS.map(renderIncomingBookingCardHtml).join('');
+        } else {
+          homeIncoming.style.display = 'none';
+          homeIncoming.innerHTML = '';
+        }
+      }
+      if (allocIncoming) {
+        allocIncoming.innerHTML = NURSE_INCOMING_REQUESTS.length
+          ? NURSE_INCOMING_REQUESTS.map(renderIncomingBookingCardHtml).join('')
+          : '';
+      }
+
+      if (allocHost) {
+        const bookingHtml = NURSE_BOOKINGS.map(renderNurseBookingItemHtml).join('');
+        const depHtml = NURSE_ALLOCATIONS.map(dep => `
+          <div class="nurse-feed-item">
+            <div>
+              <div style="font-size:0.94rem;font-weight:700;color:#fff;">${escNurseHtml(dep.patientName || 'Patient')} — Code ${escNurseHtml(dep.patientCode || 'N/A')}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${escNurseHtml(dep.notes || dep.clinicAddress || 'Assigned Shift')}</div>
+            </div>
+            <span style="padding:4px 10px;border-radius:999px;background:rgba(219,39,119,0.18);color:#f9a8d4;font-size:0.74rem;font-weight:700;">${escNurseHtml(dep.status || 'Active')}</span>
+          </div>
+        `).join('');
+        allocHost.innerHTML = (bookingHtml || depHtml)
+          ? (bookingHtml + depHtml)
+          : `<div style="font-size:0.88rem;color:var(--text-dim);text-align:center;padding:28px 12px;">No active patient allocations right now. New assignments will appear here automatically in real time.</div>`;
+      }
+      renderNurseEarningsSection();
+    }
+
+    window.openNurseHistoryModal = function (mode) {
+      const modal = document.getElementById('nurseHistoryModal');
+      const title = document.getElementById('nurseHistoryModalTitle');
+      const sub = document.getElementById('nurseHistoryModalSub');
+      const body = document.getElementById('nurseHistoryModalBody');
+      if (!modal || !body) return;
+
+      let rows = [];
+      if (mode === 'past') {
+        title.textContent = 'Past Duty & Shift History';
+        sub.textContent = 'Completed visits and past nursing assignments';
+        rows = NURSE_ALLOCATIONS.filter(x => String(x.status || '').toLowerCase() === 'completed');
+      } else if (mode === 'upcoming') {
+        title.textContent = 'All Upcoming Allocations';
+        sub.textContent = 'Currently active & scheduled patient assignments';
+        rows = NURSE_ALLOCATIONS.filter(x => String(x.status || 'Active').toLowerCase() !== 'completed');
+      } else {
+        title.textContent = 'All Nursing Activity';
+        sub.textContent = 'Complete activity log across assignments & portal updates';
+        rows = NURSE_ALLOCATIONS;
+      }
+
+      body.innerHTML = rows.length === 0
+        ? `<div style="text-align:center;padding:26px 10px;color:var(--text-dim);font-size:0.88rem;">No records found in this view yet.</div>`
+        : rows.map(r => `
+            <div class="nurse-feed-item">
+              <div>
+                <div style="font-weight:700;">${escNurseHtml(r.patientName || 'Patient')} (${escNurseHtml(r.patientCode || '—')})</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">${escNurseHtml(r.notes || r.clinicAddress || 'Duty Shift')}</div>
+              </div>
+              <span style="font-size:0.74rem;color:#f472b6;font-weight:700;">${escNurseHtml(r.status || 'Active')}</span>
+            </div>
+          `).join('');
+
+      modal.style.display = 'flex';
+    };
+
+    window.closeNurseHistoryModal = function () {
+      const modal = document.getElementById('nurseHistoryModal');
+      if (modal) modal.style.display = 'none';
+    };
+
+    // Exact Head-Admin Nurse Directory Preview Card Renderer
+    function renderNursePreviewCard() {
+      const host = document.getElementById('nursePreviewCardHost');
+      if (!host) return;
+      const n = { ...(ACTIVE_NURSE_PROFILE || {}), ...(FULL_NURSE_RECORD || {}) };
+      const nurseId = escNurseHtml(n.nurseId || 'CW-N-101');
+      const nurseName = escNurseHtml(n.name || 'Clinical Nurse');
+      const roleTitle = escNurseHtml(n.role || n.specialty || 'Clinical Nurse');
+      const photoSrc = escNurseHtml(n.photo || n.avatar || 'nurse_default_avatar.jpg');
+      const isAvailable = (n.status === 'Active' || n.status === 'Verified' || !n.status);
+      const workTime = escNurseHtml(n.workTime || 'Full Time (24x7)');
+      const area = escNurseHtml(n.area || n.place || n.location || 'Mumbai');
+      const station = escNurseHtml(n.nearestStation || '');
+      const expNum = parseInt(n.experience || '0', 10) || 0;
+      const expText = expNum > 0 ? `${expNum}+ Yrs Experience` : 'Verified Nurse';
+      const education = escNurseHtml(n.education || 'B.Sc Nursing');
+
+      let expertiseList = [];
+      if (Array.isArray(n.specialties) && n.specialties.length > 0) expertiseList = n.specialties;
+      else if (n.specialty || n.role) expertiseList = [n.role || n.specialty].filter(Boolean);
+      if (expertiseList.length === 0) expertiseList = ['Home Bedside Care', 'Vitals Monitoring'];
+
+      const expertiseHtml = expertiseList.map(exp => `
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;font-weight:700;color:#831843;background:rgba(219,39,119,0.12);border:1px solid rgba(219,39,119,0.3);padding:4px 11px;border-radius:999px;white-space:nowrap;">
+          <span style="color:#db2777;">&#10022;</span>
+          <span>${escNurseHtml(exp)}</span>
+        </span>
+      `).join('');
+
+      host.innerHTML = `
+        <article class="nurse-preview-card">
+          <div class="nurse-preview-top">
+            <div class="nurse-preview-portrait">
+              <img src="${photoSrc}" alt="${nurseName}" onerror="this.onerror=null; this.src='nurse_default_avatar.jpg';" />
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:1.35rem;font-weight:800;color:#3B0A24;">${nurseName}</div>
+                  <div style="font-size:0.84rem;font-weight:700;color:#9D174D;margin-top:2px;">${roleTitle} &bull; ${education}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-family:monospace;font-size:0.78rem;font-weight:800;padding:4px 11px;border-radius:999px;color:#9D174D;background:rgba(255,255,255,0.85);border:1px solid rgba(219,39,119,0.35);">${nurseId}</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:700;padding:4px 11px;border-radius:999px;background:#ECFDF5;border:1px solid #6EE7B7;color:#065F46;">
+                    <span style="width:7px;height:7px;border-radius:50%;background:${isAvailable ? '#10b981' : '#ef4444'};box-shadow:0 0 8px ${isAvailable ? '#10b981' : '#ef4444'};display:inline-block;"></span>
+                    ${isAvailable ? 'Available Now' : escNurseHtml(n.status || 'Offline')}
+                  </span>
+                </div>
+              </div>
+
+              <div style="display:inline-flex;align-items:center;gap:7px;font-size:0.8rem;color:#065F46;font-weight:700;background:#ECFDF5;border:1px solid #6EE7B7;padding:5px 12px;border-radius:9px;width:fit-content;">
+                <span>Timing: ${workTime}</span>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:0.7rem;font-weight:800;color:#831843;text-transform:uppercase;letter-spacing:0.6px;">Clinical Expertise &amp; Skills</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">${expertiseHtml}</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid rgba(219,39,119,0.2);">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span class="nurse-preview-chip">${expText}</span>
+              <span class="nurse-preview-chip">Area: ${area}</span>
+              ${station ? `<span class="nurse-preview-chip">Near: ${station}</span>` : ''}
+              <span class="nurse-preview-chip">Home Visit: ${n.homeVisit === false ? 'No' : 'Yes'}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    async function refreshNurseTelemetry() {
+      try {
+        const res = await fetch(nurseApiUrl('/api/nurses'));
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.nurses)) {
+            const p = ACTIVE_NURSE_PROFILE || {};
+            const targetId = String(p.nurseId || '').toUpperCase();
+            const targetUser = String(p.username || '').toLowerCase();
+            const targetEmail = String(p.email || '').toLowerCase();
+            const matched = data.nurses.find(x =>
+              (targetId && String(x.nurseId || '').toUpperCase() === targetId) ||
+              (targetUser && String(x.username || '').toLowerCase() === targetUser) ||
+              (targetEmail && String(x.email || '').toLowerCase() === targetEmail)
+            );
+            if (matched) {
+              FULL_NURSE_RECORD = matched;
+              applyNurseProfileToUi({ ...p, ...matched });
+            }
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const p = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+        const nId = p.nurseId || '';
+        const depRes = await fetch(nurseApiUrl('/api/deployments'));
+        if (depRes.ok) {
+          const depData = await depRes.json();
+          const allDeps = Array.isArray(depData.deployments) ? depData.deployments : [];
+          NURSE_ALLOCATIONS = nId
+            ? allDeps.filter(dep => String(dep.nurseId || '').toUpperCase() === String(nId).toUpperCase())
+            : [];
+        }
+      } catch (e) {}
+
+      try {
+        const feedRes = await fetch(nurseApiUrl('/api/bookings/nurse/feed'), { headers: nurseSessionHeaders() });
+        if (feedRes.ok) {
+          const feedData = await feedRes.json();
+          if (feedData && feedData.ok) {
+            const prevIds = new Set(NURSE_INCOMING_REQUESTS.map(x => String(x._id)));
+            NURSE_INCOMING_REQUESTS = Array.isArray(feedData.incomingRequests) ? feedData.incomingRequests : [];
+            NURSE_BOOKINGS = Array.isArray(feedData.myBookings) ? feedData.myBookings : [];
+            NURSE_EARNINGS = feedData.earningsSummary || NURSE_EARNINGS;
+
+            const newlyArrived = NURSE_INCOMING_REQUESTS.filter(x => !prevIds.has(String(x._id)));
+            if (newlyArrived.length > 0 && _nurseFeedBootstrapped) {
+              window.playCarewellNotifSound?.();
+              showNurseToast(`New patient request: ${newlyArrived[0].serviceName} (₹${Number(newlyArrived[0].clinicianPayout ?? newlyArrived[0].price ?? 0)})`);
+            }
+            _nurseFeedBootstrapped = true;
+          }
+        }
+      } catch (e) {}
+
+      renderNurseHomeFeeds();
+      renderNurseNotifications();
+      if (document.getElementById('sec-card-preview')?.classList.contains('active')) {
+        renderNursePreviewCard();
+      }
+      if (window.lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+    }
+
+    window.acceptNurseBooking = async function (bookingId, btnEl) {
+      if (!bookingId) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Accepting...'; }
+      try {
+        const res = await fetch(nurseApiUrl(`/api/bookings/${encodeURIComponent(bookingId)}/accept`), {
+          method: 'POST',
+          headers: nurseSessionHeaders(true),
+          body: JSON.stringify({})
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showNurseToast(data.message || 'Already accepted by another nurse.');
+        } else {
+          showNurseToast(data.message || 'Booking accepted! Waiting for patient prepaid payment.');
+          switchSection('allocation');
+        }
+        await refreshNurseTelemetry();
+      } catch (err) {
+        showNurseToast('Network error accepting booking.');
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Accept Booking ✓'; }
+      }
+    };
+
+    let ACTIVE_END_BOOKING_ID = null;
+
+    let _nurseFeedBootstrapped = false;
+    window.openNurseEndVisitModal = function (bookingId) {
+      ACTIVE_END_BOOKING_ID = bookingId;
+      const bk = (Array.isArray(NURSE_BOOKINGS) ? NURSE_BOOKINGS : []).find(b => String(b._id) === String(bookingId));
+      const metaEl = document.getElementById('nurseEndBookingMeta');
+      const errBox = document.getElementById('nurseEndErrBox');
+      const inp = document.getElementById('nurseEndCodeInput');
+      if (metaEl) {
+        metaEl.textContent = bk
+          ? `${bk.patientName} • ${bk.serviceName} (${bk.bookingCode})`
+          : 'Ask patient for the 3-character code from their End? alert';
+      }
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (inp) inp.value = '';
+      document.getElementById('nurseEndVisitModal')?.classList.add('open');
+      setTimeout(() => inp?.focus(), 60);
+    };
+
+    window.closeNurseEndVisitModal = function () {
+      ACTIVE_END_BOOKING_ID = null;
+      document.getElementById('nurseEndVisitModal')?.classList.remove('open');
+    };
+
+    window.requestNurseCompleteVisit = async function (bookingId, btnEl) {
+      if (!bookingId) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Sending End? Code...'; }
+      try {
+        const res = await fetch(nurseApiUrl(`/api/bookings/${encodeURIComponent(bookingId)}/nurse-request-complete`), {
+          method: 'POST',
+          headers: nurseSessionHeaders(true),
+          body: JSON.stringify({})
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showNurseToast(data.message || 'Unable to request completion.');
+          return;
+        }
+        showNurseToast(data.message || '3-character End? code sent to patient!');
+        await refreshNurseTelemetry();
+        openNurseEndVisitModal(bookingId);
+      } catch (err) {
+        showNurseToast('Unable to trigger completion code.');
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Complete Visit ✓'; }
+      }
+    };
+
+    window.submitNurseEndVisitCode = async function () {
+      if (!ACTIVE_END_BOOKING_ID) return;
+      const inp = document.getElementById('nurseEndCodeInput');
+      const errBox = document.getElementById('nurseEndErrBox');
+      const btn = document.getElementById('nurseSubmitEndCodeBtn');
+      const code = String(inp?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (inp) inp.value = code;
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (!/^[A-Z0-9]{3}$/.test(code)) {
+        if (errBox) { errBox.textContent = 'Enter the exact 3-character alphanumeric code from the patient.'; errBox.style.display = 'block'; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
+      try {
+        const res = await fetch(nurseApiUrl(`/api/bookings/${encodeURIComponent(ACTIVE_END_BOOKING_ID)}/complete`), {
+          method: 'POST',
+          headers: nurseSessionHeaders(true),
+          body: JSON.stringify({ completionCode: code })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errBox) { errBox.textContent = data.message || 'Invalid 3-character completion code.'; errBox.style.display = 'block'; }
+          return;
+        }
+        closeNurseEndVisitModal();
+        showNurseToast(data.message || 'Visit verified & marked Completed!');
+        await refreshNurseTelemetry();
+      } catch (err) {
+        if (errBox) { errBox.textContent = 'Network error verifying code.'; errBox.style.display = 'block'; }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify & Complete'; }
+      }
+    };
+
+    window.completeNurseBookingVisit = function (bookingId, btnEl) {
+      return window.requestNurseCompleteVisit(bookingId, btnEl);
+    };
+
+    function stopNurseQrCamera() {
+      if (NURSE_QR_RAF) { cancelAnimationFrame(NURSE_QR_RAF); NURSE_QR_RAF = null; }
+      if (NURSE_QR_STREAM) {
+        NURSE_QR_STREAM.getTracks().forEach(t => t.stop());
+        NURSE_QR_STREAM = null;
+      }
+      const video = document.getElementById('nurseQrVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function startVerifyPromptTicker() {
+      if (NURSE_VERIFY_TICKER_TIMER) clearInterval(NURSE_VERIFY_TICKER_TIMER);
+      let showFirst = true;
+      const a = document.getElementById('verifyTickerMsgA');
+      const b = document.getElementById('verifyTickerMsgB');
+      const sync = () => {
+        if (a) a.classList.toggle('active', showFirst);
+        if (b) b.classList.toggle('active', !showFirst);
+      };
+      sync();
+      NURSE_VERIFY_TICKER_TIMER = setInterval(() => {
+        showFirst = !showFirst;
+        sync();
+      }, 2400);
+    }
+
+    window.openNurseVerifyModal = function (bookingId) {
+      ACTIVE_VERIFY_BOOKING_ID = bookingId;
+      const bk = NURSE_BOOKINGS.find(x => String(x._id) === String(bookingId));
+      const meta = document.getElementById('nurseVerifyBookingMeta');
+      if (meta) {
+        meta.textContent = bk
+          ? `${bk.patientName} • ${bk.serviceName} (₹${Number(bk.price || 0)} PREPAID)`
+          : 'CareWell Prepaid Visit Verification';
+      }
+      const inp = document.getElementById('nurseVerifyCodeInput');
+      if (inp) inp.value = '';
+      const errBox = document.getElementById('nurseVerifyErrBox');
+      if (errBox) errBox.style.display = 'none';
+
+      switchNurseVerifyMode('code');
+      startVerifyPromptTicker();
+      document.getElementById('nurseVerifyVisitModal')?.classList.add('open');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    };
+
+    window.closeNurseVerifyModal = function () {
+      stopNurseQrCamera();
+      if (NURSE_VERIFY_TICKER_TIMER) { clearInterval(NURSE_VERIFY_TICKER_TIMER); NURSE_VERIFY_TICKER_TIMER = null; }
+      document.getElementById('nurseVerifyVisitModal')?.classList.remove('open');
+      ACTIVE_VERIFY_BOOKING_ID = '';
+    };
+
+    window.switchNurseVerifyMode = function (mode) {
+      const codeTab = document.getElementById('tabVerifyCodeMode');
+      const qrTab = document.getElementById('tabVerifyQrMode');
+      const codePanel = document.getElementById('nurseVerifyCodePanel');
+      const qrPanel = document.getElementById('nurseVerifyQrPanel');
+      const errBox = document.getElementById('nurseVerifyErrBox');
+      if (errBox) errBox.style.display = 'none';
+
+      if (mode === 'qr') {
+        codeTab?.classList.remove('active');
+        qrTab?.classList.add('active');
+        if (codePanel) codePanel.style.display = 'none';
+        if (qrPanel) qrPanel.style.display = 'flex';
+        startNurseBackCameraQr();
+      } else {
+        stopNurseQrCamera();
+        qrTab?.classList.remove('active');
+        codeTab?.classList.add('active');
+        if (qrPanel) qrPanel.style.display = 'none';
+        if (codePanel) codePanel.style.display = 'flex';
+      }
+    };
+
+    async function startNurseBackCameraQr() {
+      const statusEl = document.getElementById('nurseQrStatusText');
+      const errBox = document.getElementById('nurseVerifyErrBox');
+      const video = document.getElementById('nurseQrVideo');
+      const canvas = document.getElementById('nurseQrCanvas');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (errBox) {
+          errBox.textContent = 'Camera access not supported in this browser context. Please enter the Alpha-Numeric Code.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+
+      try {
+        if (statusEl) statusEl.textContent = 'Opening back camera... Point at Patient CareWell QR';
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        NURSE_QR_STREAM = stream;
+        if (video) {
+          video.srcObject = stream;
+          await video.play();
+        }
+        if (statusEl) statusEl.textContent = 'Back camera active — scanning Patient QR Code...';
+
+        const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        let scanningBusy = false;
+
+        const scanFrame = async () => {
+          if (!NURSE_QR_STREAM || !video || video.readyState < 2) {
+            if (NURSE_QR_STREAM) NURSE_QR_RAF = requestAnimationFrame(scanFrame);
+            return;
+          }
+          if (!scanningBusy) {
+            scanningBusy = true;
+            try {
+              let qrRaw = '';
+              if (detector) {
+                const hits = await detector.detect(video).catch(() => []);
+                if (hits && hits.length && hits[0].rawValue) qrRaw = hits[0].rawValue;
+              }
+              if (!qrRaw && typeof window.jsQR === 'function' && canvas) {
+                const cw = video.videoWidth || 480;
+                const ch = video.videoHeight || 360;
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(video, 0, 0, cw, ch);
+                const imgData = ctx.getImageData(0, 0, cw, ch);
+                const parsed = window.jsQR(imgData.data, cw, ch, { inversionAttempts: 'dontInvert' });
+                if (parsed && parsed.data) qrRaw = parsed.data;
+              }
+              if (qrRaw) {
+                stopNurseQrCamera();
+                if (statusEl) statusEl.textContent = 'QR Detected! Verifying with CareWell...';
+                await verifyStartRequest({ qrPayload: qrRaw });
+                return;
+              }
+            } catch (e) {}
+            scanningBusy = false;
+          }
+          if (NURSE_QR_STREAM) NURSE_QR_RAF = requestAnimationFrame(scanFrame);
+        };
+        NURSE_QR_RAF = requestAnimationFrame(scanFrame);
+      } catch (camErr) {
+        if (statusEl) statusEl.textContent = 'Back camera unavailable.';
+        if (errBox) {
+          errBox.textContent = 'Could not access back camera (permission denied or camera unavailable). Please switch to Enter Code.';
+          errBox.style.display = 'block';
+        }
+      }
+    }
+
+    async function verifyStartRequest(payload) {
+      if (!ACTIVE_VERIFY_BOOKING_ID) return;
+      const errBox = document.getElementById('nurseVerifyErrBox');
+      if (errBox) errBox.style.display = 'none';
+      try {
+        const res = await fetch(nurseApiUrl(`/api/bookings/${encodeURIComponent(ACTIVE_VERIFY_BOOKING_ID)}/verify-start`), {
+          method: 'POST',
+          headers: nurseSessionHeaders(true),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errBox) {
+            errBox.textContent = data.message || 'Verification failed. Re-check QR / Code.';
+            errBox.style.display = 'block';
+          }
+          return;
+        }
+        closeNurseVerifyModal();
+        showNurseToast(data.message || 'Treatment started & credited to your CareWell Earnings!');
+        await refreshNurseTelemetry();
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = 'Network error verifying visit.';
+          errBox.style.display = 'block';
+        }
+      }
+    }
+
+    window.submitNurseVerifyCode = async function () {
+      const inp = document.getElementById('nurseVerifyCodeInput');
+      const btn = document.getElementById('nurseVerifySubmitBtn');
+      const code = String(inp?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (inp) inp.value = code;
+      const errBox = document.getElementById('nurseVerifyErrBox');
+      if (!/^[A-Z0-9]{6,12}$/.test(code)) {
+        if (errBox) {
+          errBox.textContent = 'Please enter the exact Alpha-Numeric Code shown on the Patient Prepaid Pass (min 6 chars).';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
+      try {
+        await verifyStartRequest({ verificationCode: code });
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify & Start Treatment'; }
+      }
+    };
+
+    function connectNurseBookingStream() {
+      try {
+        const tok =
+          sessionStorage.getItem('carewell_nurse_session') ||
+          localStorage.getItem('carewell_nurse_session') ||
+          sessionStorage.getItem('carewell_session') ||
+          localStorage.getItem('carewell_session') ||
+          '';
+        if (!tok || typeof EventSource === 'undefined') return;
+        if (NURSE_BOOKING_SSE) NURSE_BOOKING_SSE.close();
+        const es = new EventSource(nurseApiUrl(`/api/bookings/stream?role=nurse&token=${encodeURIComponent(tok)}`));
+        ['new_booking_request', 'booking_accepted', 'booking_paid', 'treatment_started', 'treatment_completed', 'booking_update', 'support_ticket_raised', 'booking_cancelled', 'nurse_doctor_referral'].forEach(ev => {
+          es.addEventListener(ev, (msg) => {
+            if (ev === 'new_booking_request') {
+              try {
+                const payload = JSON.parse(msg.data || '{}');
+                window.playCarewellNotifSound?.();
+                if (payload.booking) {
+                  showNurseToast(`LIVE Request: ${payload.booking.serviceName} — ₹${Number(payload.booking.clinicianPayout ?? payload.booking.price ?? 0)}`);
+                }
+              } catch (e) {}
+            } else if (ev === 'booking_paid') {
+              window.playCarewellNotifSound?.();
+              showNurseToast('Patient payment confirmed (PREPAID)! Receipt sent to your email.');
+            } else if (ev === 'treatment_completed' || ev === 'support_ticket_raised') {
+              window.playCarewellNotifSound?.();
+            } else if (ev === 'nurse_doctor_referral') {
+              loadNurseSentReferrals();
+            }
+            refreshNurseTelemetry();
+          });
+        });
+        NURSE_BOOKING_SSE = es;
+      } catch (e) {}
+    }
+
+    // Doctor directory & assignment functions loaded via nurse-doctor-referral.js
+
+    // Contact CareWell Support (Exact Doctor Logic & Pink Color-Coding)
+    const NURSE_PRIO_STYLES = {
+      low:      { label: 'LOW PRIORITY',      bg: 'rgba(16,185,129,0.18)',  fg: '#6ee7b7', border: 'rgba(52,211,153,0.45)' },
+      normal:   { label: 'NORMAL PRIORITY',   bg: 'rgba(219,39,119,0.2)',   fg: '#fbcfe8', border: 'rgba(244,114,182,0.45)' },
+      high:     { label: 'HIGH PRIORITY',     bg: 'rgba(245,158,11,0.2)',   fg: '#fde68a', border: 'rgba(251,191,36,0.45)' },
+      critical: { label: 'CRITICAL PRIORITY', bg: 'rgba(239,68,68,0.22)',   fg: '#fca5a5', border: 'rgba(248,113,113,0.5)' }
+    };
+
+    window.selectNurseReportPriority = function (level) {
+      const key = NURSE_PRIO_STYLES[level] ? level : 'normal';
+      const inp = document.getElementById('nurseReportPriorityVal');
+      if (inp) inp.value = key;
+      document.querySelectorAll('#nurseReportPriorityGroup .nurse-report-prio-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-priority') === key);
+      });
+      const tag = document.getElementById('nurseReportPriorityTag');
+      if (tag) {
+        const st = NURSE_PRIO_STYLES[key];
+        tag.textContent = st.label;
+        tag.style.background = st.bg;
+        tag.style.color = st.fg;
+        tag.style.borderColor = st.border;
+      }
+    };
+
+    function getNurseReportHistoryKey() {
+      const id = FULL_NURSE_RECORD?.nurseId || ACTIVE_NURSE_PROFILE?.nurseId || 'nurse';
+      return `carewell_nurse_reports_${id}`;
+    }
+
+    function getStoredNurseReports() {
+      try {
+        const list = JSON.parse(localStorage.getItem(getNurseReportHistoryKey()) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+
+    function renderNurseRecentReports() {
+      const list = getStoredNurseReports();
+      const cnt = document.getElementById('nurseRecentReportsCount');
+      const host = document.getElementById('nurseRecentReportsList');
+      if (cnt) cnt.textContent = `${list.length} Sent`;
+      if (!host) return;
+      if (list.length === 0) {
+        host.innerHTML = `<div style="font-size:0.82rem;color:var(--text-dim);padding:12px 4px;">No messages sent yet.</div>`;
+        return;
+      }
+      host.innerHTML = list.map(r => {
+        const st = NURSE_PRIO_STYLES[r.priority] || NURSE_PRIO_STYLES.normal;
+        return `
+          <div class="nurse-feed-item">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <span style="font-family:monospace;font-weight:700;font-size:0.78rem;color:#f472b6;">#${escNurseHtml(r.id)}</span>
+                <span style="font-size:0.68rem;font-weight:800;padding:2px 8px;border-radius:999px;background:${st.bg};color:${st.fg};border:1px solid ${st.border};">${st.label}</span>
+              </div>
+              <div style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;">${escNurseHtml(r.description)}</div>
+            </div>
+            <span style="font-size:0.72rem;color:var(--text-dim);white-space:nowrap;">${escNurseHtml(r.time)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.clearNurseReportHistory = function () {
+      try { localStorage.removeItem(getNurseReportHistoryKey()); } catch (e) {}
+      renderNurseRecentReports();
+      showNurseToast('Message history cleared.');
+    };
+
+    window.submitNurseSupportReport = async function () {
+      const problemInp = document.getElementById('nurseReportProblemInput');
+      const prioVal = document.getElementById('nurseReportPriorityVal')?.value || 'normal';
+      const sendBtn = document.getElementById('nurseReportSendBtn');
+      const problem = problemInp?.value.trim() || '';
+      if (!problem) {
+        showNurseToast('Please write your message before sending.');
+        return;
+      }
+
+      const d = FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {};
+      const reportId = `NRS-${Math.floor(1000 + Math.random() * 9000)}`;
+      const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending...'; }
+
+      try {
+        const res = await fetch(nurseApiUrl('/api/support/report'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            problem,
+            priority: prioVal,
+            reportId,
+            senderRole: 'nurse',
+            senderName: d.name || 'Nurse',
+            senderId: d.nurseId || '',
+            senderEmail: d.email || '',
+            clinicName: d.area || d.place || d.location || ''
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Email delivery failed');
+
+        const existing = getStoredNurseReports().filter(x => x.id !== reportId);
+        existing.unshift({ id: reportId, priority: prioVal, description: problem, status: 'Delivered to Inbox', time: nowLabel });
+        try { localStorage.setItem(getNurseReportHistoryKey(), JSON.stringify(existing.slice(0, 15))); } catch (e) {}
+        renderNurseRecentReports();
+        if (problemInp) problemInp.value = '';
+        const charEl = document.getElementById('nurseReportCharCount');
+        if (charEl) charEl.textContent = '0 chars';
+        showNurseToast(`Message #${reportId} sent to pixelforgemumbai@gmail.com inbox!`);
+      } catch (err) {
+        showNurseToast('Send failed: ' + (err.message || 'Network error'));
+      } finally {
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<span>Send Message</span>'; }
+      }
+    };
 
     // 4. Toast Notification
     function showNurseToast(msg) {
@@ -1503,41 +4271,83 @@
       }, 3500);
     }
 
-    // 5. Logout Confirmation
+    // 5. Logout Confirmation Modal & Snackbar (Head-Nurse Parity — Zero Browser Alert)
     function confirmNurseLogout() {
-      const confirmLogout = confirm('Are you sure you want to log out from the Nurse Dashboard?');
-      if (confirmLogout) {
+      const modal = document.getElementById('nurseLogoutModal');
+      if (modal) modal.classList.add('open');
+    }
+    function closeNurseLogoutModal() {
+      const modal = document.getElementById('nurseLogoutModal');
+      if (modal) modal.classList.remove('open');
+    }
+    function executeNurseLogout() {
+      closeNurseLogoutModal();
+      const snackbar = document.getElementById('nurseLogoutSnackbar');
+      const snackbarText = document.getElementById('nurseLogoutSnackbarText');
+      if (snackbar) {
+        if (snackbarText) snackbarText.textContent = 'Logged out successfully! Redirecting…';
+        snackbar.classList.add('show');
+      }
+      try {
         sessionStorage.removeItem('carewell_session');
         sessionStorage.removeItem('carewell_nurse_profile');
         sessionStorage.removeItem('carewell_user_role');
-        try {
-          fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-        } catch (e) {}
-        window.location.href = 'login.html';
-      }
+        sessionStorage.removeItem('carewell_first_login');
+      } catch (e) {}
+      try {
+        fetch(nurseApiUrl('/api/auth/logout'), { method: 'POST' }).catch(() => {});
+      } catch (e) {}
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 950);
     }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeNurseLogoutModal();
+    });
 
     // 6. Initialize on Load
     document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('nurseSidebarCollapseBtn')?.addEventListener('click', toggleNurseSidebar);
+      document.getElementById('nurseSidebarExpandBtn')?.addEventListener('click', toggleNurseSidebar);
+      document.getElementById('headerDutyToggleBtn')?.addEventListener('click', handleHeaderDutyToggleClick);
+      document.getElementById('headerDutyAutoBtn')?.addEventListener('click', () => updateNurseDutyOnServer('AUTO'));
+      document.getElementById('nurseMarkAllReadBtn')?.addEventListener('click', () => {
+        const s = getNurseReadNotifs();
+        buildNurseLiveNotifications().forEach(n => s.add(n.id));
+        saveNurseReadNotifs(s);
+        renderNurseNotifications();
+        showNurseToast('All notifications marked read.');
+      });
+
+      if (window.innerWidth > 900) {
+        try {
+          if (localStorage.getItem('carewell_nurse_sidebar_collapsed') === '1') {
+            document.getElementById('nurseSidebar')?.classList.add('collapsed');
+            document.body.classList.add('nurse-sidebar-collapsed');
+          }
+        } catch (e) {}
+      }
+
       if (window.lucide && typeof lucide.createIcons === 'function') {
         lucide.createIcons();
       }
 
-      // Handle direct hash navigation
       const hash = window.location.hash.replace('#', '').trim();
       if (hash && document.getElementById(`sec-${hash}`)) {
         switchSection(hash);
       }
 
-      // Initialize account section
       initNurseAccountSection();
+      refreshNurseTelemetry();
+      connectNurseBookingStream();
+      setInterval(refreshNurseTelemetry, 4000);
     });
 
     // ═══════════════════════════════════════════════════════════
     //  7. MY ACCOUNT — CHANGE CREDENTIALS & FORGOT PASSWORD
     // ═══════════════════════════════════════════════════════════
     function initNurseAccountSection() {
-      const API = window.location.origin;
+      const API = NURSE_API_BASE;
       let _profile = null;
       let _verifiedEmail = '';
       let _verifiedIdentifier = '';
@@ -1961,35 +4771,237 @@
 
       // Forgot back button
       document.getElementById('nurseForgotBackBtn')?.addEventListener('click', resetAllFlows);
-              try { sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(_profile)); } catch(e) {}
-            }
-            showNurseToast('Credentials updated! 🎉');
-            setTimeout(() => resetAllFlows(), 2000);
-          } else {
-            showStatus(data.message || 'Update failed.', 'error');
-          }
-        } catch(err) {
-          showStatus('Network error.', 'error');
+    }
+  </script>
+  <script src="nurse-doctor-referral.js"></script>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       FIRST-TIME LOGIN ONBOARDING SNACKBAR (2-PAGE T&C + PASSWORD GUIDE)
+       ═══════════════════════════════════════════════════════════════ -->
+  <style>
+    .cw-nurse-onboard-snack {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: min(440px, calc(100vw - 28px));
+      background: linear-gradient(180deg, #161822, #0f1018);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      border-top: 4px solid #ec4899;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      padding: 20px 22px;
+      z-index: 99998;
+      display: none;
+      color: #f8fafc;
+      font-family: inherit;
+      animation: cwNurseSnackIn 0.28s ease-out;
+    }
+    @keyframes cwNurseSnackIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cw-nurse-onboard-pulse {
+      box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.4), 0 10px 28px rgba(236, 72, 153, 0.25) !important;
+      transition: box-shadow 0.35s ease;
+    }
+  </style>
+  <div id="cwFirstLoginSnackbar" class="cw-nurse-onboard-snack" role="dialog" aria-label="First Time Nurse Onboarding">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="padding:3px 10px;border-radius:999px;background:rgba(236,72,153,0.16);color:#f9a8d4;border:1px solid rgba(244,114,182,0.4);font-size:11px;font-weight:800;letter-spacing:0.04em;">CAREWELL ONBOARDING</span>
+        <span id="cwOnboardPageTag" style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.55);">Page 1 of 2</span>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <span id="cwDot1" style="width:18px;height:6px;border-radius:999px;background:#ec4899;"></span>
+        <span id="cwDot2" style="width:8px;height:6px;border-radius:999px;background:rgba(255,255,255,0.2);"></span>
+      </div>
+    </div>
+
+    <!-- Page 1: Brand Description + Terms & Conditions -->
+    <div id="cwOnboardPage1">
+      <h3 style="margin:0 0 6px;font-size:1.06rem;font-weight:800;color:#fff;">Welcome to CareWell Nursing Care!</h3>
+      <p style="margin:0 0 12px;font-size:0.8rem;line-height:1.55;color:rgba(255,255,255,0.72);">
+        <strong>CareWell</strong> delivers trusted bedside nursing, ICU monitoring, post-operative recovery, and home clinical care across India with dedicated nurse-patient coordination.
+      </p>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+        <div style="font-size:0.72rem;font-weight:800;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">Terms &amp; Conditions (T&amp;C)</div>
+        <ul style="margin:0;padding-left:16px;font-size:0.78rem;line-height:1.55;color:rgba(255,255,255,0.82);">
+          <li>Protect patient privacy, safety, and bedside care hygiene standards strictly.</li>
+          <li>Respond promptly to patient shift allocations and Head Nurse directives.</li>
+          <li>Never share your Nurse Staff ID, User ID, or password with third parties.</li>
+        </ul>
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.79rem;color:#e2e8f0;font-weight:600;cursor:pointer;margin-bottom:8px;">
+        <input type="checkbox" id="cwTncCheckbox" style="margin-top:2px;accent-color:#ec4899;" />
+        <span>I accept CareWell Brand Guidelines &amp; Terms &amp; Conditions</span>
+      </label>
+      <div id="cwTncError" style="min-height:16px;font-size:0.76rem;color:#f87171;font-weight:600;margin-bottom:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" id="cwOnboardNextBtn" style="padding:10px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;font-size:0.82rem;font-weight:700;cursor:pointer;">Next: Security Guide &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Page 2: System Password Change Warning + Guided Navigation -->
+    <div id="cwOnboardPage2" style="display:none;">
+      <h3 style="margin:0 0 6px;font-size:1.06rem;font-weight:800;color:#fff;">Change System-Generated Password</h3>
+      <div style="background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.35);border-left:4px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.78rem;color:#fde68a;line-height:1.5;">
+        Your account currently uses a temporary <strong>system-generated password</strong>. Please replace it right now to secure your CareWell nurse portal.
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+        <div style="font-size:0.72rem;font-weight:800;color:#f472b6;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">How to Update Your Password</div>
+        <ol style="margin:0;padding-left:18px;font-size:0.78rem;line-height:1.6;color:rgba(255,255,255,0.84);">
+          <li>Open <strong>My Account</strong> in the left sidebar.</li>
+          <li>Click <strong>Change Credentials</strong> (or <strong>Forgot Username / Password?</strong>).</li>
+          <li>Enter the <strong>6-digit OTP</strong> sent to your registered email.</li>
+          <li>Set your personal password and click <strong>Update Credentials</strong>.</li>
+        </ol>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="cwOnboardBackBtn" style="padding:9px 13px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:0.8rem;font-weight:600;cursor:pointer;">&larr; Back</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="cwOnboardLaterBtn" style="padding:9px 13px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:0.8rem;font-weight:600;cursor:pointer;">Later</button>
+          <button type="button" id="cwOnboardGoAccBtn" style="padding:9px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;">Go to My Account &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initNurseFirstLoginOnboarding() {
+      const snack = document.getElementById('cwFirstLoginSnackbar');
+      if (!snack) return;
+      const p1 = document.getElementById('cwOnboardPage1');
+      const p2 = document.getElementById('cwOnboardPage2');
+      const tag = document.getElementById('cwOnboardPageTag');
+      const dot1 = document.getElementById('cwDot1');
+      const dot2 = document.getElementById('cwDot2');
+      const tncBox = document.getElementById('cwTncCheckbox');
+      const tncErr = document.getElementById('cwTncError');
+
+      const CW_API_BASE = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '3000'))
+        ? 'http://localhost:3000'
+        : window.location.origin;
+
+      function getAuthHeaders() {
+        const sess = sessionStorage.getItem('carewell_session') || '';
+        const h = { 'Content-Type': 'application/json' };
+        if (sess) h['X-CareWell-Session'] = sess;
+        return h;
+      }
+
+      function getNurseIdentifiers() {
+        try {
+          const prof = JSON.parse(sessionStorage.getItem('carewell_nurse_profile') || localStorage.getItem('carewell_nurse_profile') || '{}');
+          return {
+            role: 'nurse',
+            identifier: prof.username || prof.nurseId || '',
+            email: prof.email || ''
+          };
+        } catch (e) {
+          return { role: 'nurse', identifier: '', email: '' };
         }
-        setBtn(btn, 'Update Credentials', false);
+      }
+
+      function getDoneStorageKey() {
+        const idInfo = getNurseIdentifiers();
+        const keyPart = (idInfo.identifier || idInfo.email || 'nurse').toLowerCase();
+        return 'carewell_tnc_done_nurse_' + keyPart;
+      }
+
+      function setPage(num) {
+        if (num === 1) {
+          p1.style.display = 'block';
+          p2.style.display = 'none';
+          tag.textContent = 'Page 1 of 2';
+          dot1.style.width = '18px'; dot1.style.background = '#ec4899';
+          dot2.style.width = '8px'; dot2.style.background = 'rgba(255,255,255,0.2)';
+        } else {
+          p1.style.display = 'none';
+          p2.style.display = 'block';
+          tag.textContent = 'Page 2 of 2';
+          dot1.style.width = '8px'; dot1.style.background = 'rgba(255,255,255,0.2)';
+          dot2.style.width = '18px'; dot2.style.background = '#ec4899';
+        }
+      }
+
+      async function markCompleted() {
+        try {
+          sessionStorage.setItem('carewell_first_login', '0');
+          localStorage.setItem(getDoneStorageKey(), '1');
+          const idInfo = getNurseIdentifiers();
+          await fetch(CW_API_BASE + '/api/auth/complete-first-login', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(idInfo)
+          });
+        } catch (e) {}
+      }
+
+      document.getElementById('cwOnboardNextBtn')?.addEventListener('click', () => {
+        if (!tncBox?.checked) {
+          if (tncErr) tncErr.textContent = 'Please accept the Terms & Conditions to proceed.';
+          return;
+        }
+        if (tncErr) tncErr.textContent = '';
+        markCompleted();
+        setPage(2);
       });
 
-      // Forgot resend
-      document.getElementById('nurseForgotResendBtn')?.addEventListener('click', async () => {
+      document.getElementById('cwOnboardBackBtn')?.addEventListener('click', () => setPage(1));
+
+      document.getElementById('cwOnboardLaterBtn')?.addEventListener('click', async () => {
+        await markCompleted();
+        snack.style.display = 'none';
+      });
+
+      document.getElementById('cwOnboardGoAccBtn')?.addEventListener('click', async () => {
+        await markCompleted();
+        snack.style.display = 'none';
+        if (typeof window.switchSection === 'function') {
+          window.switchSection('account');
+        } else {
+          document.querySelector('.nav-link[data-section="account"]')?.click();
+        }
+        const actions = document.getElementById('nurseAccMainActions');
+        const changeBtn = document.getElementById('nurseChangeCredBtn');
+        if (actions) {
+          actions.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          actions.classList.add('cw-nurse-onboard-pulse');
+          setTimeout(() => actions.classList.remove('cw-nurse-onboard-pulse'), 3200);
+        }
+        if (changeBtn) changeBtn.focus();
+      });
+
+      async function checkOnboarding() {
         try {
-          const res = await fetch(`${API}/api/auth/staff/send-change-otp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role: 'nurse', identifier: _forgotIdentifier, email: _forgotEmail })
+          if (localStorage.getItem(getDoneStorageKey()) === '1') return;
+          const idInfo = getNurseIdentifiers();
+          const qs = new URLSearchParams({
+            role: 'nurse',
+            identifier: idInfo.identifier,
+            email: idInfo.email
+          }).toString();
+          const res = await fetch(CW_API_BASE + '/api/auth/onboarding-status?' + qs, {
+            headers: getAuthHeaders()
           });
           const data = await res.json();
-          showStatus(data.ok ? '✅ OTP re-sent!' : (data.message || 'Failed'), data.ok ? 'success' : 'error');
-        } catch(e) { showStatus('Network error.', 'error'); }
-      });
+          if (data && data.ok && data.isFirstLogin) {
+            setPage(1);
+            snack.style.display = 'block';
+          } else if (data && data.ok && !data.isFirstLogin) {
+            sessionStorage.setItem('carewell_first_login', '0');
+            localStorage.setItem(getDoneStorageKey(), '1');
+          }
+        } catch (e) {
+          if (localStorage.getItem(getDoneStorageKey()) !== '1' && sessionStorage.getItem('carewell_first_login') === '1') {
+            setPage(1);
+            snack.style.display = 'block';
+          }
+        }
+      }
 
-      // Forgot back button
-      document.getElementById('nurseForgotBackBtn')?.addEventListener('click', resetAllFlows);
-    }
+      checkOnboarding();
+    })();
   </script>
 </body>
 </html>

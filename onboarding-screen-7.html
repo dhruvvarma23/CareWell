@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://accounts.google.com https://www.googleapis.com; script-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://care-well-1.onrender.com http://localhost:3000 http://127.0.0.1:3000 https://accounts.google.com https://www.googleapis.com; base-uri 'self'; frame-ancestors 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://accounts.google.com https://www.googleapis.com; script-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://carewell-oubd.onrender.com http://localhost:3000 http://127.0.0.1:3000 http://localhost:3001 http://127.0.0.1:3001 https://accounts.google.com https://www.googleapis.com; base-uri 'self'; frame-ancestors 'none';" />
   <title>CareWell - Authentication Gateway</title>
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="shortcut icon" type="image/png" href="Main_logo_transparent_img_screen7.png" />
@@ -430,29 +430,34 @@
     .otp-v2 { color: #ff9d00; display: block; margin-top: 4px; font-size: clamp(18px, 4vw, 24px); }
     .otp-subtitle { color: #94a3b8; font-size: clamp(13px, 3vw, 15px); margin: 10px 0 0; }
 
-    /* Responsive OTP inputs — no absolute positioning, no overflow */
+    /* Responsive OTP inputs — centered relative wrapper for collapse & check icon */
     .otp-inputs-wrapper {
+      --box-w: clamp(48px, 15vw, 58px);
+      --gap: clamp(8px, 2.2vw, 12px);
+      position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
       margin-bottom: 28px;
       width: 100%;
-      overflow: hidden;
+      min-height: calc(var(--box-w) + 16px);
+      overflow: visible;
     }
 
     .otp-inputs {
       display: flex;
-      gap: clamp(6px, 2vw, 12px);
+      gap: var(--gap);
       justify-content: center;
+      align-items: center;
       width: 100%;
     }
     
     .otp-box {
-      width: clamp(44px, 16vw, 58px);
-      height: clamp(44px, 16vw, 58px);
+      width: var(--box-w);
+      height: var(--box-w);
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       color: #fff;
       font-size: clamp(18px, 4vw, 24px);
@@ -460,67 +465,73 @@
       text-align: center;
       outline: none;
       font-family: Inter, sans-serif;
-      transition: all 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, border-color 220ms ease, background-color 220ms ease, border-radius 320ms ease, box-shadow 260ms ease;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.25);
       padding: 0;
+      will-change: transform, opacity;
     }
 
     .otp-box:focus {
       border-color: #ff9d00;
-      background: rgba(255, 157, 0, 0.05);
-      transform: scale(1.08);
+      background: rgba(255, 157, 0, 0.07);
+      transform: scale(1.06);
     }
     .otp-box.pop {
       animation: popAnim 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     @keyframes popAnim {
       0% { transform: scale(1); }
-      50% { transform: scale(1.15); border-color: #ff9d00; }
-      100% { transform: scale(1); border-color: rgba(255, 255, 255, 0.08); }
+      50% { transform: scale(1.12); border-color: #ff9d00; }
+      100% { transform: scale(1); border-color: rgba(255, 255, 255, 0.14); }
     }
 
     /* Collapse Animation */
     .otp-inputs.collapsing .otp-box {
-      transition: all 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease, border-radius 420ms ease, border-color 320ms ease, background-color 320ms ease;
       opacity: 0;
     }
-    .otp-inputs.collapsing .otp-box:nth-child(1) { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1); opacity: 1; }
-    .otp-inputs.collapsing .otp-box:nth-child(2) { transform: translateX(calc(0.5 * (var(--box-w) + var(--gap)))) scale(0.5); }
-    .otp-inputs.collapsing .otp-box:nth-child(3) { transform: translateX(calc(-0.5 * (var(--box-w) + var(--gap)))) scale(0.5); }
-    .otp-inputs.collapsing .otp-box:nth-child(4) { transform: translateX(calc(-1.5 * (var(--box-w) + var(--gap)))) scale(0.5); }
+    .otp-inputs.collapsing .otp-box:nth-child(1) { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1.04); opacity: 1; color: transparent; }
+    .otp-inputs.collapsing .otp-box:nth-child(2) { transform: translateX(calc(0.5 * (var(--box-w) + var(--gap)))) scale(0.45); color: transparent; }
+    .otp-inputs.collapsing .otp-box:nth-child(3) { transform: translateX(calc(-0.5 * (var(--box-w) + var(--gap)))) scale(0.45); color: transparent; }
+    .otp-inputs.collapsing .otp-box:nth-child(4) { transform: translateX(calc(-1.5 * (var(--box-w) + var(--gap)))) scale(0.45); color: transparent; }
 
     /* Success Animation */
     .otp-inputs.success .otp-box:first-child {
+      transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1.1);
+      border-radius: 50%;
       border-color: #10b981;
-      background: rgba(16, 185, 129, 0.15);
-      box-shadow: 0 0 24px rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.2);
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
       color: transparent;
-      animation: pulseSuccess 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      opacity: 1;
+      animation: pulseSuccess 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes pulseSuccess {
-      0% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(0.8); }
-      50% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1.15); }
-      100% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1); }
+      0% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(0.88); }
+      55% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1.16); }
+      100% { transform: translateX(calc(1.5 * (var(--box-w) + var(--gap)))) scale(1.06); }
     }
 
     .otp-check-icon {
       position: absolute;
       width: 28px;
       height: 28px;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      inset: 0;
+      margin: auto;
       z-index: 10;
       pointer-events: none;
       opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .otp-inputs.success ~ .otp-check-icon {
       opacity: 1;
+      transform: scale(1);
     }
     .otp-inputs.success ~ .otp-check-icon polyline {
       stroke-dasharray: 40;
       stroke-dashoffset: 40;
-      animation: drawCheck 400ms 200ms ease forwards;
+      animation: drawCheck 360ms 120ms ease forwards;
     }
     @keyframes drawCheck { to { stroke-dashoffset: 0; } }
 
@@ -586,22 +597,17 @@
           <span>Continue with Google</span>
         </a>
 
-        <button class="auth-btn secondary-action another-google-btn" type="button" aria-label="Continue other account">
+        <button class="auth-btn secondary-action another-google-btn" type="button" aria-label="Continue with Email">
           <span class="icon-circle"><img src="gmail_img.png" alt="" /></span>
-          <span>Continue other account</span>
+          <span>Continue with Email (OTP)</span>
         </button>
-
-        <a class="auth-btn apple-btn" href="#" aria-disabled="true" onclick="return false;" aria-label="Continue with Apple" hidden>
-          <span class="icon-circle apple-icon"><img src="screen7-apple-clean.png" alt="" /></span>
-          <span>Continue with Apple</span>
-        </a>
       </div>
 
       <div class="divider" aria-hidden="true">OR</div>
 
       <div class="login-block">
         <p>Already have an account?</p>
-        <a class="login-link" href="#" aria-disabled="true" onclick="return false;">Log In</a>
+        <a class="login-link" href="#" id="patientCredLoginBtn">Log In</a>
       </div>
 
       <div class="security" aria-label="Security and privacy notice">
@@ -611,15 +617,13 @@
     </section>
   </main>
 
+  <script src="carewell-config.js"></script>
   <script src="google-oauth.js" defer></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      const appleButton = document.querySelector('.apple-btn');
       const anotherGoogleButton = document.querySelector('.another-google-btn');
       const googleButton = document.querySelector('.auth-btn[href="google-auth.html"]');
-      const platform = navigator.userAgentData?.platform || navigator.platform || '';
-      const userAgent = navigator.userAgent || '';
-      const isAppleDevice = /Mac|iPhone|iPad|iPod/i.test(platform) || /iPhone|iPad|iPod|Macintosh/i.test(userAgent);
+      const patientCredLoginBtn = document.getElementById('patientCredLoginBtn');
       
       const ensureToastHost = () => {
         let host = document.getElementById('carewell-toast-host');
@@ -712,17 +716,38 @@
         const host = ensureToastHost();
         clearHost(host);
         
-        const API_BASE = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost' || window.location.protocol === 'file:') 
-          ? 'http://localhost:3000' 
-          : 'https://care-well-1.onrender.com';
+        const apiHosts = Array.isArray(window.CAREWELL_API_BASE_URLS) && window.CAREWELL_API_BASE_URLS.length
+          ? window.CAREWELL_API_BASE_URLS
+          : [(window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost' || window.location.protocol === 'file:')
+              ? 'http://localhost:3000'
+              : 'https://carewell-oubd.onrender.com'];
 
         const safeFetchJson = async (url, options) => {
-          const res = await fetch(API_BASE + url, options);
-          const text = await res.text();
-          let data = {};
-          try { data = JSON.parse(text); } catch(e) { console.error('Non-JSON response:', text); }
-          if (!res.ok) throw new Error(data.message || 'Server error. Please try again.');
-          return data;
+          let lastError = null;
+          for (const base of apiHosts) {
+            try {
+              const res = await fetch(String(base).replace(/\/$/, '') + url, Object.assign({ credentials: 'include' }, options));
+              const text = await res.text();
+              let data = {};
+              try { data = JSON.parse(text); } catch(e) {}
+              if (!res.ok) {
+                const err = new Error(data.message || `Server error (${res.status}). Please try again.`);
+                err.status = res.status;
+                if ([404, 405, 502, 503, 504].includes(res.status)) {
+                  lastError = err;
+                  continue;
+                }
+                throw err;
+              }
+              return data;
+            } catch (err) {
+              if (err && typeof err.status === 'number' && ![404, 405, 502, 503, 504].includes(err.status)) {
+                throw err;
+              }
+              lastError = err;
+            }
+          }
+          throw lastError || new Error('Server error. Please try again.');
         };
 
         host.style.pointerEvents = 'auto';
@@ -850,8 +875,8 @@
           snackbar.classList.add('otp-modal');
           snackbar.innerHTML = `
             <div class="otp-header">
-              <h2 class="otp-title">OTP Verification <span class="otp-v2"></span></h2>
-              <p class="otp-subtitle">Let's verify your number</p>
+              <h2 class="otp-title">Email OTP Verification <span class="otp-v2"></span></h2>
+              <p class="otp-subtitle">Enter the 4-digit code sent to <strong style="color:#0f172a;">${email.replace(/[<>&"']/g, '')}</strong></p>
             </div>
             
             <div class="otp-inputs-wrapper">
@@ -929,7 +954,7 @@
 
             input.addEventListener('paste', (e) => {
               e.preventDefault();
-              const pastedData = (e.clipboardData || window.clipboardData).getData('text').trim().replace(/\\D/g, '');
+              const pastedData = (e.clipboardData || window.clipboardData).getData('text').trim().replace(/\D/g, '');
               if (pastedData) {
                 for (let i = 0; i < inputs.length; i++) {
                   if (pastedData[i]) {
@@ -956,19 +981,31 @@
             wrapper.classList.add('collapsing');
 
             try {
-              await safeFetchJson('/api/auth/email/verify-otp', {
+              const verifyRes = await safeFetchJson('/api/auth/email/verify-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, otp })
               });
-              
+
+              if (verifyRes?.profile?.sessionToken) {
+                sessionStorage.setItem('carewellSessionToken', verifyRes.profile.sessionToken);
+                localStorage.setItem('carewellSessionToken', verifyRes.profile.sessionToken);
+              }
+              if (verifyRes?.profile) {
+                sessionStorage.setItem('userProfile', JSON.stringify(verifyRes.profile));
+                localStorage.setItem('userProfile', JSON.stringify(verifyRes.profile));
+              }
+
               // Success Animation
               setTimeout(() => {
                 wrapper.classList.add('success');
+                verifyBtn.textContent = 'Verified!';
+                verifyBtn.style.background = '#10b981';
+                verifyBtn.style.color = '#ffffff';
                 setTimeout(() => {
                   window.location.href = 'registration.html';
-                }, 1000);
-              }, 400); // Wait for collapse to finish
+                }, 900);
+              }, 380); // Wait for collapse to finish
               
             } catch (err) {
               // Failure Animation
@@ -978,7 +1015,7 @@
                 verifyBtn.textContent = err.message || 'Invalid OTP';
                 verifyBtn.style.background = '#ef4444';
                 verifyBtn.style.color = '#fff';
-                verifyBtn.disabled = false;
+                verifyBtn.disabled = true;
                 inputs.forEach(i => i.value = '');
                 setTimeout(() => {
                   wrapper.classList.remove('failure');
@@ -987,9 +1024,9 @@
                     verifyBtn.textContent = 'Verify';
                     verifyBtn.style.background = '#ff9d00';
                     verifyBtn.style.color = '#000';
-                  }, 2500);
-                }, 400);
-              }, 400);
+                  }, 1800);
+                }, 420);
+              }, 360);
             }
           };
         };
@@ -1003,15 +1040,6 @@
         });
       };
 
-      if (appleButton) {
-        // ALWAYS display apple button so user can see it! 
-        appleButton.hidden = false;
-        appleButton.addEventListener('click', (event) => {
-          event.preventDefault();
-          showAppleSnackbar();
-        });
-      }
-
       if (anotherGoogleButton) {
         anotherGoogleButton.addEventListener('click', (event) => {
           event.preventDefault();
@@ -1019,10 +1047,135 @@
         });
       }
 
+      if (patientCredLoginBtn) {
+        patientCredLoginBtn.addEventListener('click', (event) => {
+          event.preventDefault();
+          const host = ensureToastHost();
+          clearHost(host);
+          host.style.pointerEvents = 'auto';
+
+          const apiHosts = Array.isArray(window.CAREWELL_API_BASE_URLS) && window.CAREWELL_API_BASE_URLS.length
+            ? window.CAREWELL_API_BASE_URLS
+            : [(window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost' || window.location.protocol === 'file:')
+                ? 'http://localhost:3000'
+                : 'https://carewell-oubd.onrender.com'];
+
+          const card = document.createElement('div');
+          card.style.cssText = 'background:#ffffff;color:#0f172a;padding:32px 26px;border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,0.24);border:1px solid #e2e8f0;width:min(94vw,430px);font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:16px;';
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <h2 style="margin:0;font-family:Poppins,sans-serif;font-size:22px;font-weight:700;color:#0b4f8c;">Welcome Back</h2>
+                <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Sign in with your CareWell username &amp; password</p>
+              </div>
+              <button type="button" id="closeLoginModalBtn" style="background:none;border:none;font-size:28px;color:#64748b;cursor:pointer;line-height:1;">&times;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <input id="loginUsernameInput" type="text" placeholder="Username or email" autocomplete="username" style="width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1.5px solid #cbd5e1;font-size:15px;outline:none;" />
+              <div style="position:relative;">
+                <input id="loginPasswordInput" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:13px 40px 13px 14px;border-radius:12px;border:1.5px solid #cbd5e1;font-size:15px;outline:none;" />
+                <button type="button" id="toggleLoginPwBtn" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#64748b;">&#128065;</button>
+              </div>
+              <div id="loginErrorMsg" style="display:none;color:#dc2626;font-size:13px;font-weight:600;"></div>
+              <button type="button" id="submitCredLoginBtn" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#0b4f8c,#1d75c8);color:#fff;font-family:Poppins,sans-serif;font-size:15px;font-weight:600;cursor:pointer;">Sign In</button>
+            </div>
+          `;
+          host.appendChild(card);
+
+          card.querySelector('#closeLoginModalBtn').onclick = () => host.remove();
+          card.querySelector('#toggleLoginPwBtn').onclick = () => {
+            const inp = card.querySelector('#loginPasswordInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+          };
+
+          const doLogin = async () => {
+            const username = card.querySelector('#loginUsernameInput').value.trim();
+            const password = card.querySelector('#loginPasswordInput').value;
+            const errEl = card.querySelector('#loginErrorMsg');
+            const submitBtn = card.querySelector('#submitCredLoginBtn');
+            errEl.style.display = 'none';
+            if (!username || !password) {
+              errEl.textContent = 'Please enter both username and password.';
+              errEl.style.display = 'block';
+              return;
+            }
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing in...';
+            let lastErr = null;
+            for (const base of apiHosts) {
+              try {
+                const res = await fetch(`${String(base).replace(/\/$/, '')}/api/auth/patient/login`, {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                  const e = new Error(data.message || 'Invalid username or password.');
+                  e.status = res.status;
+                  if ([404, 405, 502, 503, 504].includes(res.status)) { lastErr = e; continue; }
+                  throw e;
+                }
+                if (data?.profile?.sessionToken) {
+                  sessionStorage.setItem('carewellSessionToken', data.profile.sessionToken);
+                  localStorage.setItem('carewellSessionToken', data.profile.sessionToken);
+                }
+                if (data?.profile) {
+                  sessionStorage.setItem('userProfile', JSON.stringify(data.profile));
+                  localStorage.setItem('userProfile', JSON.stringify(data.profile));
+                }
+                window.location.href = data?.profile?.registrationCompleted ? 'dashboard.html' : 'registration.html';
+                return;
+              } catch (err) {
+                if (err && typeof err.status === 'number' && ![404, 405, 502, 503, 504].includes(err.status)) {
+                  lastErr = err;
+                  break;
+                }
+                lastErr = err;
+              }
+            }
+            errEl.textContent = lastErr?.message || 'Unable to sign in right now.';
+            errEl.style.display = 'block';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+          };
+
+          card.querySelector('#submitCredLoginBtn').onclick = doLogin;
+          card.querySelector('#loginPasswordInput').addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') doLogin();
+          });
+          setTimeout(() => card.querySelector('#loginUsernameInput')?.focus(), 80);
+        });
+      }
+
       if (window.CareWellGoogleAuth && googleButton) {
         window.CareWellGoogleAuth.bindGoogleButton(googleButton, {
           onSuccess(profile) {
             window.location.href = 'registration.html';
+          },
+          onError(message, meta) {
+            if (meta && (meta.type === 'popup_closed' || meta.type === 'origin_blocked' || /unavailable|blocked|origin|Authorization/i.test(String(message || '')))) {
+              const host = ensureToastHost();
+              clearHost(host);
+              host.style.pointerEvents = 'auto';
+              const box = document.createElement('div');
+              box.style.cssText = 'background:#fff;color:#0f172a;padding:28px;border-radius:22px;box-shadow:0 24px 60px rgba(15,23,42,0.22);border:1px solid #e2e8f0;width:min(92vw,460px);font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:14px;';
+              box.innerHTML = '<div style="font-weight:700;font-size:19px;color:#0b4f8c;">Google Sign-In Blocked by Google OAuth?</div><div style="font-size:14px;line-height:1.55;color:#475569;">Google blocks OAuth popups on local URLs/unverified test accounts (<b>Access blocked: Authorization Error</b>). You can sign in instantly with your Gmail/Email using CareWell Email OTP instead.</div>';
+              const btnRow = document.createElement('div');
+              btnRow.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:4px;';
+              const cancelBtn = document.createElement('button');
+              cancelBtn.textContent = 'Close';
+              cancelBtn.style.cssText = 'padding:10px 16px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:600;cursor:pointer;';
+              cancelBtn.onclick = () => { host.remove(); };
+              const emailOtpBtn = document.createElement('button');
+              emailOtpBtn.textContent = 'Use Email OTP Instead';
+              emailOtpBtn.style.cssText = 'padding:10px 18px;border-radius:12px;border:none;background:#0b4f8c;color:#fff;font-weight:600;cursor:pointer;';
+              emailOtpBtn.onclick = () => showOtherAccountSnackbar();
+              btnRow.append(cancelBtn, emailOtpBtn);
+              box.appendChild(btnRow);
+              host.appendChild(box);
+            }
           },
         });
       }

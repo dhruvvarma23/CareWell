@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareWell — Complete Professional Registration</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #060b16;
+      --card-bg: #0f172a;
+      --border: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: rgba(255, 255, 255, 0.62);
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.16);
+      --accent-border: rgba(56, 189, 248, 0.42);
+      --accent-text: #7dd3fc;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+
+    body.role-nurse {
+      --accent: #db2777;
+      --accent-soft: rgba(219, 39, 119, 0.16);
+      --accent-border: rgba(244, 114, 182, 0.45);
+      --accent-text: #f9a8d4;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.1), transparent 34%),
+        var(--bg-deep);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+    body.role-nurse {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(219, 39, 119, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.08), transparent 34%),
+        var(--bg-deep);
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      height: 34px;
+      width: auto;
+    }
+    .secure-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 28, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .wizard-header {
+      padding: 20px 26px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .step-counter {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .progress-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #38bdf8);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+      width: 0%;
+    }
+    body.role-nurse .progress-fill {
+      background: linear-gradient(90deg, #db2777, #f472b6);
+    }
+
+    .wizard-body {
+      padding: 26px 26px 24px;
+    }
+    .cat-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+    .step-title {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .step-sub {
+      margin: 0 0 20px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .cw-input, .cw-textarea {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .cw-input:focus, .cw-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .cw-input[readonly] {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+      cursor: not-allowed;
+    }
+    .cw-textarea {
+      min-height: 100px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .opt-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .opt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .opt-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    @media (max-width: 600px) {
+      .opt-grid-2, .opt-grid-3, .opt-grid-4 { grid-template-columns: 1fr; }
+      .opt-grid-4.compact-grid { grid-template-columns: repeat(2, 1fr); }
+      .wizard-body, .wizard-header, .wizard-footer { padding-left: 16px; padding-right: 16px; }
+      .wizard-footer { flex-wrap: wrap; gap: 10px; }
+      .wizard-footer button { flex: 1 1 120px; min-height: 44px; }
+    }
+    @media (max-width: 380px) {
+      .opt-grid-4.compact-grid { grid-template-columns: 1fr; }
+      .choice-card { padding: 12px; }
+    }
+
+    .choice-card {
+      padding: 15px 14px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+    .choice-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .choice-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent-border);
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--accent-border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      background: rgba(255, 255, 255, 0.025);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .upload-zone.has-file {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.06);
+    }
+    .upload-preview-img {
+      max-width: 240px;
+      max-height: 150px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      object-fit: cover;
+      background: #020617;
+    }
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      border: none;
+    }
+
+    .disclaimer-box {
+      margin-top: 12px;
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 0.78rem;
+      color: #fef08a;
+      line-height: 1.5;
+    }
+
+    .err-msg {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .wizard-footer {
+      padding: 18px 26px 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 22px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.18s ease;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-submit {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 6px 22px rgba(16, 185, 129, 0.35);
+    }
+
+    .info-banner {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+    .info-banner.ok {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .info-banner.bad {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .cert-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 8px;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .review-grid { grid-template-columns: 1fr; } }
+    .review-box {
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .review-k { font-size: 0.7rem; color: var(--accent-text); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
+    .review-v { font-size: 0.86rem; color: #f8fafc; font-weight: 600; margin-top: 3px; word-break: break-word; }
+
+    .state-screen {
+      padding: 44px 28px;
+      text-align: center;
+    }
+    .state-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+    .state-icon.err {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    .state-icon.ok {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="index.html">
+      <img src="carewell_brand_transparent.png" alt="CareWell" onerror="this.onerror=null; this.src='favicon.png';" />
+      <span>CareWell Healthcare</span>
+    </a>
+    <div class="secure-pill" id="securePill">Secure One-Time Registration</div>
+  </div>
+
+  <div class="shell" id="appShell">
+    <div class="state-screen">
+      <div class="state-icon">...</div>
+      <h2 class="step-title">Verifying Your Temporary Registration Link</h2>
+      <p class="step-sub" style="margin-bottom:0;">Please wait while we validate your secure invitation token.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shell = document.getElementById('appShell');
+      const securePill = document.getElementById('securePill');
+      const params = new URLSearchParams(window.location.search);
+      const token = (params.get('token') || '').trim();
+
+      let currentRole = '';
+      let steps = [];
+      let stepIdx = 0;
+      let formData = {};
+      let sessionMeta = null;
+
+      function esc(v) {
+        return String(v || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function calcAge(dobStr) {
+        if (!dobStr) return null;
+        const b = new Date(dobStr);
+        if (isNaN(b.getTime())) return null;
+        const t = new Date();
+        let age = t.getFullYear() - b.getFullYear();
+        const m = t.getMonth() - b.getMonth();
+        if (m < 0 || (m === 0 && t.getDate() < b.getDate())) age--;
+        return age;
+      }
+
+      function readAndCompressImage(file, maxSizeMb, maxWidth) {
+        return new Promise((resolve, reject) => {
+          if (!file) return reject(new Error('No file selected.'));
+          if (file.size > maxSizeMb * 1024 * 1024) {
+            return reject(new Error('File size must be under ' + maxSizeMb + 'MB.'));
+          }
+          if (file.type === 'application/pdf') {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Unable to read PDF file.'));
+            reader.readAsDataURL(file);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const src = String(ev.target.result || '');
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxW = maxWidth || 900;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxW) {
+                  h = Math.round((h * maxW) / w);
+                  w = maxW;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.8));
+              } catch (e) {
+                resolve(src);
+              }
+            };
+            img.onerror = () => resolve(src);
+            img.src = src;
+          };
+          reader.onerror = () => reject(new Error('Unable to read image file.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderStateScreen({ icon, iconClass, title, message, buttonHref, buttonText }) {
+        shell.innerHTML = `
+          <div class="state-screen">
+            <div class="state-icon ${iconClass || ''}">${icon}</div>
+            <h2 class="step-title">${esc(title)}</h2>
+            <p class="step-sub" style="max-width:520px; margin:8px auto 22px;">${esc(message)}</p>
+            ${buttonHref ? `<a href="${esc(buttonHref)}" class="btn btn-primary" style="display:inline-block; text-decoration:none;">${esc(buttonText || 'Return to Home')}</a>` : ''}
+          </div>
+        `;
+      }
+
+      function buildDoctorSteps() {
+        return [
+          { key: 'name', type: 'text', category: 'Personal Information', title: 'Doctor Full Name', sub: 'Enter full legal name (without prefix).', placeholder: 'e.g. Rajesh Kulkarni', required: true, errMsg: 'Please enter the doctor full name.' },
+          { key: 'dob', type: 'dob', minAge: 22, category: 'Personal Information', title: 'Date of Birth & Age Verification', sub: 'Select birth date. Doctors must be at least 22 years old.', required: true, errMsg: 'Doctor must be at least 22 years old.' },
+          { key: 'gender', type: 'gender', category: 'Personal Information', title: 'Gender', sub: 'Select gender for medical staff registry.', required: true, errMsg: 'Please select gender.' },
+          { key: 'bloodGroup', type: 'bloodGroup', category: 'Personal Information', title: 'Blood Group', sub: 'Select blood group (optional, press Continue to skip).', required: false },
+          { key: 'phone', type: 'tel', category: 'Contact Details', title: 'Primary Contact Mobile Number', sub: '10-digit primary mobile number for clinical coordination.', placeholder: 'e.g. 9876543210', required: true, errMsg: 'Enter a valid 10-digit mobile number.' },
+          { key: 'altPhone', type: 'tel', category: 'Contact Details', title: 'Alternate Contact Number', sub: 'Secondary emergency contact number (optional, press Continue to skip).', placeholder: 'e.g. 9123456780', required: false },
+          { key: 'email', type: 'lockedEmail', category: 'Contact Details', title: 'Official Registered Email', sub: 'Pre-verified from your approved Stage 1 application and locked to your identity.', required: true },
+          { key: 'clinicName', type: 'text', category: 'Clinic Details', title: 'Clinic Name', sub: 'Name of the clinic or healthcare facility where you practice.', placeholder: 'e.g. Kulkarni Heart & Care Clinic', required: true, errMsg: 'Please enter the clinic name.' },
+          { key: 'clinicAddress', type: 'textarea', category: 'Clinic Details', title: 'Clinic Full Address', sub: 'Complete physical address of the clinic or consultation center.', placeholder: 'e.g. 12B, Linking Road, Bandra West, Mumbai - 400050', required: true, errMsg: 'Please enter the clinic address.' },
+          { key: 'nearestStation', type: 'text', category: 'Clinic Details', title: 'Nearest Metro / Railway Station', sub: 'Nearest metro, railway station, or landmark for patient navigation (optional).', placeholder: 'e.g. Bandra Railway Station (5 min walk)', required: false },
+          { key: 'homeVisit', type: 'homeVisit', category: 'Clinic Details', title: 'Home Visit Availability', sub: 'Do you offer home visit consultations for patients?', required: true, errMsg: 'Please select Yes or No for home visit availability.' },
+          { key: 'doctorPhoto', type: 'singleImage', fieldKey: 'doctorPhoto', maxMb: 5, category: 'Photos & Verification', title: 'Doctor Portrait Photograph', sub: 'Upload a clear professional portrait photograph.', required: true, errMsg: 'Please upload a doctor portrait photograph.' },
+          { key: 'clinicPhoto1', type: 'clinicPhoto', photoIndex: 0, category: 'Photos & Verification', title: 'Clinic Photo 1 (Facade / Entrance)', sub: 'Upload Clinic Photo 1 of 4 (Mandatory).', required: true, errMsg: 'Please upload Clinic Photo 1. All 4 clinic photos are mandatory.' },
+          { key: 'clinicPhoto2', type: 'clinicPhoto', photoIndex: 1, category: 'Photos & Verification', title: 'Clinic Photo 2 (Reception / Waiting)', sub: 'Upload Clinic Photo 2 of 4 (Mandatory).', required: true, errMsg: 'Please upload Clinic Photo 2. All 4 clinic photos are mandatory.' },
+          { key: 'clinicPhoto3', type: 'clinicPhoto', photoIndex: 2, category: 'Photos & Verification', title: 'Clinic Photo 3 (Consultation Room)', sub: 'Upload Clinic Photo 3 of 4 (Mandatory).', required: true, errMsg: 'Please upload Clinic Photo 3. All 4 clinic photos are mandatory.' },
+          { key: 'clinicPhoto4', type: 'clinicPhoto', photoIndex: 3, category: 'Photos & Verification', title: 'Clinic Photo 4 (Medical Equipment / Facility)', sub: 'Upload Clinic Photo 4 of 4 (Mandatory).', required: true, errMsg: 'Please upload Clinic Photo 4. All 4 clinic photos are mandatory.' },
+          { key: 'certificates', type: 'certificates', category: 'Photos & Verification', title: 'Qualification & Registration Certificates', sub: 'Upload medical degrees / registration certificates (Image or PDF, up to 10MB each).', required: true, errMsg: 'Please upload at least one medical qualification / registration certificate.' },
+          { key: 'experience', type: 'experience', roleType: 'doctor', category: 'Practice Details', title: 'Years of Experience', sub: 'Total completed years of post-graduation clinical practice.', placeholder: 'e.g. 5', required: true, errMsg: 'Enter valid years of experience.' },
+          { key: 'workingTime', type: 'workingTime', category: 'Practice Details', title: 'Clinic Working Hours', sub: 'Specify clinic operating hours (24 Hours or Custom Timing).', required: true, errMsg: 'Please specify valid clinic working hours.' },
+          { key: 'confirmation', type: 'confirmation', category: 'Final Review & Submit', title: 'Review & Submit Professional Details', sub: 'Verify all entered details carefully before submitting to the Head Administrator for final approval.', required: true }
+        ];
+      }
+
+      function buildNurseSteps() {
+        return [
+          { key: 'name', type: 'text', category: 'Personal Information', title: 'Nurse Full Name', sub: 'Enter full registered name.', placeholder: 'e.g. Ananya Sharma', required: true, errMsg: 'Please enter your full name.' },
+          { key: 'dob', type: 'dob', minAge: 18, category: 'Personal Information', title: 'Date of Birth & Age Verification', sub: 'Select birth date. Clinical nurses must be at least 18 years of age.', required: true, errMsg: 'Nurse must be at least 18 years old.' },
+          { key: 'bloodGroup', type: 'bloodGroup', category: 'Personal Information', title: 'Blood Group', sub: 'Select blood group for emergency registry (optional).', required: false },
+          { key: 'phone', type: 'tel', category: 'Contact Details', title: 'Primary Contact Mobile Number', sub: 'Primary 10-digit mobile contact number for coordination.', placeholder: 'e.g. 9876543210', required: true, errMsg: 'Please enter a valid 10-digit mobile number.' },
+          { key: 'altPhone', type: 'tel', category: 'Contact Details', title: 'Alternate Contact Number', sub: 'Secondary emergency contact number (optional, press Continue to skip).', placeholder: 'e.g. 9123456780', required: false },
+          { key: 'email', type: 'lockedEmail', category: 'Contact Details', title: 'Official Registered Email', sub: 'Pre-verified from your approved Stage 1 application and locked to your identity.', required: true },
+          { key: 'role', type: 'nurseRole', category: 'Professional Qualifications', title: 'Nursing Role & Clinical Designation', sub: 'Select primary nursing designation or clinical title.', required: true, errMsg: 'Please select a nursing designation.' },
+          { key: 'specialties', type: 'specialties', category: 'Professional Qualifications', title: 'Clinical Expertise & Skills (Multi-Selection)', sub: 'Select all medical skills and procedures you are experienced in.', required: true, errMsg: 'Please select at least one clinical expertise skill.' },
+          { key: 'education', type: 'text', category: 'Professional Qualifications', title: 'Educational Qualification', sub: 'Highest nursing education or professional certification.', placeholder: 'e.g. B.Sc Nursing / GNM Diploma', required: true, errMsg: 'Please enter educational qualification.' },
+          { key: 'experience', type: 'experience', roleType: 'nurse', category: 'Professional Qualifications', title: 'Clinical Experience (Years)', sub: 'Total completed years of professional nursing practice.', placeholder: 'e.g. 4', required: true, errMsg: 'Please enter valid years of experience.' },
+          { key: 'workTime', type: 'workTime', category: 'Duty & Availability', title: 'Work Shift & Duty Hours', sub: 'Select regular work shift preference for patient assignments.', required: true, errMsg: 'Please select a work shift.' },
+          { key: 'fullAddress', type: 'textarea', category: 'Location & Address', title: 'Complete Residential & Service Address', sub: 'Enter full residential address (Flat/House No, Building, Street, Landmark, City & Pincode).', placeholder: 'e.g. Flat 304, Shanti Heights, M.G. Road, Bandra West, Mumbai - 400050', required: true, errMsg: 'Please enter complete full address.' },
+          { key: 'place', type: 'text', category: 'Location & Address', title: 'Primary Service Area & Region', sub: 'City or district where you are available for duty.', placeholder: 'e.g. Bandra West, Mumbai', required: true, errMsg: 'Please enter the service area / city.' },
+          { key: 'nearestStation', type: 'text', category: 'Location & Address', title: 'Nearest Metro / Railway Station', sub: 'Nearest metro, railway station, or major transit landmark (optional).', placeholder: 'e.g. Dadar Railway Station (5 min walk)', required: false },
+          { key: 'homeVisit', type: 'homeVisit', category: 'Duty & Availability', title: 'Home Visit / Bedside Care Availability', sub: 'Do you provide home visits / home bedside care for patients?', required: true, errMsg: 'Please select Yes or No for home visit availability.' },
+          { key: 'reference', type: 'reference', category: 'Background & Reference', title: 'Reference / Referred By', sub: 'Specify if referred by a doctor, hospital partner, CareWell staff, or direct applicant (optional).', required: false },
+          { key: 'photo', type: 'singleImage', fieldKey: 'photo', maxMb: 5, category: 'Identity & KYC Verification', title: 'Nurse Portrait Photograph', sub: 'Upload a clear professional portrait photograph.', required: true, errMsg: 'Please upload your portrait photograph.' },
+          { key: 'aadhaarPhoto', type: 'kycDoc', fieldKey: 'aadhaarPhoto', docLabel: 'Aadhaar Card', disclaimer: 'Manual Verification Disclaimer: Since nurse verification is conducted manually by CareWell administrative officials, the uploaded Aadhaar Card document will be verified against official identification records.', category: 'Identity & KYC Verification', title: 'Aadhaar Card Document (Photo Upload)', sub: 'Upload clear photo / scan of your original Aadhaar Card.', required: true, errMsg: 'Please upload Aadhaar Card document photo.' },
+          { key: 'panPhoto', type: 'kycDoc', fieldKey: 'panPhoto', docLabel: 'PAN Card', disclaimer: 'Manual Verification Disclaimer: The uploaded PAN Card will be verified manually. Make sure the name on the PAN matches your Aadhaar document.', category: 'Identity & KYC Verification', title: 'PAN Card Document (Photo Upload)', sub: 'Upload clear photo / scan of your original PAN Card.', required: true, errMsg: 'Please upload PAN Card document photo.' },
+          { key: 'certificates', type: 'certificates', category: 'Identity & KYC Verification', title: 'Medical Degree & Registration License', sub: 'Attach degree diploma, State Nursing Council registration, or certifications (Image or PDF, up to 10MB).', required: true, errMsg: 'Please attach at least one nursing degree or license certificate.' },
+          { key: 'confirmation', type: 'confirmation', category: 'Final Review & Submit', title: 'Review & Submit Professional Details', sub: 'Verify all entered details carefully before submitting to the Head Administrator for final approval.', required: true }
+        ];
+      }
+
+      function renderStep() {
+        const step = steps[stepIdx];
+        const total = steps.length;
+        const pct = Math.round(((stepIdx + 1) / total) * 100);
+        const roleLabel = currentRole === 'doctor' ? 'Doctor Stage 2 Completion' : 'Nurse Stage 2 Completion';
+
+        let bodyHtml = '';
+
+        if (step.type === 'text') {
+          const val = formData[step.key] || '';
+          bodyHtml = `<input id="stepInput" class="cw-input" type="text" value="${esc(val)}" placeholder="${esc(step.placeholder || '')}" />`;
+        } else if (step.type === 'textarea') {
+          const val = formData[step.key] || '';
+          bodyHtml = `<textarea id="stepInput" class="cw-textarea" placeholder="${esc(step.placeholder || '')}">${esc(val)}</textarea>`;
+        } else if (step.type === 'tel') {
+          const val = formData[step.key] || '';
+          bodyHtml = `<input id="stepInput" class="cw-input" type="tel" maxlength="10" inputmode="numeric" value="${esc(val)}" placeholder="${esc(step.placeholder || '')}" />`;
+        } else if (step.type === 'lockedEmail') {
+          bodyHtml = `
+            <input class="cw-input" type="email" readonly value="${esc(formData.email || '')}" />
+            <div class="info-banner ok">
+              Verified &amp; locked to your approved initial registration email. Your Staff ID and login credentials will be sent here after final approval.
+            </div>
+          `;
+        } else if (step.type === 'dob') {
+          const curDob = formData.dob || '';
+          const curAge = calcAge(curDob);
+          const maxDate = new Date().toISOString().split('T')[0];
+          const ok = curAge !== null && curAge >= step.minAge;
+          bodyHtml = `
+            <input id="dobInput" class="cw-input" type="date" max="${maxDate}" value="${esc(curDob)}" />
+            <div id="dobBadge" class="info-banner ${curAge === null ? '' : ok ? 'ok' : 'bad'}">
+              ${curAge === null
+                ? 'Please select your birth date to verify minimum age (' + step.minAge + '+ years).'
+                : ok
+                  ? 'Calculated Age: <strong>' + curAge + ' Years</strong> (Eligible)'
+                  : 'Calculated Age: <strong>' + curAge + ' Years</strong> &mdash; Minimum required age is ' + step.minAge + ' years.'}
+            </div>
+          `;
+        } else if (step.type === 'gender') {
+          const cur = formData.gender || '';
+          const genders = ['Female', 'Male', 'Other'];
+          bodyHtml = `
+            <div class="opt-grid-3">
+              ${genders.map(g => `
+                <div class="choice-card ${cur === g ? 'selected' : ''}" data-pick="gender" data-val="${g}" style="text-align:center;">
+                  <div style="font-weight:700; font-size:0.98rem;">${g}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (step.type === 'bloodGroup') {
+          const cur = formData.bloodGroup || '';
+          const groups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+          bodyHtml = `
+            <div class="opt-grid-4 compact-grid">
+              ${groups.map(bg => `
+                <div class="choice-card ${cur === bg ? 'selected' : ''}" data-pick="bloodGroup" data-val="${bg}" style="text-align:center;">
+                  <div style="font-weight:800; font-size:1.05rem;">${bg}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (step.type === 'homeVisit') {
+          const cur = formData.homeVisit;
+          const isDoc = currentRole === 'doctor';
+          bodyHtml = `
+            <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:0.8rem; color:#fde68a; line-height:1.5;">
+              <strong style="color:#fbbf24; display:block; margin-bottom:3px;">&#9888; ${isDoc ? 'Doctor Home Visit Disclaimer' : 'Home Visit Disclaimer'}</strong>
+              ${isDoc
+                ? 'If you want to attend Patient Home Visits (<strong>&#8377;300 fixed consultation fee per visit</strong>), you <strong>must select "Yes, Available"</strong>. Only doctors who select Yes will be displayed to patients for home visit bookings.'
+                : 'Select <strong>"Yes, Available"</strong> if you want to receive patient home visit requests on the CareWell platform.'}
+            </div>
+            <div class="opt-grid-2">
+              <div class="choice-card ${cur === true ? 'selected' : ''}" data-pick="homeVisit" data-val="true">
+                <div style="font-weight:700; font-size:0.96rem;">Yes, Available</div>
+                <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Available for home visit patient care${isDoc ? ' (&#8377;300/visit)' : ''}</div>
+              </div>
+              <div class="choice-card ${cur === false ? 'selected' : ''}" data-pick="homeVisit" data-val="false">
+                <div style="font-weight:700; font-size:0.96rem;">No (Clinic / Facility Only)</div>
+                <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Consultations or care at center only</div>
+              </div>
+            </div>
+          `;
+        } else if (step.type === 'singleImage') {
+          const cur = formData[step.fieldKey] || '';
+          bodyHtml = `
+            <div class="upload-zone ${cur ? 'has-file' : ''}">
+              ${cur ? `<img src="${cur}" class="upload-preview-img" alt="Portrait Preview" />` : ''}
+              <div style="font-size:0.84rem; color:var(--text-muted);">
+                ${cur ? 'Portrait photograph attached cleanly.' : 'Select a clear JPG or PNG portrait image (Max ' + step.maxMb + 'MB).'}
+              </div>
+              <label class="upload-btn">
+                ${cur ? 'Replace Photo' : 'Choose Portrait Photo'}
+                <input type="file" id="singleImageInput" accept="image/*" style="display:none;" />
+              </label>
+            </div>
+          `;
+        } else if (step.type === 'clinicPhoto') {
+          const photos = Array.isArray(formData.clinicPhotos) ? formData.clinicPhotos : [];
+          const cur = photos[step.photoIndex] || '';
+          bodyHtml = `
+            <div class="upload-zone ${cur ? 'has-file' : ''}">
+              ${cur ? `<img src="${cur}" class="upload-preview-img" alt="Clinic Photo" />` : ''}
+              <div style="font-size:0.84rem; color:var(--text-muted);">
+                ${cur ? 'Clinic Photo #' + (step.photoIndex + 1) + ' uploaded.' : 'Mandatory photo ' + (step.photoIndex + 1) + ' of 4 (Max 5MB).'}
+              </div>
+              <label class="upload-btn">
+                ${cur ? 'Change Photo #' + (step.photoIndex + 1) : 'Upload Clinic Photo #' + (step.photoIndex + 1)}
+                <input type="file" id="clinicPhotoInput" accept="image/*" style="display:none;" />
+              </label>
+            </div>
+          `;
+        } else if (step.type === 'kycDoc') {
+          const cur = formData[step.fieldKey] || '';
+          const isPdf = cur.startsWith('data:application/pdf');
+          bodyHtml = `
+            <div class="upload-zone ${cur ? 'has-file' : ''}">
+              ${cur ? (isPdf
+                ? `<div class="info-banner ok" style="margin:0;">PDF Document Attached (${esc(step.docLabel)})</div>`
+                : `<img src="${cur}" class="upload-preview-img" alt="${esc(step.docLabel)}" />`) : ''}
+              <div style="font-size:0.84rem; color:var(--text-muted);">
+                ${cur ? esc(step.docLabel) + ' uploaded successfully.' : 'Upload clear photo or PDF of your original ' + esc(step.docLabel) + '.'}
+              </div>
+              <label class="upload-btn">
+                ${cur ? 'Replace ' + esc(step.docLabel) : 'Upload ' + esc(step.docLabel)}
+                <input type="file" id="kycDocInput" accept="image/*,application/pdf" style="display:none;" />
+              </label>
+            </div>
+            <div class="disclaimer-box">
+              <span>&#9888;&#65039;</span>
+              <div>${esc(step.disclaimer)}</div>
+            </div>
+          `;
+        } else if (step.type === 'certificates') {
+          const certs = Array.isArray(formData.certificates) ? formData.certificates : [];
+          bodyHtml = `
+            <div id="certList">
+              ${certs.map((c, idx) => `
+                <div class="cert-row">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:0.86rem; color:#fff;">${esc(c.name || 'Certificate ' + (idx + 1))}</div>
+                    ${c.description ? `<div style="font-size:0.74rem; color:var(--text-muted);">${esc(c.description)}</div>` : ''}
+                  </div>
+                  <button type="button" class="btn btn-ghost" data-rm-cert="${idx}" style="padding:6px 12px; font-size:0.76rem;">Remove</button>
+                </div>
+              `).join('')}
+            </div>
+            <div class="upload-zone" style="margin-top:8px;">
+              <input id="certNameInput" class="cw-input" type="text" placeholder="Certificate Title (e.g. MBBS / MD / B.Sc Nursing Registration)" />
+              <input id="certDescInput" class="cw-input" type="text" placeholder="Issuing Council / Registration No. (Optional)" />
+              <label class="upload-btn">
+                + Attach Certificate File (Image or PDF, Max 10MB)
+                <input type="file" id="certFileInput" accept="image/*,application/pdf" style="display:none;" />
+              </label>
+            </div>
+          `;
+        } else if (step.type === 'experience') {
+          const cur = formData.experience !== undefined ? String(formData.experience) : '';
+          const age = calcAge(formData.dob);
+          const maxExpHint = (step.roleType === 'doctor' && age !== null && age >= 22)
+            ? 'Maximum allowed based on DOB: ' + Math.max(0, age - 22) + ' years.'
+            : 'Enter 0 if fresher or newly registered.';
+          bodyHtml = `
+            <input id="stepInput" class="cw-input" type="number" min="0" max="70" value="${esc(cur)}" placeholder="${esc(step.placeholder || '')}" />
+            <div class="info-banner">${esc(maxExpHint)}</div>
+          `;
+        } else if (step.type === 'workingTime') {
+          const mode = formData.workingMode || '24h';
+          const ws = formData.workStart || '09:00';
+          const we = formData.workEnd || '21:00';
+          bodyHtml = `
+            <div class="opt-grid-2" style="margin-bottom:14px;">
+              <div class="choice-card ${mode === '24h' ? 'selected' : ''}" data-workmode="24h">
+                <div style="font-weight:700;">24 Hours</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Round-the-clock / emergency clinic coverage</div>
+              </div>
+              <div class="choice-card ${mode === 'custom' ? 'selected' : ''}" data-workmode="custom">
+                <div style="font-weight:700;">Custom Clinic Timing</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Specify daily start and end time</div>
+              </div>
+            </div>
+            ${mode === 'custom' ? `
+              <div class="opt-grid-2">
+                <div>
+                  <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--accent-text); margin-bottom:6px;">START TIME *</label>
+                  <input id="workStartInput" class="cw-input" type="time" value="${esc(ws)}" />
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--accent-text); margin-bottom:6px;">END TIME *</label>
+                  <input id="workEndInput" class="cw-input" type="time" value="${esc(we)}" />
+                </div>
+              </div>
+            ` : ''}
+          `;
+        } else if (step.type === 'nurseRole') {
+          const cur = formData.workplaceType || '';
+          const roles = [
+            'Home Care Nurse',
+            'ICU / Critical Care',
+            'General Duty Nurse',
+            'Pediatric Nurse',
+            'Elderly / Geriatric Care',
+            'Post-Operative Care',
+            'Palliative Care'
+          ];
+          bodyHtml = `
+            <div class="opt-grid-2">
+              ${roles.map(r => `
+                <div class="choice-card ${cur === r ? 'selected' : ''}" data-pick="workplaceType" data-val="${esc(r)}">
+                  <div style="font-weight:700; font-size:0.88rem;">${esc(r)}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (step.type === 'specialties') {
+          const selected = Array.isArray(formData.specialties) ? formData.specialties : [];
+          const options = [
+            'ICU & Critical Care',
+            'Post-Operative Recovery',
+            'Elderly & Geriatric Care',
+            'Vitals & IV Therapy',
+            'Injections & Blood Sampling',
+            'Wound Dressing & Bedside Care',
+            'Mother, Infant & Child Care',
+            'Palliative & Cancer Care',
+            'Emergency & First Aid',
+            'Catheter & Tracheostomy Care'
+          ];
+          bodyHtml = `
+            <div style="font-size:0.78rem; color:var(--accent-text); font-weight:700; margin-bottom:10px;">
+              Selected Skills: <span id="specCount">${selected.length}</span>
+            </div>
+            <div class="opt-grid-2">
+              ${options.map(opt => {
+                const sel = selected.includes(opt);
+                return `
+                  <div class="choice-card ${sel ? 'selected' : ''}" data-spec="${esc(opt)}">
+                    <div style="font-weight:700; font-size:0.84rem;">${sel ? '&#10003; ' : ''}${esc(opt)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (step.type === 'workTime') {
+          const cur = formData.workTime || '';
+          const shifts = [
+            { val: 'Full Time (24x7)', sub: '24-Hour continuous or rotational patient care' },
+            { val: 'Day Shift (8 AM - 8 PM)', sub: 'Standard 12-hour daytime coverage' },
+            { val: 'Night Shift (8 PM - 8 AM)', sub: 'Overnight monitoring & bedside support' },
+            { val: 'Part Time / Flexible Shifts', sub: 'Custom on-demand hours' }
+          ];
+          bodyHtml = `
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${shifts.map(s => `
+                <div class="choice-card ${cur === s.val ? 'selected' : ''}" data-pick="workTime" data-val="${esc(s.val)}">
+                  <div style="font-weight:700; font-size:0.92rem;">${esc(s.val)}</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;">${esc(s.sub)}</div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (step.type === 'reference') {
+          const curType = formData.reference || 'Direct / Self Application';
+          const curNote = formData.refNote || '';
+          const refTypes = [
+            'Doctor Reference',
+            'CareWell Staff / Nurse',
+            'Hospital / Partner Clinic',
+            'Direct / Self Application'
+          ];
+          bodyHtml = `
+            <div class="opt-grid-2" style="margin-bottom:14px;">
+              ${refTypes.map(t => `
+                <div class="choice-card ${curType === t ? 'selected' : ''}" data-pick="reference" data-val="${esc(t)}">
+                  <div style="font-weight:700; font-size:0.84rem;">${esc(t)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--accent-text); margin-bottom:6px;">REFERRER DETAILS / CONTACT (OPTIONAL)</label>
+            <input id="refNoteInput" class="cw-input" type="text" value="${esc(curNote)}" placeholder="e.g. Dr. Kulkarni / Partner Clinic Name" />
+          `;
+        } else if (step.type === 'confirmation') {
+          const items = currentRole === 'doctor'
+            ? [
+                ['Full Name', 'Dr. ' + (formData.name || '')],
+                ['Date of Birth / Age', (formData.dob || '') + ' (' + (calcAge(formData.dob) ?? 'N/A') + ' yrs)'],
+                ['Gender / Blood Group', (formData.gender || '-') + (formData.bloodGroup ? ' • ' + formData.bloodGroup : '')],
+                ['Mobile / Alt Mobile', (formData.phone || '') + (formData.altPhone ? ' / ' + formData.altPhone : '')],
+                ['Registered Email', formData.email || ''],
+                ['Clinic Name', formData.clinicName || ''],
+                ['Clinic Address', formData.clinicAddress || ''],
+                ['Home Visit / Working Hours', (formData.homeVisit ? 'Yes' : 'No') + ' • ' + (formData.workingTime || '24 Hours')],
+                ['Experience / Photos', (formData.experience || '0') + ' yrs • 4 Clinic Photos • ' + ((formData.certificates || []).length) + ' Cert(s)']
+              ]
+            : [
+                ['Full Name', formData.name || ''],
+                ['Date of Birth / Age', (formData.dob || '') + ' (' + (calcAge(formData.dob) ?? 'N/A') + ' yrs)'],
+                ['Mobile / Alt Mobile', (formData.phone || '') + (formData.altPhone ? ' / ' + formData.altPhone : '')],
+                ['Registered Email', formData.email || ''],
+                ['Designation', formData.workplaceType || ''],
+                ['Skills', (formData.specialties || []).join(', ')],
+                ['Education / Experience', (formData.education || '') + ' • ' + (formData.experience || '0') + ' yrs'],
+                ['Shift / Home Visit', (formData.workTime || '') + ' • Home Visit: ' + (formData.homeVisit ? 'Yes' : 'No')],
+                ['Address & Service Area', (formData.fullAddress || '') + ' (' + (formData.place || '') + ')'],
+                ['KYC & Docs', 'Portrait + Aadhaar + PAN + ' + ((formData.certificates || []).length) + ' Cert(s)']
+              ];
+
+          bodyHtml = `
+            <div class="review-grid">
+              ${items.map(([k, v]) => `
+                <div class="review-box">
+                  <div class="review-k">${esc(k)}</div>
+                  <div class="review-v">${esc(v)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="info-banner ok">
+              Once you submit, this temporary completion link cannot be reused. The CareWell Head Administrator will inspect your submitted documents and grant final approval.
+            </div>
+          `;
+        }
+
+        shell.innerHTML = `
+          <div class="wizard-header">
+            <div class="header-row">
+              <div class="role-badge">${esc(roleLabel)}</div>
+              <div class="step-counter">Step ${stepIdx + 1} of ${total}</div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%;"></div>
+            </div>
+          </div>
+          <div class="wizard-body">
+            <div class="cat-label">${esc(step.category)}</div>
+            <h1 class="step-title">${esc(step.title)}${step.required && step.type !== 'confirmation' && step.type !== 'lockedEmail' ? ' *' : ''}</h1>
+            <p class="step-sub">${esc(step.sub)}</p>
+            <div>${bodyHtml}</div>
+            <div class="err-msg" id="stepErr"></div>
+          </div>
+          <div class="wizard-footer">
+            <button type="button" class="btn btn-ghost" id="prevBtn" ${stepIdx === 0 ? 'disabled' : ''}>&larr; Back</button>
+            <div style="display:flex; gap:10px; align-items:center;">
+              ${step.type === 'confirmation'
+                ? `<button type="button" class="btn btn-submit" id="finalSubmitBtn">Submit for Final Approval &rarr;</button>`
+                : `<button type="button" class="btn btn-primary" id="nextBtn">Continue &rarr;</button>`}
+            </div>
+          </div>
+        `;
+
+        bindStepEvents(step);
+      }
+
+      function showErr(msg) {
+        const el = document.getElementById('stepErr');
+        if (el) el.textContent = msg || '';
+      }
+
+      function bindStepEvents(step) {
+        const prevBtn = document.getElementById('prevBtn');
+        if (prevBtn) {
+          prevBtn.addEventListener('click', () => {
+            if (stepIdx > 0) {
+              stepIdx--;
+              renderStep();
+            }
+          });
+        }
+
+        const dobInput = document.getElementById('dobInput');
+        if (dobInput) {
+          dobInput.addEventListener('change', () => {
+            formData.dob = dobInput.value;
+            renderStep();
+          });
+        }
+
+        shell.querySelectorAll('[data-pick]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const key = el.getAttribute('data-pick');
+            let val = el.getAttribute('data-val');
+            if (val === 'true') val = true;
+            if (val === 'false') val = false;
+            formData[key] = val;
+            renderStep();
+          });
+        });
+
+        shell.querySelectorAll('[data-spec]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const val = el.getAttribute('data-spec');
+            const list = Array.isArray(formData.specialties) ? [...formData.specialties] : [];
+            const idx = list.indexOf(val);
+            if (idx >= 0) list.splice(idx, 1);
+            else list.push(val);
+            formData.specialties = list;
+            renderStep();
+          });
+        });
+
+        shell.querySelectorAll('[data-workmode]').forEach((el) => {
+          el.addEventListener('click', () => {
+            formData.workingMode = el.getAttribute('data-workmode');
+            renderStep();
+          });
+        });
+
+        const refNoteEl = document.getElementById('refNoteInput');
+        if (refNoteEl) {
+          refNoteEl.addEventListener('input', () => {
+            formData.refNote = refNoteEl.value;
+          });
+        }
+
+        const singleImg = document.getElementById('singleImageInput');
+        if (singleImg) {
+          singleImg.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              formData[step.fieldKey] = await readAndCompressImage(file, step.maxMb || 5, 900);
+              renderStep();
+            } catch (err) {
+              showErr(err.message);
+            }
+          });
+        }
+
+        const clinicPhotoInp = document.getElementById('clinicPhotoInput');
+        if (clinicPhotoInp) {
+          clinicPhotoInp.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              const dataUrl = await readAndCompressImage(file, 5, 960);
+              const arr = Array.isArray(formData.clinicPhotos) ? [...formData.clinicPhotos] : ['', '', '', ''];
+              arr[step.photoIndex] = dataUrl;
+              formData.clinicPhotos = arr;
+              renderStep();
+            } catch (err) {
+              showErr(err.message);
+            }
+          });
+        }
+
+        const kycDocInp = document.getElementById('kycDocInput');
+        if (kycDocInp) {
+          kycDocInp.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              formData[step.fieldKey] = await readAndCompressImage(file, 10, 1000);
+              renderStep();
+            } catch (err) {
+              showErr(err.message);
+            }
+          });
+        }
+
+        const certFileInp = document.getElementById('certFileInput');
+        if (certFileInp) {
+          certFileInp.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              const nameInp = document.getElementById('certNameInput');
+              const descInp = document.getElementById('certDescInput');
+              const dataUrl = await readAndCompressImage(file, 10, 1000);
+              const certs = Array.isArray(formData.certificates) ? [...formData.certificates] : [];
+              certs.push({
+                name: (nameInp && nameInp.value.trim()) || file.name.replace(/\.[^.]+$/, ''),
+                description: (descInp && descInp.value.trim()) || '',
+                file: dataUrl,
+                url: dataUrl
+              });
+              formData.certificates = certs;
+              renderStep();
+            } catch (err) {
+              showErr(err.message);
+            }
+          });
+        }
+
+        shell.querySelectorAll('[data-rm-cert]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-rm-cert'));
+            const certs = Array.isArray(formData.certificates) ? [...formData.certificates] : [];
+            certs.splice(idx, 1);
+            formData.certificates = certs;
+            renderStep();
+          });
+        });
+
+        const nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            if (!validateCurrentStep(step)) return;
+            stepIdx++;
+            renderStep();
+          });
+        }
+
+        const finalBtn = document.getElementById('finalSubmitBtn');
+        if (finalBtn) {
+          finalBtn.addEventListener('click', handleFinalSubmit);
+        }
+      }
+
+      function validateCurrentStep(step) {
+        showErr('');
+
+        if (step.type === 'text' || step.type === 'textarea') {
+          const inp = document.getElementById('stepInput');
+          const val = inp ? inp.value.trim() : '';
+          if (step.required && !val) {
+            showErr(step.errMsg || 'This field is required.');
+            return false;
+          }
+          formData[step.key] = val;
+          return true;
+        }
+
+        if (step.type === 'tel') {
+          const inp = document.getElementById('stepInput');
+          const raw = inp ? inp.value.trim() : '';
+          const digits = raw.replace(/\D/g, '');
+          if (step.required && digits.length !== 10) {
+            showErr(step.errMsg || 'Enter a valid 10-digit mobile number.');
+            return false;
+          }
+          if (!step.required && raw && digits.length !== 10) {
+            showErr('Alternate phone number must be 10 digits or left blank.');
+            return false;
+          }
+          if (step.key === 'altPhone' && digits && formData.phone && digits === String(formData.phone).replace(/\D/g, '')) {
+            showErr('Alternate contact number cannot be the same as primary contact number.');
+            return false;
+          }
+          formData[step.key] = digits;
+          return true;
+        }
+
+        if (step.type === 'dob') {
+          const age = calcAge(formData.dob);
+          if (!formData.dob || age === null || age < step.minAge) {
+            showErr(step.errMsg);
+            return false;
+          }
+          formData.age = age;
+          return true;
+        }
+
+        if (step.type === 'gender') {
+          if (!formData.gender) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'homeVisit') {
+          if (formData.homeVisit !== true && formData.homeVisit !== false) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'singleImage') {
+          if (!formData[step.fieldKey]) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'clinicPhoto') {
+          const photos = Array.isArray(formData.clinicPhotos) ? formData.clinicPhotos : [];
+          if (!photos[step.photoIndex]) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'kycDoc') {
+          if (!formData[step.fieldKey]) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'certificates') {
+          if (!Array.isArray(formData.certificates) || formData.certificates.length === 0) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'experience') {
+          const inp = document.getElementById('stepInput');
+          const raw = inp ? inp.value.trim() : '';
+          if (raw === '' || isNaN(Number(raw)) || Number(raw) < 0) {
+            showErr(step.errMsg);
+            return false;
+          }
+          const exp = Number(raw);
+          if (step.roleType === 'doctor') {
+            const age = calcAge(formData.dob);
+            if (age !== null && age >= 22 && exp > age - 22) {
+              showErr('Doctor experience (' + exp + ' yrs) cannot exceed age minus 22 (' + (age - 22) + ' yrs max).');
+              return false;
+            }
+          }
+          formData.experience = String(exp);
+          return true;
+        }
+
+        if (step.type === 'workingTime') {
+          const mode = formData.workingMode || '24h';
+          if (mode === 'custom') {
+            const ws = document.getElementById('workStartInput')?.value || '';
+            const we = document.getElementById('workEndInput')?.value || '';
+            if (!ws || !we || ws === we) {
+              showErr('Please choose valid distinct Start Time and End Time.');
+              return false;
+            }
+            formData.workingMode = 'custom';
+            formData.workStart = ws;
+            formData.workEnd = we;
+            formData.workingTime = ws + ' - ' + we;
+            formData.workingHours = formData.workingTime;
+          } else {
+            formData.workingMode = '24h';
+            formData.workStart = '';
+            formData.workEnd = '';
+            formData.workingTime = '24 Hours';
+            formData.workingHours = '24 Hours';
+          }
+          return true;
+        }
+
+        if (step.type === 'nurseRole') {
+          if (!formData.workplaceType) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'specialties') {
+          if (!Array.isArray(formData.specialties) || formData.specialties.length === 0) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'workTime') {
+          if (!formData.workTime) {
+            showErr(step.errMsg);
+            return false;
+          }
+          return true;
+        }
+
+        if (step.type === 'reference') {
+          if (!formData.reference) formData.reference = 'Direct / Self Application';
+          return true;
+        }
+
+        return true;
+      }
+
+      async function handleFinalSubmit() {
+        const btn = document.getElementById('finalSubmitBtn');
+        showErr('');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Submitting Details...';
+        }
+
+        try {
+          const res = await fetch('/api/contributions/registration-session/' + encodeURIComponent(token) + '/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(formData)
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            showErr(data.message || 'Unable to submit professional details.');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Submit for Final Approval ->';
+            }
+            return;
+          }
+
+          formData = {};
+          renderStateScreen({
+            icon: '&#10003;',
+            iconClass: 'ok',
+            title: 'Professional Details Submitted!',
+            message: 'Thank you. Your complete ' + (currentRole === 'doctor' ? 'Doctor' : 'Nurse') + ' registration profile has been submitted to the CareWell Head Administrator for final verification. Once approved, you will receive your official Staff ID and login credentials at your registered email.',
+            buttonHref: 'index.html',
+            buttonText: 'Back to CareWell Home'
+          });
+        } catch (err) {
+          showErr('Network error while submitting: ' + err.message);
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Submit for Final Approval ->';
+          }
+        }
+      }
+
+      async function init() {
+        if (!token) {
+          renderStateScreen({
+            icon: '!',
+            iconClass: 'err',
+            title: 'Missing Registration Token',
+            message: 'This page requires a valid temporary link from your CareWell Stage 1 approval email.',
+            buttonHref: 'index.html',
+            buttonText: 'Go to Home Page'
+          });
+          return;
+        }
+
+        try {
+          const res = await fetch('/api/contributions/registration-session/' + encodeURIComponent(token));
+          const data = await res.json();
+          if (!res.ok || !data.success || !data.session) {
+            renderStateScreen({
+              icon: '!',
+              iconClass: 'err',
+              title: data.code === 'LINK_EXPIRED' ? 'Temporary Link Expired' : 'Registration Link Unavailable',
+              message: data.message || 'This registration link is invalid, expired, or has already been used.',
+              buttonHref: 'index.html',
+              buttonText: 'Return to CareWell Home'
+            });
+            return;
+          }
+
+          sessionMeta = data.session;
+          currentRole = sessionMeta.role === 'doctor' ? 'doctor' : 'nurse';
+          if (currentRole === 'nurse') document.body.classList.add('role-nurse');
+
+          securePill.textContent = 'Valid until ' + new Date(sessionMeta.expiresAt).toLocaleString('en-IN');
+
+          formData = {
+            role: currentRole,
+            name: sessionMeta.name || '',
+            email: sessionMeta.email || '',
+            phone: String(sessionMeta.phone || '').replace(/\D/g, '').slice(-10),
+            place: sessionMeta.place || '',
+            workplaceType: sessionMeta.workplaceType || (currentRole === 'nurse' ? 'Home Care Nurse' : ''),
+            clinicName: sessionMeta.clinicName || '',
+            clinicAddress: sessionMeta.clinicAddress || '',
+            workingHours: sessionMeta.workingHours || '24 Hours',
+            workingTime: sessionMeta.workingHours || '24 Hours',
+            workingMode: sessionMeta.workingHours && sessionMeta.workingHours !== '24 Hours' ? 'custom' : '24h',
+            experience: sessionMeta.experience || '',
+            specialty: sessionMeta.specialty || '',
+            shortDescription: sessionMeta.shortDescription || '',
+            photo: sessionMeta.photo || '',
+            doctorPhoto: currentRole === 'doctor' ? (sessionMeta.photo || '') : '',
+            clinicPhotos: currentRole === 'doctor' && sessionMeta.clinicPhoto ? [sessionMeta.clinicPhoto, '', '', ''] : ['', '', '', ''],
+            certificates: [],
+            specialties: [],
+            reference: 'Direct / Self Application'
+          };
+
+          steps = currentRole === 'doctor' ? buildDoctorSteps() : buildNurseSteps();
+          stepIdx = 0;
+          renderStep();
+        } catch (err) {
+          renderStateScreen({
+            icon: '!',
+            iconClass: 'err',
+            title: 'Connection Error',
+            message: 'Unable to verify your temporary registration link right now. Please try again shortly.',
+            buttonHref: 'index.html',
+            buttonText: 'Return to CareWell Home'
+          });
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+

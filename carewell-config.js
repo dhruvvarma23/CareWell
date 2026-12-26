@@ -1,5 +1,5 @@
 (function () {
-  const DEFAULT_PRODUCTION_API_BASE_URL = 'https://care-well-1.onrender.com';
+  const DEFAULT_PRODUCTION_API_BASE_URL = 'https://carewell-oubd.onrender.com';
   const hasDocument = typeof document !== 'undefined';
   const currentOrigin = typeof window !== 'undefined' ? String(window.location.origin || '').trim() : '';
   const explicit =
@@ -20,24 +20,23 @@
   const isFileOrigin = currentOrigin === 'null' || currentOrigin.startsWith('file:');
 
   if (isLocalOrigin) {
-    // Running locally — prefer current origin, then localhost fallbacks, then production
-    let isStaticServer = false;
+    // Prefer running backend API ports first; only prefer currentOrigin if served directly from backend (:3000 / :3001)
+    let isBackendPort = false;
     if (currentOrigin) {
       try {
         const url = new URL(currentOrigin);
-        // Exclude common static preview servers (like VS Code Live Server on 5500-5505) from being the API host
-        if (url.port && ['5500', '5501', '5502', '5503', '5504', '5505'].includes(url.port)) {
-          isStaticServer = true;
+        if (url.port && ['3000', '3001'].includes(url.port)) {
+          isBackendPort = true;
         }
       } catch (e) {}
     }
-    if (!isFileOrigin && currentOrigin && !isStaticServer) {
+    if (!isFileOrigin && currentOrigin && isBackendPort) {
       pushUnique(currentOrigin);
     }
-    pushUnique('http://127.0.0.1:3000');
     pushUnique('http://localhost:3000');
-    pushUnique('http://127.0.0.1:3001');
+    pushUnique('http://127.0.0.1:3000');
     pushUnique('http://localhost:3001');
+    pushUnique('http://127.0.0.1:3001');
     pushUnique(DEFAULT_PRODUCTION_API_BASE_URL);
   } else {
     // Running on production / deployed — prefer production URL, never add localhost
