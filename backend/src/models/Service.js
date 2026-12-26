@@ -26,6 +26,16 @@ const serviceSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    categoryLabel: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    clinicalNotes: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     serviceIcon: {
       type: String,
       default: "",
@@ -39,6 +49,20 @@ const serviceSchema = new mongoose.Schema(
       default: true,
     },
     isAvailable24x7: {
+      type: Boolean,
+      default: false,
+    },
+    ownerDoctorId: {
+      type: String,
+      default: "",
+      trim: true,
+      index: true,
+    },
+    isDoctorService: {
+      type: Boolean,
+      default: false,
+    },
+    isStandardConsultancy: {
       type: Boolean,
       default: false,
     },

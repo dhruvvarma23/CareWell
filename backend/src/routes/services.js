@@ -1,6 +1,7 @@
 const express = require("express");
 const { Service } = require("../models/Service");
 const { servicesCatalog } = require("../data/servicesCatalog");
+const { getCommissionConfig, calculateNurseServicePricing } = require("../utils/commission");
 
 const servicesRouter = express.Router();
 
@@ -14,15 +15,88 @@ async function ensureServicesSeeded() {
   }
 }
 
-// GET all services
+// GET all global platform services (Head Admin Panel)
 servicesRouter.get("/", async (req, res) => {
   try {
     await ensureServicesSeeded();
-    const services = await Service.find().sort({ createdAt: 1 });
-    return res.json({ success: true, services });
+    const doctorId = String(req.query?.doctorId || "").trim();
+    if (doctorId) {
+      const upperDoc = doctorId.toUpperCase();
+      let docServices = await Service.find({ ownerDoctorId: upperDoc }).sort({ isStandardConsultancy: -1, createdAt: 1 });
+      const hasConsultancy = docServices.some(s => s.isStandardConsultancy || /^consultanc/i.test(s.serviceName));
+      if (!hasConsultancy) {
+        const std = await Service.create({
+          serviceName: "Consultancy",
+          description: "Standard outpatient & video medical consultation, diagnosis, prescription review, and follow-up guidance.",
+          price: 500,
+          priceUnit: "Visit",
+          category: "General Consultation",
+          categoryLabel: "Standard Care",
+          clinicalNotes: "Standard CareWell Doctor Consultancy service",
+          serviceIcon: "clinic-consultation.svg",
+          isActive: true,
+          ownerDoctorId: upperDoc,
+          isDoctorService: true,
+          isStandardConsultancy: true,
+        });
+        docServices = [std, ...docServices];
+      }
+      return res.json({ success: true, services: docServices });
+    }
+    const [servicesRaw, cutConfig] = await Promise.all([
+      Service.find({ isDoctorService: { $ne: true } }).sort({ createdAt: 1 }).lean(),
+      getCommissionConfig(),
+    ]);
+    const services = servicesRaw.map((svc) => {
+      const pricing = calculateNurseServicePricing(svc.price, cutConfig);
+      return {
+        ...svc,
+        basePrice: pricing.basePrice,
+        cutPercent: pricing.cutPercent,
+        cutAmount: pricing.cutAmount,
+        finalPrice: pricing.finalPrice,
+      };
+    });
+    return res.json({
+      success: true,
+      nurseCutPercent: cutConfig.nurseCutPercent,
+      doctorCutPercent: cutConfig.doctorCutPercent,
+      services,
+    });
   } catch (error) {
     console.error("Failed to fetch services:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch services." });
+  }
+});
+
+// GET doctor-specific services (always ensures Standard Consultancy card exists)
+servicesRouter.get("/doctor", async (req, res) => {
+  try {
+    const rawId = String(req.query?.doctorId || "DEFAULT_DOC").trim();
+    const upperDoc = rawId.toUpperCase();
+    let docServices = await Service.find({ ownerDoctorId: upperDoc }).sort({ isStandardConsultancy: -1, createdAt: 1 });
+    const hasConsultancy = docServices.some(s => s.isStandardConsultancy || /^consultanc/i.test(s.serviceName));
+    if (!hasConsultancy) {
+      const std = await Service.create({
+        serviceName: "Consultancy",
+        description: "Standard outpatient & video medical consultation, diagnosis, prescription review, and follow-up guidance.",
+        price: 500,
+        priceUnit: "Visit",
+        category: "General Consultation",
+        categoryLabel: "Standard Care",
+        clinicalNotes: "Standard CareWell Doctor Consultancy service",
+        serviceIcon: "clinic-consultation.svg",
+        isActive: true,
+        ownerDoctorId: upperDoc,
+        isDoctorService: true,
+        isStandardConsultancy: true,
+      });
+      docServices = [std, ...docServices];
+    }
+    return res.json({ success: true, services: docServices });
+  } catch (error) {
+    console.error("Failed to fetch doctor services:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch doctor services." });
   }
 });
 
@@ -45,7 +119,21 @@ servicesRouter.post("/seed", async (req, res) => {
 // POST create service
 servicesRouter.post("/", async (req, res) => {
   try {
-    const { serviceName, description, price, priceUnit, category, serviceIcon, enrollDeveloper, isActive, isAvailable24x7 } = req.body;
+    const {
+      serviceName,
+      description,
+      price,
+      priceUnit,
+      category,
+      categoryLabel,
+      clinicalNotes,
+      serviceIcon,
+      enrollDeveloper,
+      isActive,
+      isAvailable24x7,
+      ownerDoctorId,
+      isDoctorService,
+    } = req.body;
 
     if (!serviceName || typeof serviceName !== "string" || !serviceName.trim()) {
       return res.status(400).json({ success: false, message: "Service name is required." });
@@ -60,16 +148,23 @@ servicesRouter.post("/", async (req, res) => {
       return res.status(400).json({ success: false, message: "Category is required." });
     }
 
+    const cleanOwner = ownerDoctorId ? String(ownerDoctorId).trim().toUpperCase() : "";
+
     const newService = new Service({
       serviceName: serviceName.trim(),
       description: description.trim(),
       price: Number(price),
       priceUnit: priceUnit ? String(priceUnit).trim() : "Visit",
       category: category.trim(),
+      categoryLabel: categoryLabel ? String(categoryLabel).trim() : "",
+      clinicalNotes: clinicalNotes ? String(clinicalNotes).trim() : "",
       serviceIcon: serviceIcon || "",
       enrollDeveloper: Boolean(enrollDeveloper),
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       isAvailable24x7: Boolean(isAvailable24x7),
+      ownerDoctorId: cleanOwner,
+      isDoctorService: Boolean(isDoctorService || cleanOwner),
+      isStandardConsultancy: false,
     });
 
     await newService.save();

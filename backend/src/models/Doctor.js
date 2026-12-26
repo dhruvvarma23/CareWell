@@ -42,8 +42,18 @@ const DoctorSchema = new mongoose.Schema({
   availability: { type: String },
   workingHours: { type: String },
   workingTime: { type: String },
+  loginCount: { type: Number, default: 0 },
+  firstLoginAt: { type: Date, default: null },
+  lastLoginAt: { type: Date, default: null },
+  firstLoginOnboardingCompleted: { type: Boolean, default: false },
+  tncAcceptedAt: { type: Date, default: null },
+  firstLoginOnboardingCompletedAt: { type: Date, default: null },
+  passwordChangedByUser: { type: Boolean, default: false },
+  passwordChangedAt: { type: Date, default: null },
   sessionToken: { type: String, trim: true },
-  sessionExpiresAt: { type: Date }
+  sessionExpiresAt: { type: Date },
+  totalEarnings: { type: Number, default: 0, min: 0 },
+  completedVisitsCount: { type: Number, default: 0, min: 0 }
 }, { timestamps: true, collection: 'doctors' });
 
 const Doctor = mongoose.models.Doctor || mongoose.model('Doctor', DoctorSchema);

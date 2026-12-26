@@ -3,11 +3,15 @@ const crypto = require("crypto");
 const { User } = require("../models/User");
 const Doctor = require("../models/Doctor");
 const Nurse = require("../models/Nurse");
+const { Deployment } = require("../models/Deployment");
+const { Service } = require("../models/Service");
+const { ServiceBooking } = require("../models/ServiceBooking");
 const { AssistanceRequest } = require("../models/AssistanceRequest");
 const { OtpVerification } = require("../models/OtpVerification");
 const { onlyDigits } = require("../utils/sanitize");
 const { isValidPhone, isValidEmail } = require("../utils/validators");
 const { sendMail, sendBrevoMail } = require("../services/mailService");
+const { ensureUserPatientCode } = require("../utils/patientCodeGenerator");
 
 const authRouter = express.Router();
 const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
@@ -27,9 +31,9 @@ function verifyPassword(password, salt, expectedHash) {
   }
 }
 
-function buildCookie(token) {
+function buildCookie(token, cookieName = "carewell_session") {
   const parts = [
-    `carewell_session=${encodeURIComponent(token)}`,
+    `${cookieName}=${encodeURIComponent(token)}`,
     "Path=/",
     "HttpOnly",
     `Max-Age=${SESSION_DAYS * 24 * 60 * 60}`,
@@ -126,6 +130,12 @@ function normalizeClientGoogleProfile(data = {}) {
 function sanitizeProfile(profile) {
   const provider = profile.authentication?.provider || profile.provider || "Phone";
   return {
+    id: profile._id,
+    username: profile.username || "",
+    patientCode: profile.patientCode || "",
+    hasPassword: Boolean(profile.passwordHash),
+    registrationStep: profile.registrationStep || 1,
+    registrationCompleted: Boolean(profile.registrationCompleted),
     googleUserId: profile.authentication?.googleId || profile.googleId || "",
     phoneNumber: profile.authentication?.phoneNumber || profile.phoneNumber || "",
     fullName: profile.authentication?.fullName || profile.fullName || "",
@@ -204,6 +214,7 @@ authRouter.post("/google/exchange", async (req, res) => {
       return res.status(500).json({ code: "SERVER_ERROR", message: "Unable to verify your account." });
     }
 
+    await ensureUserPatientCode(user);
     res.setHeader("Set-Cookie", buildCookie(sessionToken));
     return res.json({
       profile: sanitizeProfile(user),
@@ -267,7 +278,7 @@ authRouter.post("/phone/start", async (req, res) => {
         sessionExpiresAt,
         lastLogin: now,
         updatedAt: now,
-        registrationStep: 1,
+        registrationStep: matchedUser?.registrationStep || 1,
       },
       $setOnInsert: {
         createdAt: now,
@@ -346,9 +357,33 @@ const handleLoginAuth = async (req, res) => {
       ]
     });
 
+    // Auto-provision default Doctor_1 profile in MongoDB if not yet created and credentials match
+    if (!dbDoc && username === "Doctor_1" && password === "Doct_one") {
+      const existingA201 = await Doctor.findOne({ doctorId: "A-201" });
+      if (!existingA201) {
+        dbDoc = await Doctor.create({
+          doctorId: "A-201",
+          name: "Rahul Sharma",
+          username: "Doctor_1",
+          password: "Doct_one",
+          email: process.env.MAIL_TO || "carewellofficiall@gmail.com",
+          phone: "9876543210",
+          role: "Head Doctor",
+          specialty: "General Physician",
+          experience: "10",
+          clinicName: "CareWell Partner Clinic",
+          clinicAddress: "Nallasopara East",
+          homeVisit: true,
+          status: "Active",
+          registrationStage: "complete",
+          firstLoginOnboardingCompleted: true,
+        });
+      }
+    }
+
     if (dbDoc) {
       let isPasswordValid = (dbDoc.password === password);
-      if (!isPasswordValid && (username === "Doctor_1" || username === "head_doctor") && (password === "Doct_one" || verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH))) {
+      if (!isPasswordValid && username === "head_doctor" && verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) {
         isPasswordValid = true;
       }
 
@@ -358,12 +393,21 @@ const handleLoginAuth = async (req, res) => {
 
       const sessionToken = crypto.randomUUID();
       const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+      const now = new Date();
+      const prevLoginCount = Number(dbDoc.loginCount || 0);
+      const isFirstLogin = !Boolean(dbDoc.firstLoginOnboardingCompleted) && !dbDoc.tncAcceptedAt && prevLoginCount === 0;
 
       dbDoc.sessionToken = sessionToken;
       dbDoc.sessionExpiresAt = sessionExpiresAt;
+      dbDoc.loginCount = prevLoginCount + 1;
+      if (!dbDoc.firstLoginAt) dbDoc.firstLoginAt = now;
+      dbDoc.lastLoginAt = now;
       await dbDoc.save().catch(() => {});
 
-      res.setHeader("Set-Cookie", buildCookie(sessionToken));
+      res.setHeader("Set-Cookie", [
+        buildCookie(sessionToken, "carewell_session"),
+        buildCookie(sessionToken, "carewell_doctor_session"),
+      ]);
 
       const doctorEmail = dbDoc.email || process.env.MAIL_TO || "carewelldeveloperr@gmail.com";
       const doctorName = dbDoc.name ? (dbDoc.name.toLowerCase().startsWith("dr") ? dbDoc.name : `Dr. ${dbDoc.name}`) : "Doctor Profile";
@@ -374,23 +418,26 @@ const handleLoginAuth = async (req, res) => {
         email: doctorEmail,
         redirectUrl: "head-doctor-dashboard.html",
         sessionToken,
+        isFirstLogin,
+        passwordChangedByUser: Boolean(dbDoc.passwordChangedByUser),
         user: {
           doctorId: dbDoc.doctorId,
+          _id: String(dbDoc._id || ""),
+          username: dbDoc.username || dbDoc.doctorId,
           name: doctorName,
           role: dbDoc.role || "Doctor",
+          specialty: dbDoc.specialty || "General Physician",
+          experience: dbDoc.experience || "",
+          clinicName: dbDoc.clinicName || "",
+          clinicAddress: dbDoc.clinicAddress || "",
+          homeVisit: dbDoc.homeVisit === true,
           location: dbDoc.clinicAddress || dbDoc.clinicName || "Nallasopara East",
           avatar: dbDoc.doctorPhoto || dbDoc.photo || "head_doctor_avatar_2x.png",
           email: doctorEmail,
           phone: dbDoc.phone || "",
-          stats: {
-            totalPatients: "2,480",
-            totalAppointments: "1,240",
-            activeServices: "12",
-            rating: "4.8",
-            todayPatients: "24",
-            todayAppointments: "12",
-            weeklyTrend: "+12%"
-          }
+          isFirstLogin,
+          loginCount: dbDoc.loginCount || 1,
+          passwordChangedByUser: Boolean(dbDoc.passwordChangedByUser)
         }
       });
     }
@@ -413,12 +460,21 @@ const handleLoginAuth = async (req, res) => {
 
       const sessionToken = crypto.randomUUID();
       const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+      const now = new Date();
+      const prevLoginCount = Number(dbNurse.loginCount || 0);
+      const isFirstLogin = !Boolean(dbNurse.firstLoginOnboardingCompleted) && !dbNurse.tncAcceptedAt && prevLoginCount === 0;
 
       dbNurse.sessionToken = sessionToken;
       dbNurse.sessionExpiresAt = sessionExpiresAt;
+      dbNurse.loginCount = prevLoginCount + 1;
+      if (!dbNurse.firstLoginAt) dbNurse.firstLoginAt = now;
+      dbNurse.lastLoginAt = now;
       await dbNurse.save().catch(() => {});
 
-      res.setHeader("Set-Cookie", buildCookie(sessionToken));
+      res.setHeader("Set-Cookie", [
+        buildCookie(sessionToken, "carewell_session"),
+        buildCookie(sessionToken, "carewell_nurse_session"),
+      ]);
 
       const nurseEmail = dbNurse.email || "carewellofficiall@gmail.com";
       const nurseName = dbNurse.name || "Staff Nurse";
@@ -429,8 +485,11 @@ const handleLoginAuth = async (req, res) => {
         email: nurseEmail,
         redirectUrl: "nurse-dashboard.html",
         sessionToken,
+        isFirstLogin,
+        passwordChangedByUser: Boolean(dbNurse.passwordChangedByUser),
         user: {
           nurseId: dbNurse.nurseId,
+          username: dbNurse.username || dbNurse.nurseId,
           name: nurseName,
           role: dbNurse.role || dbNurse.specialty || "Staff Nurse",
           specialty: dbNurse.specialty || "Home Care Nurse",
@@ -442,38 +501,24 @@ const handleLoginAuth = async (req, res) => {
           workTime: dbNurse.workTime || "Full Time (24x7)",
           status: dbNurse.status || "Active",
           education: dbNurse.education || "B.Sc Nursing",
-          nearestStation: dbNurse.nearestStation || ""
+          nearestStation: dbNurse.nearestStation || "",
+          isFirstLogin,
+          loginCount: dbNurse.loginCount || 1,
+          passwordChangedByUser: Boolean(dbNurse.passwordChangedByUser)
         }
       });
     }
 
-    // Role 1 fallback: Doctor (username: Doctor_1, password: Doct_one)
-    if (username === "Doctor_1" || username === "head_doctor") {
-      const isValid = (username === "Doctor_1" && password === "Doct_one") ||
-                      (username === "head_doctor" && (password === "Doct_one" || verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)));
+    // Role 1 fallback: head_doctor admin alias only (Doctor_1 removed)
+    if (username === "head_doctor") {
+      const isValid = verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH);
       if (!isValid) {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
 
       let docRecord = null;
       try {
-        docRecord = await Doctor.findOne({ $or: [{ username: "Doctor_1" }, { username: "head_doctor" }] });
-        if (!docRecord) {
-          docRecord = await Doctor.create({
-            doctorId: "A-201",
-            name: "Dr. Doctor 1",
-            username: "Doctor_1",
-            password: "Doct_one",
-            role: "Medical Doctor",
-            specialty: "General Physician",
-            clinicAddress: "CareWell Clinic, Nallasopara East",
-            doctorPhoto: "head_doctor_avatar_2x.png",
-            email: process.env.MAIL_TO || "carewelldeveloperr@gmail.com",
-            phone: "+91 98765 43210",
-            status: "Active",
-            experience: "5"
-          });
-        }
+        docRecord = await Doctor.findOne({ username: "head_doctor" });
       } catch (dbErr) {
         console.warn("[AUTH] Doctor DB note:", dbErr.message);
       }
@@ -553,79 +598,195 @@ const handleLoginAuth = async (req, res) => {
 authRouter.post("/login", handleLoginAuth);
 authRouter.post("/doctor/login", handleLoginAuth);
 
-authRouter.get("/doctor/profile", async (req, res) => {
+async function buildDoctorProfilePayload(req, res) {
   try {
     const cookies = parseCookie(req.headers.cookie || "");
-    const token = String(req.headers["x-carewell-session"] || cookies.carewell_session || req.query?.token || "").trim();
+    const token = String(
+      req.headers["x-carewell-session"] ||
+        cookies.carewell_doctor_session ||
+        cookies.carewell_session ||
+        req.query?.token ||
+        ""
+    ).trim();
+    const queryDocId = String(req.query?.doctorId || "").trim().toUpperCase();
     let doc = null;
     if (token) {
       doc = await Doctor.findOne({ sessionToken: token }).lean().catch(() => null);
     }
+    if (!doc && queryDocId) {
+      doc = await Doctor.findOne({ doctorId: queryDocId }).lean().catch(() => null);
+    }
     if (!doc) {
       doc = await Doctor.findOne().sort({ updatedAt: -1 }).lean().catch(() => null);
     }
+    const docId = doc?.doctorId || queryDocId || "";
     const docName = doc?.name ? (doc.name.toLowerCase().startsWith("dr") ? doc.name : `Dr. ${doc.name}`) : "Doctor Profile";
+
+    let liveDeployments = [];
+    let doctorBookings = [];
+    let activeSvcCount = 1;
+    if (docId) {
+      liveDeployments = await Deployment.find({
+        $or: [
+          { doctorId: new RegExp(`^${docId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
+          ...(doc?._id ? [{ doctorDbId: String(doc._id) }] : []),
+        ],
+      }).lean().catch(() => []);
+      doctorBookings = await ServiceBooking.find({
+        bookingType: "doctor",
+        $or: [{ doctorId: docId }, { preferredDoctorId: docId }],
+      }).lean().catch(() => []);
+      const docServices = await Service.find({ ownerDoctorId: docId.toUpperCase() }).lean().catch(() => []);
+      if (docServices.length > 0) {
+        activeSvcCount = docServices.filter(s => s.isActive !== false).length;
+      }
+    }
+
+    const activeDeps = liveDeployments.filter(d => d.status === "Deployed");
+    const uniquePatients = new Set([
+      ...liveDeployments.map(d => String(d.patientCode || "").toUpperCase()),
+      ...doctorBookings.filter(b => b.paymentStatus === "Prepaid").map(b => String(b.patientCode || b.patientUserId || "").toUpperCase()),
+    ].filter(Boolean));
+    const uniqueTodayPatients = new Set(activeDeps.map(d => String(d.patientCode || "").toUpperCase()).filter(Boolean));
+    const prepaidUpcomingCount = doctorBookings.filter(b => b.status === "paid_awaiting_arrival").length;
+    const completedVisitsCount = doctorBookings.filter(b => b.status === "completed").length;
+    const rejectedVisitsCount = doctorBookings.filter(b => b.status === "doctor_rejected" || b.status === "cancelled").length;
+
     return res.json({
       ok: true,
       doctor: {
-        doctorId: doc?.doctorId || "A-201",
+        doctorId: docId,
+        _id: doc?._id ? String(doc._id) : "",
+        username: doc?.username || docId,
         name: docName,
-        role: doc?.role || "Doctor",
-        location: doc?.clinicAddress || doc?.clinicName || "CareWell Clinic, Nallasopara East",
+        role: doc?.role || "Medical Doctor",
+        specialty: doc?.specialty || "General Physician",
+        experience: doc?.experience || "",
+        clinicName: doc?.clinicName || "",
+        clinicAddress: doc?.clinicAddress || "",
+        homeVisit: doc?.homeVisit === true,
+        totalEarnings: Number(doc?.totalEarnings || 0),
+        completedVisitsCount: Math.max(Number(doc?.completedVisitsCount || 0), completedVisitsCount),
+        prepaidUpcomingCount,
+        rejectedVisitsCount,
+        location: doc?.clinicAddress || doc?.clinicName || "CareWell Partner Clinic",
         avatar: doc?.doctorPhoto || doc?.photo || "head_doctor_avatar_2x.png",
-        email: doc?.email || "doctor@carewell.com",
-        phone: doc?.phone || "+91 98765 43210",
+        email: doc?.email || "",
+        phone: doc?.phone || "",
         stats: {
-          totalPatients: "2,480",
-          totalAppointments: "1,240",
-          activeServices: "12",
+          totalPatients: String(uniquePatients.size),
+          totalAppointments: String(liveDeployments.length + doctorBookings.filter(b => b.paymentStatus === "Prepaid" || b.status === "doctor_accepted").length),
+          activeServices: String(activeSvcCount),
           rating: "4.8",
-          todayPatients: "24",
-          todayAppointments: "12",
-          weeklyTrend: "+12%"
+          todayPatients: String(uniqueTodayPatients.size + prepaidUpcomingCount),
+          todayAppointments: String(activeDeps.length + prepaidUpcomingCount),
+          weeklyTrend: (activeDeps.length + prepaidUpcomingCount) > 0 ? `${activeDeps.length + prepaidUpcomingCount} Active` : "Live"
         }
       }
     });
   } catch (err) {
     return res.status(500).json({ ok: false, message: "Error loading doctor profile." });
   }
-});
+}
 
-authRouter.get("/head-doctor/profile", async (req, res) => {
+authRouter.get("/doctor/profile", buildDoctorProfilePayload);
+authRouter.get("/head-doctor/profile", buildDoctorProfilePayload);
+
+function extractStaffSessionToken(req) {
+  const cookies = parseCookie(req.headers.cookie || "");
+  const authHeader = String(req.headers.authorization || "");
+  const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+  return String(
+    req.headers["x-carewell-session"] ||
+      bearer ||
+      req.query?.sessionToken ||
+      req.body?.sessionToken ||
+      cookies.carewell_session ||
+      ""
+  ).trim();
+}
+
+async function resolveStaffSessionRecord(req) {
+  const token = extractStaffSessionToken(req);
+  if (token) {
+    const doc = await Doctor.findOne({ sessionToken: token }).catch(() => null);
+    if (doc) return { record: doc, role: "doctor" };
+    const nurse = await Nurse.findOne({ sessionToken: token }).catch(() => null);
+    if (nurse) return { record: nurse, role: "nurse" };
+  }
+
+  const reqRole = String(req.query?.role || req.body?.role || "").toLowerCase();
+  const identifier = String(req.query?.identifier || req.body?.identifier || "").trim();
+  const email = String(req.query?.email || req.body?.email || "").trim().toLowerCase();
+  if (identifier || email) {
+    if (reqRole === "nurse") {
+      const nurse = await Nurse.findOne({
+        $or: [
+          ...(identifier ? [{ nurseId: identifier.toUpperCase() }, { username: identifier }] : []),
+          ...(email ? [{ email }] : []),
+        ],
+      }).catch(() => null);
+      if (nurse) return { record: nurse, role: "nurse" };
+    } else if (reqRole === "doctor") {
+      const doc = await Doctor.findOne({
+        $or: [
+          ...(identifier ? [{ doctorId: identifier.toUpperCase() }, { username: identifier }] : []),
+          ...(email ? [{ email }] : []),
+        ],
+      }).catch(() => null);
+      if (doc) return { record: doc, role: "doctor" };
+    }
+  }
+  return null;
+}
+
+authRouter.get("/onboarding-status", async (req, res) => {
   try {
-    const cookies = parseCookie(req.headers.cookie || "");
-    const token = String(req.headers["x-carewell-session"] || cookies.carewell_session || req.query?.token || "").trim();
-    let doc = null;
-    if (token) {
-      doc = await Doctor.findOne({ sessionToken: token }).lean().catch(() => null);
+    const resolved = await resolveStaffSessionRecord(req);
+    if (!resolved || !resolved.record) {
+      return res.json({ ok: true, showOnboarding: false, isFirstLogin: false });
     }
-    if (!doc) {
-      doc = await Doctor.findOne().sort({ updatedAt: -1 }).lean().catch(() => null);
-    }
-    const docName = doc?.name ? (doc.name.toLowerCase().startsWith("dr") ? doc.name : `Dr. ${doc.name}`) : "Doctor Profile";
+    const { record, role } = resolved;
+    const isFirstLogin =
+      !Boolean(record.firstLoginOnboardingCompleted) &&
+      !record.tncAcceptedAt &&
+      Number(record.loginCount || 1) <= 1;
     return res.json({
       ok: true,
-      doctor: {
-        doctorId: doc?.doctorId || "A-201",
-        name: docName,
-        role: doc?.role || "Doctor",
-        location: doc?.clinicAddress || doc?.clinicName || "CareWell Clinic, Nallasopara East",
-        avatar: doc?.doctorPhoto || doc?.photo || "head_doctor_avatar_2x.png",
-        email: doc?.email || "doctor@carewell.com",
-        phone: doc?.phone || "+91 98765 43210",
-        stats: {
-          totalPatients: "2,480",
-          totalAppointments: "1,240",
-          activeServices: "12",
-          rating: "4.8",
-          todayPatients: "24",
-          todayAppointments: "12",
-          weeklyTrend: "+12%"
-        }
-      }
+      role,
+      name: record.name || "",
+      email: record.email || "",
+      isFirstLogin,
+      showOnboarding: isFirstLogin,
+      loginCount: record.loginCount || 1,
+      passwordChangedByUser: Boolean(record.passwordChangedByUser),
+      tncAcceptedAt: record.tncAcceptedAt || null,
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, message: "Error loading doctor profile." });
+    return res.status(500).json({ ok: false, message: err.message });
+  }
+});
+
+authRouter.post("/complete-first-login", async (req, res) => {
+  try {
+    const resolved = await resolveStaffSessionRecord(req);
+    if (!resolved || !resolved.record) {
+      return res.status(401).json({ ok: false, message: "Active staff session not found." });
+    }
+    const { record } = resolved;
+    const now = new Date();
+    record.firstLoginOnboardingCompleted = true;
+    if (!record.tncAcceptedAt) record.tncAcceptedAt = now;
+    if (!record.firstLoginOnboardingCompletedAt) record.firstLoginOnboardingCompletedAt = now;
+    await record.save();
+
+    return res.json({
+      ok: true,
+      firstLoginOnboardingCompleted: true,
+      tncAcceptedAt: record.tncAcceptedAt,
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, message: err.message });
   }
 });
 
@@ -656,6 +817,7 @@ authRouter.get("/session", async (req, res) => {
       return res.status(401).json({ code: "UNAUTHENTICATED", message: "Not signed in." });
     }
 
+    await ensureUserPatientCode(user);
     return res.json({ profile: sanitizeProfile(user) });
   } catch (error) {
     return res.status(500).json({ code: "SERVER_ERROR", message: "Unable to restore session." });
@@ -903,6 +1065,65 @@ async function handleAssistanceRequest(req, res) {
 authRouter.post("/assistance/request", handleAssistanceRequest);
 authRouter.post("/assistance/callback-request", handleAssistanceRequest);
 
+authRouter.post("/patient/login", async (req, res) => {
+  try {
+    const rawIdentifier = String(req.body?.username || req.body?.identifier || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+
+    if (!rawIdentifier || !password) {
+      return res.status(400).json({ code: "VALIDATION_ERROR", message: "Please enter both username and password." });
+    }
+
+    const user = await User.findOne({
+      $or: [
+        { username: rawIdentifier },
+        { email: rawIdentifier },
+        { "authentication.email": rawIdentifier },
+      ],
+    });
+
+    if (!user || !user.passwordHash || !user.passwordSalt) {
+      return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid username or password." });
+    }
+
+    const derived = crypto.scryptSync(password, user.passwordSalt, 64).toString("hex");
+    const isMatch =
+      derived.length === user.passwordHash.length &&
+      crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(user.passwordHash, "hex"));
+
+    if (!isMatch) {
+      return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid username or password." });
+    }
+
+    const now = new Date();
+    const sessionToken = crypto.randomUUID();
+    const sessionExpiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+
+    const updatedUser = await User.findByIdAndUpdate(
+      user._id,
+      {
+        $set: {
+          sessionToken,
+          sessionExpiresAt,
+          lastLogin: now,
+          updatedAt: now,
+        },
+      },
+      { new: true }
+    ).lean();
+
+    res.setHeader("Set-Cookie", buildCookie(sessionToken));
+    return res.json({
+      ok: true,
+      profile: sanitizeProfile(updatedUser),
+      nextRoute: updatedUser.registrationCompleted ? "dashboard" : "registration",
+    });
+  } catch (error) {
+    console.error("patient login failed:", error);
+    return res.status(500).json({ code: "SERVER_ERROR", message: "Unable to sign in right now. Please try again." });
+  }
+});
+
 authRouter.post("/email/send-otp", async (req, res) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
@@ -910,13 +1131,12 @@ authRouter.post("/email/send-otp", async (req, res) => {
       return res.status(400).json({ code: "VALIDATION_ERROR", message: "Please enter a valid email address." });
     }
 
-    // Generate 4-digit OTP
-    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+    // Generate 4-digit OTP securely
+    const otp = String(crypto.randomInt(1000, 10000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
-    await OtpVerification.deleteMany({ email }); // clear old OTPs for this email
-    await OtpVerification.create({ email, otp, expiresAt });
-    console.log(`[AUTH] New OTP generated for ${email}: ${otp}`);
+    await OtpVerification.deleteMany({ email, purpose: { $in: ["auth", "", null] } }); // clear old OTPs for this email
+    await OtpVerification.create({ email, purpose: "auth", otp, expiresAt });
 
     const htmlMessage = `
       <div style="font-family: Arial, sans-serif; text-align: center;">
@@ -937,6 +1157,7 @@ authRouter.post("/email/send-otp", async (req, res) => {
         heading: "Verification Code",
         message: htmlMessage,
         text: `Your CareWell verification code is: ${otp}. It is valid for 5 minutes.`,
+        redactLogs: true,
       });
       return res.json({ ok: true, message: "OTP sent successfully." });
     } catch (mailErr) {
@@ -954,8 +1175,6 @@ authRouter.post("/email/verify-otp", async (req, res) => {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const otp = String(req.body?.otp || "").trim();
 
-    console.log(`[AUTH] Verify OTP request for ${email} with entered OTP '${otp}'`);
-
     if (!isValidEmail(email) || !otp) {
       return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid email or OTP." });
     }
@@ -967,11 +1186,8 @@ authRouter.post("/email/verify-otp", async (req, res) => {
     });
 
     if (!verificationRecord) {
-      console.warn(`[AUTH] Verify OTP failed: OTP '${otp}' not found or expired for ${email}`);
       return res.status(400).json({ code: "VALIDATION_ERROR", message: "Invalid or expired OTP." });
     }
-
-    console.log(`[AUTH] OTP '${otp}' verified successfully for ${email}`);
 
     // OTP is valid. Delete it so it can't be used again
     await OtpVerification.deleteOne({ _id: verificationRecord._id });
@@ -1408,8 +1624,8 @@ authRouter.post("/staff/verify-current-creds", async (req, res) => {
     // Compare passwords: check plain text, trimmed, and special system doctor/nurse passwords
     let isPasswordValid = (staff.password === currentPassword) || (String(staff.password || "").trim() === currentPassword);
     
-    if (!isPasswordValid && (staff.username === "Doctor_1" || staff.username === "head_doctor" || currentUsername === "Doctor_1" || currentUsername === "head_doctor")) {
-      if (currentPassword === "Doct_one" || verifyPassword(currentPassword, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) {
+    if (!isPasswordValid && (staff.username === "head_doctor" || currentUsername === "head_doctor")) {
+      if (verifyPassword(currentPassword, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH)) {
         isPasswordValid = true;
       }
     }
@@ -1677,6 +1893,9 @@ authRouter.post("/staff/verify-change-otp", async (req, res) => {
         return res.status(400).json({ ok: false, code: "VALIDATION_ERROR", message: "Password must be at least 4 characters long." });
       }
       staff.password = newPassword;
+      staff.passwordChangedByUser = true;
+      staff.passwordChangedAt = new Date();
+      staff.firstLoginOnboardingCompleted = true;
     }
 
     await staff.save();

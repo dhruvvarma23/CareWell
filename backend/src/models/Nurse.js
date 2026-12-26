@@ -180,8 +180,73 @@ const NurseSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Active", "Verified", "Pending", "Suspended", "Terminated"],
+      enum: ["Active", "Verified", "Off Duty", "Pending", "Suspended", "Terminated"],
       default: "Active",
+    },
+    dutyStatus: {
+      type: String,
+      enum: ["ON", "OFF"],
+      default: "ON",
+    },
+    dutyManualOverride: {
+      type: Boolean,
+      default: false,
+    },
+    dutyUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+    loginCount: {
+      type: Number,
+      default: 0,
+    },
+    firstLoginAt: {
+      type: Date,
+      default: null,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    firstLoginOnboardingCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    tncAcceptedAt: {
+      type: Date,
+      default: null,
+    },
+    firstLoginOnboardingCompletedAt: {
+      type: Date,
+      default: null,
+    },
+    passwordChangedByUser: {
+      type: Boolean,
+      default: false,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    sessionToken: {
+      type: String,
+      trim: true,
+      default: "",
+      index: true,
+    },
+    sessionExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    totalEarnings: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    completedVisitsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   {

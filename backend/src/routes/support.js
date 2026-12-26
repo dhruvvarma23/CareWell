@@ -1,7 +1,158 @@
 const express = require("express");
-const { sendMail } = require("../services/mailService");
+const crypto = require("crypto");
+const { sendMail, OFFICIAL_SENDER_EMAIL } = require("../services/mailService");
+const { EmergencyAlert } = require("../models/EmergencyAlert");
+const SupportTicket = require("../models/SupportTicket");
+const { ServiceBooking } = require("../models/ServiceBooking");
+const { User } = require("../models/User");
+const { requireAuth } = require("../middleware/requireAuth");
 
 const supportRouter = express.Router();
+
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[ch]);
+}
+
+supportRouter.post("/report", async (req, res) => {
+  try {
+    const {
+      problem,
+      priority,
+      reportId,
+      senderRole,
+      senderName,
+      senderId,
+      senderEmail,
+      clinicName,
+    } = req.body;
+    const cleanProblem = typeof problem === "string" ? problem.trim() : "";
+
+    if (!cleanProblem) {
+      return res.status(400).json({ success: false, message: "Please describe the problem before sending." });
+    }
+
+    const rId = reportId || `CW-${Math.floor(1000 + Math.random() * 9000)}`;
+    const prioKey = String(priority || "normal").trim().toLowerCase();
+    const prioMap = {
+      low:      { label: "Low",      tag: "LOW PRIORITY",      bg: "#dcfce7", fg: "#166534", border: "#86efac" },
+      normal:   { label: "Normal",   tag: "NORMAL PRIORITY",   bg: "#e0f2fe", fg: "#075985", border: "#7dd3fc" },
+      high:     { label: "High",     tag: "HIGH PRIORITY",     bg: "#fef3c7", fg: "#92400e", border: "#fcd34d" },
+      critical: { label: "Critical", tag: "CRITICAL PRIORITY", bg: "#fee2e2", fg: "#991b1b", border: "#fca5a5" },
+    };
+    const pInfo = prioMap[prioKey] || prioMap.normal;
+    const timestamp = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    const targetEmail = "pixelforgemumbai@gmail.com";
+
+    const senderRoleLower = String(senderRole || "").toLowerCase();
+    const isDoctorSender = senderRoleLower === "doctor";
+    const isNurseSender = senderRoleLower === "nurse";
+    const cleanSenderName = typeof senderName === "string" ? senderName.trim() : "";
+    const cleanSenderId = typeof senderId === "string" ? senderId.trim() : "";
+    const cleanSenderEmail = typeof senderEmail === "string" ? senderEmail.trim() : "";
+    const cleanClinicName = typeof clinicName === "string" ? clinicName.trim() : "";
+
+    const sourceLabel = isDoctorSender
+      ? `CareWell Doctor Portal${cleanSenderName ? " — " + cleanSenderName : ""}${cleanSenderId ? " (" + cleanSenderId + ")" : ""}`
+      : isNurseSender
+      ? `CareWell Nurse Portal${cleanSenderName ? " — " + cleanSenderName : ""}${cleanSenderId ? " (" + cleanSenderId + ")" : ""}`
+      : "CareWell Head Admin Panel";
+
+    const senderHtmlBlock = isDoctorSender
+      ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#1e3a8a;line-height:1.55;">
+          <div><strong>Sent By Doctor:</strong> ${escapeHtml(cleanSenderName || "Doctor")}${cleanSenderId ? ` (ID: <strong>${escapeHtml(cleanSenderId)}</strong>)` : ""}</div>
+          ${cleanClinicName ? `<div><strong>Clinic:</strong> ${escapeHtml(cleanClinicName)}</div>` : ""}
+          ${cleanSenderEmail ? `<div><strong>Doctor Email:</strong> ${escapeHtml(cleanSenderEmail)}</div>` : ""}
+        </div>`
+      : isNurseSender
+      ? `<div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#831843;line-height:1.55;">
+          <div><strong>Sent By Nurse:</strong> ${escapeHtml(cleanSenderName || "Nurse")}${cleanSenderId ? ` (ID: <strong>${escapeHtml(cleanSenderId)}</strong>)` : ""}</div>
+          ${cleanClinicName ? `<div><strong>Service Area:</strong> ${escapeHtml(cleanClinicName)}</div>` : ""}
+          ${cleanSenderEmail ? `<div><strong>Nurse Email:</strong> ${escapeHtml(cleanSenderEmail)}</div>` : ""}
+        </div>`
+      : "";
+
+    const emailSubject = isDoctorSender
+      ? `CareWell Doctor Support (${pInfo.label} Priority) - ${cleanSenderName || "Doctor"}${cleanSenderId ? " [" + cleanSenderId + "]" : ""} - #${rId}`
+      : isNurseSender
+      ? `CareWell Nurse Support (${pInfo.label} Priority) - ${cleanSenderName || "Nurse"}${cleanSenderId ? " [" + cleanSenderId + "]" : ""} - #${rId}`
+      : `CareWell Report (${pInfo.label} Priority) - #${rId}`;
+
+    // Clean, single-document transactional email layout designed for Gmail Primary Inbox delivery
+    const htmlDocument = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f8fafc;font-family:Segoe UI,Arial,sans-serif;color:#0f172a;">
+    <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:24px 28px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:18px;">
+        <div style="font-size:15px;font-weight:700;color:#0f172a;">${isDoctorSender ? "CareWell Doctor Support Message" : isNurseSender ? "CareWell Nurse Support Message" : "CareWell Admin Issue Report"} (#${escapeHtml(rId)})</div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <span style="display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:${pInfo.bg};color:${pInfo.fg};border:1px solid ${pInfo.border};">${pInfo.tag}</span>
+        <span style="margin-left:10px;font-size:13px;color:#64748b;">Reported at ${escapeHtml(timestamp)} IST</span>
+      </div>
+      ${senderHtmlBlock}
+      <div style="font-size:13px;font-weight:700;color:#334155;margin-bottom:8px;">Message / Problem Description:</div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;font-size:15px;line-height:1.6;color:#0f172a;white-space:pre-wrap;">${escapeHtml(cleanProblem)}</div>
+      <p style="margin:18px 0 0;font-size:12px;color:#64748b;">Submitted from ${escapeHtml(sourceLabel)}</p>
+    </div>
+  </body>
+</html>`;
+
+    const plainText = [
+      `${isDoctorSender ? "CareWell Doctor Support" : isNurseSender ? "CareWell Nurse Support" : "CareWell Admin Report"} (#${rId})`,
+      `Priority Tag: ${pInfo.tag}`,
+      isDoctorSender ? `Doctor: ${cleanSenderName || "Doctor"} (${cleanSenderId || "N/A"})` : null,
+      isDoctorSender && cleanClinicName ? `Clinic: ${cleanClinicName}` : null,
+      isDoctorSender && cleanSenderEmail ? `Doctor Email: ${cleanSenderEmail}` : null,
+      isNurseSender ? `Nurse: ${cleanSenderName || "Nurse"} (${cleanSenderId || "N/A"})` : null,
+      isNurseSender && cleanClinicName ? `Service Area: ${cleanClinicName}` : null,
+      isNurseSender && cleanSenderEmail ? `Nurse Email: ${cleanSenderEmail}` : null,
+      `Time (IST): ${timestamp}`,
+      ``,
+      `Problem Description:`,
+      cleanProblem,
+      ``,
+      `Sent via ${sourceLabel}.`,
+    ].filter(Boolean).join("\n");
+
+    const mailResult = await sendMail({
+      to: targetEmail,
+      replyTo: {
+        email: cleanSenderEmail || OFFICIAL_SENDER_EMAIL,
+        name: cleanSenderName || (isDoctorSender ? "CareWell Doctor" : "CareWell Head Admin"),
+      },
+      subject: emailSubject,
+      html: htmlDocument,
+      text: plainText,
+    });
+
+    if (mailResult && mailResult.fallback) {
+      return res.status(502).json({
+        success: false,
+        message: "Email relay not reachable at the moment. Please check Brevo/SMTP credentials.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      reportId: rId,
+      provider: mailResult?.provider || "brevo",
+      messageId: mailResult?.messageId || null,
+      message: `Report #${rId} delivered to ${targetEmail} inbox!`,
+    });
+  } catch (error) {
+    console.error("Report delivery error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to send report email.",
+    });
+  }
+});
 
 supportRouter.post("/ticket", async (req, res) => {
   try {
@@ -73,10 +224,8 @@ ${description}
 
     await sendMail({
       to: "pixelforgemumbai@gmail.com",
-      subject: `[CareWell Ticket #${tId}] [${formattedPriority}] ${subject}`,
-      title: `Engineering Ticket #${tId}`,
-      heading: `Technical Ticket: ${subject}`,
-      message: htmlMessage,
+      subject: `CareWell Report (${formattedPriority}) - #${tId}: ${subject}`,
+      html: htmlMessage,
       text: plainText,
     });
 
@@ -256,6 +405,262 @@ supportRouter.post("/send-promo-email", async (req, res) => {
       success: false,
       message: error.message || "Failed to process promotional email.",
     });
+  }
+});
+
+// Trigger Doctor Emergency Alert to Head Nurse / Head Admin
+supportRouter.post("/emergency", async (req, res) => {
+  try {
+    const { doctorId, doctorName, clinicName, clinicAddress, phone, message } = req.body || {};
+    const cleanName = typeof doctorName === "string" && doctorName.trim() ? doctorName.trim() : "Clinic Doctor";
+    const cleanId = typeof doctorId === "string" ? doctorId.trim() : "";
+    const msg =
+      typeof message === "string" && message.trim()
+        ? message.trim()
+        : `${cleanName}${cleanId ? ` (${cleanId})` : ""} has triggered an Emergency Alert!`;
+
+    const alert = await EmergencyAlert.create({
+      doctorId: cleanId,
+      doctorName: cleanName,
+      clinicName: typeof clinicName === "string" ? clinicName.trim() : "",
+      clinicAddress: typeof clinicAddress === "string" ? clinicAddress.trim() : "",
+      phone: typeof phone === "string" ? phone.trim() : "",
+      message: msg,
+      isRead: false,
+    });
+
+    return res.status(201).json({
+      success: true,
+      alert,
+      message: "Emergency alert sent to Head Nurse/Admin!",
+    });
+  } catch (error) {
+    console.error("Emergency alert create error:", error);
+    return res.status(500).json({ success: false, message: "Failed to send emergency alert." });
+  }
+});
+
+// Get Doctor Emergency Alerts for Head Nurse / Head Admin
+supportRouter.get("/emergency", async (req, res) => {
+  try {
+    const alerts = await EmergencyAlert.find().sort({ createdAt: -1 }).limit(40);
+    return res.json({ success: true, alerts });
+  } catch (error) {
+    console.error("Emergency alerts fetch error:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch emergency alerts." });
+  }
+});
+
+// Mark all Emergency Alerts read
+supportRouter.patch("/emergency/read-all", async (req, res) => {
+  try {
+    await EmergencyAlert.updateMany({ isRead: false }, { isRead: true, acknowledgedAt: new Date() });
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to acknowledge alerts." });
+  }
+});
+
+// Mark single Emergency Alert read
+supportRouter.patch("/emergency/:id/read", async (req, res) => {
+  try {
+    const updated = await EmergencyAlert.findByIdAndUpdate(
+      req.params.id,
+      { isRead: true, acknowledgedAt: new Date() },
+      { new: true }
+    );
+    if (!updated) return res.status(404).json({ success: false, message: "Alert not found." });
+    return res.json({ success: true, alert: updated });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to mark alert read." });
+  }
+});
+
+// Patient escalation: "Service Not Ended Now?" -> Emails CareWell support & raises SupportTicket
+supportRouter.post("/service-not-ended", requireAuth, async (req, res) => {
+  try {
+    const { bookingId, note } = req.body || {};
+    if (!bookingId) {
+      return res.status(400).json({ ok: false, message: "Booking ID is required." });
+    }
+
+    const booking = await ServiceBooking.findOne({
+      _id: bookingId,
+      patientUserId: String(req.user._id),
+    });
+    if (!booking) {
+      return res.status(404).json({ ok: false, message: "Booking not found." });
+    }
+    if (booking.status === "completed" || booking.status === "cancelled") {
+      return res.status(400).json({ ok: false, message: `Booking is already ${booking.status}.` });
+    }
+
+    const patientUser = await User.findById(req.user._id).lean().catch(() => null);
+    const pName = patientUser?.name || booking.patientName || "CareWell Patient";
+    const pCode = patientUser?.patientCode || booking.patientCode || "";
+    const pPhone = patientUser?.phone || booking.patientPhone || "";
+    const pEmail = patientUser?.email || booking.patientEmail || "";
+
+    const isDoctor = booking.bookingType === "doctor";
+    const staffRole = isDoctor ? "doctor" : "nurse";
+    const staffId = isDoctor ? (booking.doctorId || "") : (booking.nurseId || "");
+    const staffName = isDoctor ? (booking.doctorName || "Assigned Doctor") : (booking.nurseName || "Assigned Nurse");
+    const staffPhone = isDoctor ? (booking.doctorPhone || "") : (booking.nursePhone || "");
+    const serviceAddress = booking.address || booking.addressText || "";
+    const bookedTime = booking.preferredTime || booking.bookedTimeText || "";
+
+    const ticketCode = `CW-TKT-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const cleanNote = typeof note === "string" ? note.trim().slice(0, 600) : "";
+    const helpMessage = cleanNote
+      ? `Patient reported Service Not Ended Now. Note: ${cleanNote}`
+      : `Patient ${pName} (${pCode || "N/A"}) tapped "Service Not Ended Now?" while ${isDoctor ? "Doctor" : "Nurse"} requested visit completion.`;
+
+    if (booking.status === "awaiting_completion_code") {
+      booking.status = "treatment_started";
+    }
+    booking.completionCode = null;
+    booking.completionRequestedAt = null;
+    booking.helpTicketRaised = true;
+    booking.helpTicketCode = ticketCode;
+    await booking.save();
+
+    let emailSent = false;
+    const supportInbox = "pixelforgemumbai@gmail.com";
+    const nowTime = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+    try {
+      await sendMail({
+        to: supportInbox,
+        subject: `[URGENT HELP TICKET #${ticketCode}] Service Not Ended Now — ${pName}`,
+        html: `
+          <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #0f172a; color: #f8fafc; border-radius: 16px; overflow: hidden; border: 1px solid #1e293b;">
+            <div style="background: linear-gradient(135deg, #dc2626, #b91c1c); padding: 22px 26px;">
+              <h2 style="margin: 0; font-size: 19px; color: #ffffff;">🚨 Patient Help Request — Service Not Ended Now</h2>
+              <p style="margin: 6px 0 0; font-size: 13px; color: #fee2e2;">Ticket #${escapeHtml(ticketCode)} &bull; Booking ${escapeHtml(booking.bookingCode || String(booking._id))} &bull; ${escapeHtml(nowTime)}</p>
+            </div>
+            <div style="padding: 24px 26px; font-size: 14px; line-height: 1.65;">
+              <p style="margin: 0 0 14px; color: #fecaca; font-weight: 600;">
+                This user wants help because their service has NOT ended yet, even though completion was triggered.
+              </p>
+              <table style="width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden;">
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Patient Name</td><td style="padding: 8px 12px; font-weight: 700;">${escapeHtml(pName)}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Patient Unique ID</td><td style="padding: 8px 12px; font-weight: 700; color: #93c5fd;">${escapeHtml(pCode || "—")}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Patient Phone / Email</td><td style="padding: 8px 12px;">${escapeHtml(pPhone || "—")} / ${escapeHtml(pEmail || "—")}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Service Booked</td><td style="padding: 8px 12px; font-weight: 700;">${escapeHtml(booking.serviceName || "Healthcare Service")} (&#8377;${Number(booking.price || 0)})</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Booking Type & Code</td><td style="padding: 8px 12px;">${escapeHtml(isDoctor ? "Doctor Home Visit" : "Nurse Home Service")} &bull; ${escapeHtml(booking.bookingCode || "—")}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Assigned ${isDoctor ? "Doctor" : "Nurse"}</td><td style="padding: 8px 12px; font-weight: 700;">${escapeHtml(staffName)} (${escapeHtml(staffId || "—")}) &bull; ${escapeHtml(staffPhone || "—")}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Service Address</td><td style="padding: 8px 12px;">${escapeHtml(serviceAddress || "—")}</td></tr>
+                <tr><td style="padding: 8px 12px; color: #94a3b8;">Booked Time</td><td style="padding: 8px 12px;">${escapeHtml(bookedTime || "—")}</td></tr>
+                ${cleanNote ? `<tr><td style="padding: 8px 12px; color: #94a3b8;">Patient Note</td><td style="padding: 8px 12px; color: #fde68a;">${escapeHtml(cleanNote)}</td></tr>` : ""}
+              </table>
+            </div>
+          </div>
+        `,
+        text: `URGENT HELP TICKET ${ticketCode}\nUser ${pName} (${pCode}) wants help: Service Not Ended Now.\nBooking: ${booking.bookingCode} (${booking.serviceName}, Rs.${booking.price})\nStaff (${staffRole}): ${staffName} (${staffId}) ${staffPhone}\nPhone: ${pPhone} | Email: ${pEmail}\nAddress: ${serviceAddress}`,
+      });
+      emailSent = true;
+    } catch (mailErr) {
+      console.error("Service-not-ended support email failed:", mailErr);
+    }
+
+    const ticket = await SupportTicket.create({
+      ticketCode,
+      issueType: "SERVICE_NOT_ENDED",
+      status: "Open",
+      bookingId: booking._id,
+      bookingCode: booking.bookingCode || "",
+      bookingType: staffRole,
+      patientUserId: req.user._id,
+      patientCode: pCode,
+      patientName: pName,
+      patientPhone: pPhone,
+      patientEmail: pEmail,
+      serviceName: booking.serviceName || "",
+      servicePrice: Number(booking.price || 0),
+      serviceAddress,
+      bookedTime,
+      staffRole,
+      staffId,
+      staffName,
+      staffPhone,
+      subject: "Service Not Ended Now — Patient Help Request",
+      message: helpMessage,
+      emailSent,
+    });
+
+    try {
+      const bookingsMod = require("./bookings");
+      if (typeof bookingsMod.broadcastBookingEvent === "function") {
+        const bookingObj = typeof bookingsMod.formatPatientBooking === "function"
+          ? bookingsMod.formatPatientBooking(booking)
+          : booking.toObject();
+        bookingsMod.broadcastBookingEvent("support_ticket_raised", { ticket, booking: bookingObj });
+        bookingsMod.broadcastBookingEvent("booking_update", { booking: bookingObj });
+      }
+    } catch (_) {}
+
+    return res.json({
+      ok: true,
+      message: `Help ticket #${ticketCode} raised and CareWell support has been notified.`,
+      ticket,
+      booking,
+    });
+  } catch (error) {
+    console.error("Service-not-ended ticket error:", error);
+    return res.status(500).json({ ok: false, message: "Could not raise support ticket right now." });
+  }
+});
+
+// Get all Support Tickets (Head Nurse / Head Admin portal)
+supportRouter.get("/tickets", async (req, res) => {
+  try {
+    const statusFilter = String(req.query.status || "").trim();
+    const query = {};
+    if (statusFilter && statusFilter !== "all" && ["Open", "In Review", "Resolved"].includes(statusFilter)) {
+      query.status = statusFilter;
+    }
+    const [tickets, openCount, reviewCount, resolvedCount] = await Promise.all([
+      SupportTicket.find(query).sort({ createdAt: -1 }).limit(150).lean(),
+      SupportTicket.countDocuments({ status: "Open" }),
+      SupportTicket.countDocuments({ status: "In Review" }),
+      SupportTicket.countDocuments({ status: "Resolved" }),
+    ]);
+    return res.json({
+      ok: true,
+      tickets,
+      counts: {
+        open: openCount,
+        inReview: reviewCount,
+        resolved: resolvedCount,
+        total: openCount + reviewCount + resolvedCount,
+      },
+    });
+  } catch (error) {
+    console.error("Fetch support tickets error:", error);
+    return res.status(500).json({ ok: false, message: "Failed to load support tickets." });
+  }
+});
+
+// Update Support Ticket status / admin note
+supportRouter.patch("/tickets/:id", async (req, res) => {
+  try {
+    const { status, adminNote } = req.body || {};
+    const update = {};
+    if (status && ["Open", "In Review", "Resolved"].includes(status)) {
+      update.status = status;
+      update.resolvedAt = status === "Resolved" ? new Date() : null;
+    }
+    if (typeof adminNote === "string") {
+      update.adminNote = adminNote.trim().slice(0, 600);
+    }
+    const ticket = await SupportTicket.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
+    if (!ticket) {
+      return res.status(404).json({ ok: false, message: "Support ticket not found." });
+    }
+    return res.json({ ok: true, ticket });
+  } catch (error) {
+    console.error("Update support ticket error:", error);
+    return res.status(500).json({ ok: false, message: "Failed to update ticket." });
   }
 });
 

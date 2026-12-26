@@ -9,9 +9,35 @@ const otpVerificationSchema = new mongoose.Schema(
       lowercase: true,
       index: true,
     },
+    userId: {
+      type: String,
+      default: "",
+      index: true,
+    },
+    purpose: {
+      type: String,
+      default: "auth",
+      trim: true,
+    },
     otp: {
       type: String,
-      required: true,
+      default: "",
+    },
+    otpHash: {
+      type: String,
+      default: "",
+    },
+    attempts: {
+      type: Number,
+      default: 0,
+    },
+    lastSentAt: {
+      type: Date,
+      default: Date.now,
+    },
+    lockedUntil: {
+      type: Date,
+      default: null,
     },
     resetToken: {
       type: String,

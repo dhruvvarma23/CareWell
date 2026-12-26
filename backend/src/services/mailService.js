@@ -121,7 +121,7 @@ async function sendBrevoMail(formData) {
 
 /* ─── Universal sendMail ─────────────────────────────────────────── */
 
-async function sendMail({ to, subject, title, heading, message, ctaLabel, ctaUrl, text, html: customHtml, attachments }) {
+async function sendMail({ to, subject, title, heading, message, ctaLabel, ctaUrl, text, html: customHtml, attachments, replyTo, redactLogs = false }) {
   const html = customHtml || buildHtmlEmail({ title, heading, message, ctaLabel, ctaUrl });
   const plainText = text || String(message || "").replace(/<[^>]+>/g, "");
   const recipientEmail = Array.isArray(to) ? to.join(",") : to;
@@ -136,6 +136,9 @@ async function sendMail({ to, subject, title, heading, message, ctaLabel, ctaUrl
     try {
       const payload = {
         sender: { name: fromName, email: fromEmail },
+        replyTo: replyTo && typeof replyTo === "object"
+          ? replyTo
+          : { email: typeof replyTo === "string" && replyTo ? replyTo : fromEmail, name: fromName },
         to: Array.isArray(to) ? to.map((e) => ({ email: e.trim() })) : [{ email: recipientEmail.trim() }],
         subject: subject || "CareWell Notification",
         htmlContent: html,
@@ -206,13 +209,16 @@ async function sendMail({ to, subject, title, heading, message, ctaLabel, ctaUrl
     }
   }
 
-  // 3. Fallback: log to console & file so OTP and credentials are never lost
-  const fallbackInfo = persistFallbackEmail({ from: fromEmail, to, subject, text: plainText, htmlPreview: String(message || "").slice(0, 240) });
+  // 3. Fallback: log to console & file without exposing sensitive codes when redactLogs is enabled
+  const loggedText = redactLogs ? "[Sensitive verification content redacted]" : (plainText || message || "(HTML content)");
+  if (!redactLogs) {
+    persistFallbackEmail({ from: fromEmail, to, subject, text: plainText, htmlPreview: String(message || "").slice(0, 240) });
+  }
   console.log("\n==================================================");
   console.log(`📢 [SYSTEM DISPATCH] FROM: ${fromEmail}`);
   console.log(`✉️  TO:      ${to}`);
   console.log(`📌  SUBJECT: ${subject}`);
-  console.log(`📝  CONTENT: ${plainText || message || "(HTML content)"}`);
+  console.log(`📝  CONTENT: ${loggedText}`);
   console.log("==================================================\n");
 
   return {
@@ -221,7 +227,7 @@ async function sendMail({ to, subject, title, heading, message, ctaLabel, ctaUrl
     messageId: "fallback-" + Date.now(),
     provider: "fallback-log",
     from: fromEmail,
-    note: "Email logged to console and fallback file"
+    note: redactLogs ? "Email fallback dispatched (redacted)" : "Email logged to console and fallback file"
   };
 }
 

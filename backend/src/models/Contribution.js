@@ -85,6 +85,155 @@ const ContributionSchema = new mongoose.Schema(
       default: "Pending",
       index: true,
     },
+    workflowStage: {
+      type: String,
+      enum: [
+        "INITIAL_APPLICATION_PENDING",
+        "INITIAL_APPLICATION_APPROVED",
+        "DETAILS_COMPLETION_PENDING",
+        "FINAL_APPROVAL_PENDING",
+        "PROCESSING_FINAL_APPROVAL",
+        "FINAL_APPROVED",
+        "REJECTED",
+        "LINK_EXPIRED",
+      ],
+      default: "INITIAL_APPLICATION_PENDING",
+      index: true,
+    },
+    registrationTokenHash: {
+      type: String,
+      default: "",
+      index: true,
+    },
+    registrationTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    registrationTokenUsedAt: {
+      type: Date,
+      default: null,
+    },
+    initialApprovedAt: {
+      type: Date,
+      default: null,
+    },
+    professionalDetailsSubmittedAt: {
+      type: Date,
+      default: null,
+    },
+    finalApprovedAt: {
+      type: Date,
+      default: null,
+    },
+    rejectedAt: {
+      type: Date,
+      default: null,
+    },
+    rejectionReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    dob: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    gender: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    bloodGroup: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    altPhone: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    nearestStation: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    homeVisit: {
+      type: Boolean,
+      default: null,
+    },
+    clinicPhotos: {
+      type: [String],
+      default: [],
+    },
+    certificates: {
+      type: [
+        {
+          name: { type: String, trim: true, default: "" },
+          file: { type: String, default: "" },
+          url: { type: String, default: "" },
+          description: { type: String, trim: true, default: "" },
+        },
+      ],
+      default: [],
+    },
+    workingMode: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    workStart: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    workEnd: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    education: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    specialties: {
+      type: [String],
+      default: [],
+    },
+    fullAddress: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    workTime: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    reference: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    refNote: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    aadhaarPhoto: {
+      type: String,
+      default: "",
+    },
+    panPhoto: {
+      type: String,
+      default: "",
+    },
+    professionalDetails: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
     generatedUserId: {
       type: String,
       trim: true,
@@ -92,6 +241,20 @@ const ContributionSchema = new mongoose.Schema(
     },
     generatedPassword: {
       type: String,
+      default: "",
+    },
+    accountCollection: {
+      type: String,
+      enum: ["", "doctors", "nurses"],
+      default: "",
+    },
+    accountDbId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
+    accountStaffId: {
+      type: String,
+      trim: true,
       default: "",
     },
     verifiedAt: {

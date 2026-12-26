@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Doctor = require('../models/Doctor');
 const DoctorSequence = require('../models/DoctorSequence');
+const Deployment = require('../models/Deployment');
 const { indexToDoctorId, doctorIdToIndex } = require('../utils/doctorIdGenerator');
 const { sendMail } = require('../services/mailService');
 
@@ -27,6 +28,18 @@ function calculateAgeFromDob(dobStr) {
     age--;
   }
   return age;
+}
+
+function normalizePhoneDigits(val) {
+  const digits = String(val || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+async function findDuplicateDoctorByPhone(rawPhone) {
+  const norm = normalizePhoneDigits(rawPhone);
+  if (!norm) return null;
+  const docs = await Doctor.find({ phone: { $exists: true, $ne: '' } }, 'doctorId name phone');
+  return docs.find(d => normalizePhoneDigits(d.phone) === norm) || null;
 }
 
 async function generateUniqueDoctorUsername(preferred) {
@@ -143,6 +156,15 @@ doctorsRouter.post('/send-email-otp', async (req, res) => {
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
+    const existingDoc = await Doctor.findOne({ email: cleanEmail });
+    if (existingDoc) {
+      return res.status(409).json({
+        success: false,
+        code: 'DUPLICATE_EMAIL',
+        message: `Email ${cleanEmail} is already registered to Dr. ${existingDoc.name} (ID: ${existingDoc.doctorId}).`
+      });
+    }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
@@ -234,142 +256,194 @@ doctorsRouter.get('/generate-credentials', async (req, res) => {
   }
 });
 
+async function createDoctorAccount(data = {}, options = {}) {
+  const { skipWelcomeEmail = false } = options;
+  const {
+    name, dob, age, gender, bloodGroup,
+    username, password, email, phone, altPhone, clinicName, clinicAddress,
+    nearestStation, homeVisit,
+    doctorPhoto, photo, clinicPhotos, certificate, certificates, experience,
+    workingTime, workingMode, workStart, workEnd,
+    role, specialty, status, availability, workingHours
+  } = data || {};
+
+  if (!name || String(name).trim().length === 0) {
+    const err = new Error('Doctor name is required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Duplicate protection: Email & Phone
+  const cleanEmail = email ? String(email).trim().toLowerCase() : '';
+  if (cleanEmail) {
+    const dupEmail = await Doctor.findOne({ email: cleanEmail });
+    if (dupEmail) {
+      const err = new Error(`A doctor with email ${cleanEmail} is already registered (Dr. ${dupEmail.name}, ID: ${dupEmail.doctorId}).`);
+      err.statusCode = 409;
+      err.code = 'DUPLICATE_EMAIL';
+      throw err;
+    }
+  }
+
+  const normPhone = normalizePhoneDigits(phone);
+  if (normPhone) {
+    const dupPhone = await findDuplicateDoctorByPhone(phone);
+    if (dupPhone) {
+      const err = new Error(`A doctor with mobile number ${phone} is already registered (Dr. ${dupPhone.name}, ID: ${dupPhone.doctorId}).`);
+      err.statusCode = 409;
+      err.code = 'DUPLICATE_PHONE';
+      throw err;
+    }
+  }
+
+  const normAltPhone = normalizePhoneDigits(altPhone);
+  if (normAltPhone) {
+    if (normPhone && normAltPhone === normPhone) {
+      const err = new Error('Alternate contact number cannot be the same as primary contact number.');
+      err.statusCode = 400;
+      err.code = 'SAME_PHONE_NUMBERS';
+      throw err;
+    }
+    const dupAltPhone = await findDuplicateDoctorByPhone(altPhone);
+    if (dupAltPhone) {
+      const err = new Error(`Alternate number ${altPhone} is already used by Dr. ${dupAltPhone.name} (ID: ${dupAltPhone.doctorId}).`);
+      err.statusCode = 409;
+      err.code = 'DUPLICATE_ALT_PHONE';
+      throw err;
+    }
+  }
+
+  // Age & Experience logic validation
+  const calculatedAge = calculateAgeFromDob(dob) ?? (Number(age) || null);
+  const expNum = Number(experience) || 0;
+
+  if (calculatedAge !== null) {
+    if (calculatedAge < 22) {
+      const err = new Error(`Invalid Date of Birth. Doctor must be at least 22 years old to practice medicine (Calculated age: ${calculatedAge} yrs).`);
+      err.statusCode = 400;
+      throw err;
+    }
+    const maxAllowedExp = Math.max(0, calculatedAge - 22);
+    if (expNum > maxAllowedExp) {
+      const err = new Error(`Invalid experience (${expNum} yrs). A doctor aged ${calculatedAge} yrs could have started practice only after graduating at ~22 yrs, so maximum experience can be ${maxAllowedExp} years.`);
+      err.statusCode = 400;
+      throw err;
+    }
+  }
+
+  // Backend generates authoritative unique Doctor ID
+  const doctorId = await generateNextDoctorId();
+
+  // Generate guaranteed unique username & secure password
+  const finalUsername = await generateUniqueDoctorUsername(username);
+  const finalPassword = (password && String(password).trim()) ? String(password).trim() : generatePassword();
+
+  const newDoctor = new Doctor({
+    doctorId,
+    name: String(name).trim(),
+    dob: dob ? String(dob).trim() : '',
+    age: calculatedAge !== null ? calculatedAge : undefined,
+    gender: gender ? String(gender).trim() : '',
+    bloodGroup: bloodGroup ? String(bloodGroup).trim() : '',
+    username: finalUsername,
+    password: finalPassword,
+    email: cleanEmail,
+    phone: phone ? String(phone).trim() : '',
+    altPhone: altPhone ? String(altPhone).trim() : '',
+    clinicName: clinicName ? String(clinicName).trim() : '',
+    clinicAddress: clinicAddress ? String(clinicAddress).trim() : '',
+    nearestStation: nearestStation ? String(nearestStation).trim() : '',
+    homeVisit: homeVisit === true || homeVisit === 'true',
+    certificate: (Array.isArray(certificates) && certificates.length > 0 && certificates[0].file) ? certificates[0].file : (certificate || ''),
+    certificates: Array.isArray(certificates) && certificates.length > 0
+      ? certificates.map(c => ({
+          name: c.name || 'Medical Certificate',
+          file: c.file || c.url || '',
+          url: c.url || c.file || '',
+          description: c.description || ''
+        }))
+      : (certificate ? [{ name: 'Medical Certificate', file: certificate, description: '' }] : []),
+    emailVerified: true,
+    experience: String(expNum),
+    role: role ? String(role).trim() : 'Medical Doctor',
+    specialty: specialty ? String(specialty).trim() : 'General Physician',
+    status: status || 'Active',
+    photo: doctorPhoto || photo || '',
+    doctorPhoto: doctorPhoto || photo || '',
+    clinicPhotos: Array.isArray(clinicPhotos) ? clinicPhotos.filter(Boolean) : [],
+    availability: availability || (workingTime ? 'Available' : 'Available'),
+    workingHours: workingHours || workingTime || '24 Hours',
+    workingTime: workingTime || workingHours || '24 Hours'
+  });
+
+  await newDoctor.save();
+
+  // Send credentials email if valid email is provided and not skipped by caller
+  let emailSent = false;
+  let emailError = '';
+  if (!skipWelcomeEmail && newDoctor.email && newDoctor.email.includes('@')) {
+    try {
+      await sendMail({
+        to: newDoctor.email,
+        subject: 'Welcome to CareWell — Your Doctor Portal Credentials',
+        title: 'CareWell Doctor Portal Access',
+        heading: `Welcome to CareWell, Dr. ${newDoctor.name}!`,
+        message: `
+          <p>You have been officially registered as a <strong>Medical Doctor</strong> in the CareWell Healthcare System.</p>
+          <p>Your doctor portal access credentials have been provisioned:</p>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin:24px 0;">
+            <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>Doctor ID:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.doctorId}</span></p>
+            <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>User ID:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.username}</span></p>
+            <p style="margin:0; font-size:15px; color:#475569;"><strong>Temporary Password:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.password}</span></p>
+          </div>
+          <p style="font-size:14px; color:#64748b; line-height:1.6;">You can now access your doctor dashboard, appointments, and patient records. Please update your password after logging in.</p>
+        `,
+        ctaLabel: 'Login to CareWell',
+        ctaUrl: 'http://localhost:3000',
+      });
+      emailSent = true;
+    } catch (mailErr) {
+      emailError = mailErr.message;
+      console.warn('[DOCTOR ADD EMAIL NOTICE]', mailErr.message);
+    }
+  }
+
+  return {
+    doctor: newDoctor,
+    doctorId: newDoctor.doctorId,
+    username: newDoctor.username,
+    password: finalPassword,
+    emailSent,
+    emailError,
+  };
+}
+
 // Route: Create a new Doctor with backend-generated Doctor ID
 doctorsRouter.post('/', async (req, res) => {
   try {
-    const {
-      name, dob, age, gender, bloodGroup,
-      username, password, email, phone, altPhone, clinicName, clinicAddress,
-      nearestStation, homeVisit,
-      doctorPhoto, photo, clinicPhotos, certificate, certificates, experience,
-      workingTime, workingMode, workStart, workEnd,
-      role, specialty, status, availability, workingHours
-    } = req.body || {};
-
-    if (!name || String(name).trim().length === 0) {
-      return res.status(400).json({ success: false, message: 'Doctor name is required.' });
-    }
-
-    // Age & Experience logic validation
-    const calculatedAge = calculateAgeFromDob(dob) ?? (Number(age) || null);
-    const expNum = Number(experience) || 0;
-
-    if (calculatedAge !== null) {
-      if (calculatedAge < 22) {
-        return res.status(400).json({
-          success: false,
-          message: `Invalid Date of Birth. Doctor must be at least 22 years old to practice medicine (Calculated age: ${calculatedAge} yrs).`
-        });
-      }
-      const maxAllowedExp = Math.max(0, calculatedAge - 22);
-      if (expNum > maxAllowedExp) {
-        return res.status(400).json({
-          success: false,
-          message: `Invalid experience (${expNum} yrs). A doctor aged ${calculatedAge} yrs could have started practice only after graduating at ~22 yrs, so maximum experience can be ${maxAllowedExp} years.`
-        });
-      }
-    }
-
-    // Backend generates authoritative unique Doctor ID
-    let doctorId;
-    try {
-      doctorId = await generateNextDoctorId();
-    } catch (genErr) {
-      return res.status(500).json({
-        success: false,
-        message: genErr.message || 'Unable to generate a unique Doctor ID. Please try again.'
-      });
-    }
-
-    // Generate guaranteed unique username & secure password
-    const finalUsername = await generateUniqueDoctorUsername(username);
-    const finalPassword = (password && String(password).trim()) ? String(password).trim() : generatePassword();
-
-    const newDoctor = new Doctor({
-      doctorId,
-      name: String(name).trim(),
-      dob: dob ? String(dob).trim() : '',
-      age: calculatedAge !== null ? calculatedAge : undefined,
-      gender: gender ? String(gender).trim() : '',
-      bloodGroup: bloodGroup ? String(bloodGroup).trim() : '',
-      username: finalUsername,
-      password: finalPassword,
-      email: email ? String(email).trim().toLowerCase() : '',
-      phone: phone ? String(phone).trim() : '',
-      altPhone: altPhone ? String(altPhone).trim() : '',
-      clinicName: clinicName ? String(clinicName).trim() : '',
-      clinicAddress: clinicAddress ? String(clinicAddress).trim() : '',
-      nearestStation: nearestStation ? String(nearestStation).trim() : '',
-      homeVisit: homeVisit === true || homeVisit === 'true',
-      certificate: (Array.isArray(certificates) && certificates.length > 0 && certificates[0].file) ? certificates[0].file : (certificate || ''),
-      certificates: Array.isArray(certificates) && certificates.length > 0
-        ? certificates.map(c => ({
-            name: c.name || 'Medical Certificate',
-            file: c.file || c.url || '',
-            url: c.url || c.file || '',
-            description: c.description || ''
-          }))
-        : (certificate ? [{ name: 'Medical Certificate', file: certificate, description: '' }] : []),
-      emailVerified: true,
-      experience: String(expNum),
-      role: role ? String(role).trim() : 'Medical Doctor',
-      specialty: specialty ? String(specialty).trim() : 'General Physician',
-      status: status || 'Active',
-      photo: doctorPhoto || photo || '',
-      doctorPhoto: doctorPhoto || photo || '',
-      clinicPhotos: Array.isArray(clinicPhotos) ? clinicPhotos.filter(Boolean) : [],
-      availability: availability || (workingTime ? 'Available' : 'Available'),
-      workingHours: workingHours || workingTime || '24 Hours',
-      workingTime: workingTime || workingHours || '24 Hours'
-    });
-
-    await newDoctor.save();
-
-    // Send credentials email if valid email is provided
-    let emailSent = false;
-    let emailError = '';
-    if (newDoctor.email && newDoctor.email.includes('@')) {
-      try {
-        await sendMail({
-          to: newDoctor.email,
-          subject: 'Welcome to CareWell — Your Doctor Portal Credentials',
-          title: 'CareWell Doctor Portal Access',
-          heading: `Welcome to CareWell, Dr. ${newDoctor.name}!`,
-          message: `
-            <p>You have been officially registered as a <strong>Medical Doctor</strong> in the CareWell Healthcare System.</p>
-            <p>Your doctor portal access credentials have been provisioned:</p>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin:24px 0;">
-              <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>Doctor ID:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.doctorId}</span></p>
-              <p style="margin:0 0 10px; font-size:15px; color:#475569;"><strong>User ID:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.username}</span></p>
-              <p style="margin:0; font-size:15px; color:#475569;"><strong>Temporary Password:</strong> <span style="font-family:monospace; color:#0b4f8c; font-size:17px; font-weight:700;">${newDoctor.password}</span></p>
-            </div>
-            <p style="font-size:14px; color:#64748b; line-height:1.6;">You can now access your doctor dashboard, appointments, and patient records. Please update your password after logging in.</p>
-          `,
-          ctaLabel: 'Login to CareWell',
-          ctaUrl: 'http://localhost:3000',
-        });
-        emailSent = true;
-      } catch (mailErr) {
-        emailError = mailErr.message;
-        console.warn('[DOCTOR ADD EMAIL NOTICE]', mailErr.message);
-      }
-    }
-
+    const result = await createDoctorAccount(req.body || {});
     return res.status(201).json({
       success: true,
-      doctorId: newDoctor.doctorId,
-      doctor: newDoctor,
+      doctorId: result.doctorId,
+      doctor: result.doctor,
       credentials: {
-        doctorId: newDoctor.doctorId,
-        username: newDoctor.username,
-        password: finalPassword,
-        email: newDoctor.email,
-        emailSent,
-        emailError
+        doctorId: result.doctorId,
+        username: result.username,
+        password: result.password,
+        email: result.doctor.email,
+        emailSent: result.emailSent,
+        emailError: result.emailError
       },
-      message: `Doctor successfully created with ID: ${newDoctor.doctorId}`
+      message: `Doctor successfully created with ID: ${result.doctorId}`
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        code: error.code || undefined,
+        message: error.message
+      });
+    }
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -395,10 +469,22 @@ doctorsRouter.delete('/:id', async (req, res) => {
     if (!deleted) {
       return res.status(404).json({ success: false, message: 'Doctor not found.' });
     }
+    await Deployment.deleteMany({
+      $or: [
+        { doctorId: deleted.doctorId },
+        { doctorDbId: String(deleted._id) }
+      ]
+    });
     return res.json({ success: true, message: `Doctor [${deleted.doctorId || id}] deleted successfully.` });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
 });
 
-module.exports = { doctorsRouter, backfillDoctorIds, generateNextDoctorId };
+module.exports = {
+  doctorsRouter,
+  backfillDoctorIds,
+  generateNextDoctorId,
+  createDoctorAccount,
+  calculateAgeFromDob,
+};

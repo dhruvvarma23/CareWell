@@ -108,6 +108,30 @@ const userSchema = new mongoose.Schema(
     sessionExpiresAt: {
       type: Date,
     },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
+    patientCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
+    passwordHash: {
+      type: String,
+      default: "",
+    },
+    passwordSalt: {
+      type: String,
+      default: "",
+    },
     registrationStep: {
       type: Number,
       default: 1,
@@ -145,6 +169,15 @@ const userSchema = new mongoose.Schema(
     consentInformation: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
+    },
+    walletBalance: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    walletTransactions: {
+      type: Array,
+      default: [],
     },
   },
   {
