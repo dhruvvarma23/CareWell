@@ -354,13 +354,16 @@ function verifyStaffPlainPassword(stored, entered) {
 
 function verifyPatientScryptPassword(user, password) {
   if (!user || !user.passwordHash || !user.passwordSalt || !password) return false;
-  try {
-    const derived = crypto.scryptSync(password, user.passwordSalt, 64).toString("hex");
-    if (derived.length !== user.passwordHash.length) return false;
-    return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(user.passwordHash, "hex"));
-  } catch {
-    return false;
-  }
+  const check = (pw) => {
+    try {
+      const derived = crypto.scryptSync(pw, user.passwordSalt, 64).toString("hex");
+      if (derived.length !== user.passwordHash.length) return false;
+      return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(user.passwordHash, "hex"));
+    } catch {
+      return false;
+    }
+  };
+  return check(password) || (password.trim() !== password && check(password.trim()));
 }
 
 async function findMatchingPatients(rawIdentifier) {
@@ -566,7 +569,9 @@ const handleLoginAuth = async (req, res) => {
 
     // Role 1 fallback: head_doctor admin alias only (Doctor_1 removed)
     if (lowerUser === "head_doctor") {
-      const isValid = verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH);
+      const isValid =
+        verifyPassword(password, HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH) ||
+        (password.trim() !== password && verifyPassword(password.trim(), HEAD_DOCTOR_SALT, HEAD_DOCTOR_HASH));
       if (!isValid) {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
@@ -619,7 +624,7 @@ const handleLoginAuth = async (req, res) => {
 
     // Role 2: Head Admin
     if (lowerUser === "samm_10") {
-      if (password !== "seema@10##") {
+      if (password !== "seema@10##" && password.trim() !== "seema@10##") {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
       return res.json({
@@ -632,7 +637,7 @@ const handleLoginAuth = async (req, res) => {
 
     // Role 3: Developer
     if (lowerUser === "dhruvvarma@carewell-developer") {
-      if (password !== "dhruv@9b9mqtge") {
+      if (password !== "dhruv@9b9mqtge" && password.trim() !== "dhruv@9b9mqtge") {
         return res.status(401).json({ ok: false, code: "INVALID_CREDENTIALS", message: "Invalid UserName or Password." });
       }
       return res.json({
@@ -673,6 +678,19 @@ const handleLoginAuth = async (req, res) => {
         sessionToken,
         profile,
         user: profile,
+      });
+    }
+
+    if (
+      docMatches.length === 0 &&
+      nurseMatches.length === 0 &&
+      patientMatches.length > 0 &&
+      patientMatches.every((u) => !u.passwordHash || !u.passwordSalt)
+    ) {
+      return res.status(401).json({
+        ok: false,
+        code: "NO_PASSWORD_SET",
+        message: "This patient account was created using Google / Phone OTP and has no password set yet. Please sign in with Google or Email OTP.",
       });
     }
 
@@ -1166,6 +1184,13 @@ authRouter.post("/patient/login", async (req, res) => {
     const user = candidates.find((u) => verifyPatientScryptPassword(u, password));
 
     if (!user) {
+      // Helpful diagnostic when patient signed up via Google/Phone OTP without setting a password
+      if (candidates.length > 0 && candidates.every((u) => !u.passwordHash || !u.passwordSalt)) {
+        return res.status(401).json({
+          code: "NO_PASSWORD_SET",
+          message: "This patient account was created using Google / Phone OTP and has no password set yet. Please sign in with Google or Email OTP.",
+        });
+      }
       return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid username or password." });
     }
 

@@ -1103,30 +1103,88 @@
             submitBtn.textContent = 'Signing in...';
             let lastErr = null;
             for (const base of apiHosts) {
+              const cleanBase = String(base).replace(/\/$/, '');
               try {
-                const res = await fetch(`${String(base).replace(/\/$/, '')}/api/auth/patient/login`, {
+                const res = await fetch(`${cleanBase}/api/auth/patient/login`, {
                   method: 'POST',
                   credentials: 'include',
                   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                   body: JSON.stringify({ username, password }),
                 });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                  const e = new Error(data.message || 'Invalid username or password.');
-                  e.status = res.status;
-                  if ([404, 405, 502, 503, 504].includes(res.status)) { lastErr = e; continue; }
-                  throw e;
+                if (res.ok) {
+                  if (data?.profile?.sessionToken) {
+                    sessionStorage.setItem('carewellSessionToken', data.profile.sessionToken);
+                    localStorage.setItem('carewellSessionToken', data.profile.sessionToken);
+                  }
+                  if (data?.profile) {
+                    sessionStorage.setItem('userProfile', JSON.stringify(data.profile));
+                    localStorage.setItem('userProfile', JSON.stringify(data.profile));
+                  }
+                  window.location.href = data?.profile?.registrationCompleted ? 'dashboard.html' : 'registration.html';
+                  return;
                 }
-                if (data?.profile?.sessionToken) {
-                  sessionStorage.setItem('carewellSessionToken', data.profile.sessionToken);
-                  localStorage.setItem('carewellSessionToken', data.profile.sessionToken);
+                if ([404, 405, 502, 503, 504].includes(res.status)) {
+                  lastErr = new Error(data.message || 'Unable to sign in right now.');
+                  continue;
                 }
-                if (data?.profile) {
-                  sessionStorage.setItem('userProfile', JSON.stringify(data.profile));
-                  localStorage.setItem('userProfile', JSON.stringify(data.profile));
+                // Fallback to unified /api/auth/login in case a Doctor or Nurse signs in from this screen
+                if (res.status === 401 && data?.code === 'INVALID_CREDENTIALS') {
+                  const staffRes = await fetch(`${cleanBase}/api/auth/login`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                  });
+                  const staffData = await staffRes.json().catch(() => ({}));
+                  if (staffRes.ok && staffData?.ok) {
+                    if (staffData.role === 'doctor' || staffData.role === 'nurse') {
+                      if (staffData.sessionToken) {
+                        sessionStorage.setItem('carewell_session', staffData.sessionToken);
+                        if (staffData.role === 'nurse') {
+                          sessionStorage.setItem('carewell_nurse_session', staffData.sessionToken);
+                          localStorage.setItem('carewell_nurse_session', staffData.sessionToken);
+                          if (staffData.user) {
+                            sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(staffData.user));
+                            localStorage.setItem('carewell_nurse_profile', JSON.stringify(staffData.user));
+                          }
+                        } else {
+                          sessionStorage.setItem('carewell_doctor_session', staffData.sessionToken);
+                          localStorage.setItem('carewell_doctor_session', staffData.sessionToken);
+                          if (staffData.user) {
+                            sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(staffData.user));
+                            localStorage.setItem('carewell_doctor_profile', JSON.stringify(staffData.user));
+                          }
+                        }
+                      }
+                      sessionStorage.setItem('carewell_first_login', staffData.isFirstLogin ? '1' : '0');
+                      sessionStorage.setItem('carewell_user_role', staffData.role);
+                      window.location.href = staffData.redirectUrl || (staffData.role === 'nurse' ? 'nurse-dashboard.html' : 'head-doctor-dashboard.html');
+                      return;
+                    }
+                    if (staffData.role === 'head_admin' || staffData.role === 'developer') {
+                      sessionStorage.setItem('carewell_user_role', staffData.role);
+                      window.location.href = staffData.redirectUrl || (staffData.role === 'head_admin' ? 'head-admin-panel.html' : 'developer-panel.html');
+                      return;
+                    }
+                    if (staffData.role === 'patient') {
+                      if (staffData.sessionToken) {
+                        sessionStorage.setItem('carewellSessionToken', staffData.sessionToken);
+                        localStorage.setItem('carewellSessionToken', staffData.sessionToken);
+                      }
+                      const profile = staffData.profile || staffData.user;
+                      if (profile) {
+                        sessionStorage.setItem('userProfile', JSON.stringify(profile));
+                        localStorage.setItem('userProfile', JSON.stringify(profile));
+                      }
+                      window.location.href = staffData.redirectUrl || (profile?.registrationCompleted ? 'dashboard.html' : 'registration.html');
+                      return;
+                    }
+                  }
                 }
-                window.location.href = data?.profile?.registrationCompleted ? 'dashboard.html' : 'registration.html';
-                return;
+                const e = new Error(data.message || 'Invalid username or password.');
+                e.status = res.status;
+                throw e;
               } catch (err) {
                 if (err && typeof err.status === 'number' && ![404, 405, 502, 503, 504].includes(err.status)) {
                   lastErr = err;

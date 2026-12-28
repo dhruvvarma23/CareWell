@@ -142,9 +142,10 @@ async function fetchWithApiFallback(endpoint, options = {}) {
     const url = `${baseUrl}${endpoint}`;
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
 
       const res = await fetch(url, {
+        credentials: 'include',
         ...options,
         signal: controller.signal,
       });
@@ -392,13 +393,22 @@ loginForm?.addEventListener('submit', async (event) => {
       }
       if (response.sessionToken) {
         sessionStorage.setItem('carewell_session', response.sessionToken);
+        if (response.role === 'nurse') {
+          sessionStorage.setItem('carewell_nurse_session', response.sessionToken);
+          localStorage.setItem('carewell_nurse_session', response.sessionToken);
+        } else if (response.role === 'doctor') {
+          sessionStorage.setItem('carewell_doctor_session', response.sessionToken);
+          localStorage.setItem('carewell_doctor_session', response.sessionToken);
+        }
       }
       sessionStorage.setItem('carewell_first_login', response.isFirstLogin ? '1' : '0');
       if (response.user) {
         if (response.role === 'nurse') {
           sessionStorage.setItem('carewell_nurse_profile', JSON.stringify(response.user));
-        } else {
+          localStorage.setItem('carewell_nurse_profile', JSON.stringify(response.user));
+        } else if (response.role === 'doctor') {
           sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(response.user));
+          localStorage.setItem('carewell_doctor_profile', JSON.stringify(response.user));
         }
       }
       if (loginError) {
@@ -423,15 +433,15 @@ loginForm?.addEventListener('submit', async (event) => {
     if (username === 'head_doctor') {
       openOtpModal('carewelldeveloperr@gmail.com', 'head-doctor-dashboard.html');
       return;
-    } else if (username === USERNAME_ADMIN && password === PASSWORD_ADMIN) {
+    } else if (username.toLowerCase() === USERNAME_ADMIN && password.trim() === PASSWORD_ADMIN) {
       openOtpModal(EMAIL_ADMIN, REDIRECT_ADMIN);
       return;
-    } else if (username === USERNAME_DEV && password === PASSWORD_DEV) {
+    } else if (username.toLowerCase() === USERNAME_DEV && password.trim() === PASSWORD_DEV) {
       openOtpModal(EMAIL_DEV, REDIRECT_DEV);
       return;
     } else {
       if (loginError) {
-        loginError.textContent = 'Invalid UserName or Password.';
+        loginError.textContent = 'Server se connect nahi ho paya. Please check internet/server and try again.';
         loginError.style.display = 'block';
       }
     }
