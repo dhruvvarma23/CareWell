@@ -13,6 +13,7 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="jsQR.js"></script>
   <script src="carewell-notif-sound.js"></script>
+<script src="carewell-emergency-siren.js"></script>
 
   <style>
     /* =========================================================
@@ -2039,6 +2040,11 @@
           <span>Earnings</span>
         </button>
 
+        <button type="button" class="nav-link" data-section="emergency" onclick="switchSection('emergency')">
+          <i data-lucide="siren"></i>
+          <span>Emergency</span>
+        </button>
+
         <button type="button" class="nav-link" data-section="card-preview" onclick="switchSection('card-preview')">
           <i data-lucide="credit-card"></i>
           <span>Card Preview</span>
@@ -2102,7 +2108,7 @@
         </div>
 
         <!-- Header Right: Din (Day), Date, Live Time, Avatar & Logout -->
-        <div class="header-right">
+        <div class="header-right" id="nurseHeaderRight">
           
           <!-- Din (Day) & Date -->
           <div class="header-meta-pill" title="Current Day and Date">
@@ -2392,6 +2398,14 @@
                   <span class="stat-metric-meta" id="nurseEarnPendingMeta">0 prepaid visits awaiting arrival</span>
                 </div>
               </div>
+              <div class="stat-metric-card">
+                <div class="stat-metric-icon" style="background:rgba(139,92,246,0.18);color:#c4b5fd;"><i data-lucide="trending-up" style="width:22px;height:22px;"></i></div>
+                <div class="stat-metric-info">
+                  <span class="stat-metric-label">Avg Payout / Visit</span>
+                  <span class="stat-metric-value" id="nurseEarnAvgVal">&#8377;0</span>
+                  <span class="stat-metric-meta" id="nurseEarnCompletedMeta">0 visits fully completed</span>
+                </div>
+              </div>
             </div>
             <div class="nurse-panel-card">
               <div class="nurse-panel-header">
@@ -2652,6 +2666,20 @@
             <!-- Snackbar Status Message -->
             <div id="nurseAccStatusMsg" style="display:none;margin-top:14px;padding:12px 16px;border-radius:10px;font-size:0.82rem;text-align:center;font-weight:500;"></div>
 
+          </div>
+        </section>
+
+        <!-- ── SECTION 6B: EMERGENCY SIREN BROADCASTS ── -->
+        <section id="sec-emergency" class="dashboard-section">
+          <div style="max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="font-size:1.35rem;font-weight:800;margin:0;">Emergency Siren Alerts</h2>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Live Hospital Code Red siren broadcasts from the Proprietor. Tap <strong>Show Note</strong> anytime to re-read the directive.</p>
+              </div>
+              <button type="button" onclick="window.CarewellSiren && window.CarewellSiren.showNote()" style="padding:9px 16px;border-radius:10px;border:none;background:#ef4444;color:#fff;font-size:0.82rem;font-weight:800;cursor:pointer;">Show Note</button>
+            </div>
+            <div id="nurseEmergencyHost"></div>
           </div>
         </section>
 
@@ -3265,6 +3293,8 @@
       }
 
       if (sectionId === 'doctor') loadNurseDoctorDirectory();
+      if (sectionId === 'earnings') renderNurseEarningsSection();
+      if (sectionId === 'emergency') window.CarewellSiren?.renderEmergencySection(document.getElementById('nurseEmergencyHost'));
       if (sectionId === 'card-preview') renderNursePreviewCard();
       if (sectionId === 'notification') renderNurseNotifications();
       if (sectionId === 'contact') renderNurseRecentReports();
@@ -3480,11 +3510,19 @@
       const visEl = document.getElementById('nurseEarnVisitsCount');
       const penEl = document.getElementById('nurseEarnPendingAmt');
       const penMeta = document.getElementById('nurseEarnPendingMeta');
+      const avgEl = document.getElementById('nurseEarnAvgVal');
+      const compMeta = document.getElementById('nurseEarnCompletedMeta');
       const ledgerHost = document.getElementById('nurseEarningsLedgerHost');
-      if (totEl) totEl.textContent = `₹${Number(s.totalEarnings || 0).toLocaleString('en-IN')}`;
-      if (visEl) visEl.textContent = String(s.verifiedVisitsCount || 0);
+      const totalAmt = Number(s.totalEarnings || 0);
+      const visCnt = Number(s.verifiedVisitsCount || 0);
+      const avgAmt = Number(s.averagePayout || (visCnt > 0 ? Math.round(totalAmt / visCnt) : 0));
+      const compCnt = Number(s.completedVisitsCount ?? (Array.isArray(s.ledger) ? s.ledger.filter(x => x.status === 'completed').length : 0));
+      if (totEl) totEl.textContent = `₹${totalAmt.toLocaleString('en-IN')}`;
+      if (visEl) visEl.textContent = String(visCnt);
       if (penEl) penEl.textContent = `₹${Number(s.pendingAmount || 0).toLocaleString('en-IN')}`;
       if (penMeta) penMeta.textContent = `${Number(s.pendingVerificationCount || 0)} prepaid visits awaiting arrival`;
+      if (avgEl) avgEl.textContent = `₹${avgAmt.toLocaleString('en-IN')}`;
+      if (compMeta) compMeta.textContent = `${compCnt} visits fully completed`;
 
       if (!ledgerHost) return;
       const rows = Array.isArray(s.ledger) ? s.ledger : [];
@@ -3773,7 +3811,7 @@
 
             const newlyArrived = NURSE_INCOMING_REQUESTS.filter(x => !prevIds.has(String(x._id)));
             if (newlyArrived.length > 0 && _nurseFeedBootstrapped) {
-              window.playCarewellNotifSound?.();
+              playNurseNotifOnce(`new_nurse_req:${newlyArrived[0]._id}`);
               showNurseToast(`New patient request: ${newlyArrived[0].serviceName} (₹${Number(newlyArrived[0].clinicianPayout ?? newlyArrived[0].price ?? 0)})`);
             }
             _nurseFeedBootstrapped = true;
@@ -4102,6 +4140,17 @@
       }
     };
 
+    const _nurseNotifDedupe = new Set();
+    function playNurseNotifOnce(key) {
+      if (!key) { window.playCarewellNotifSound?.(); return; }
+      if (_nurseNotifDedupe.has(key)) return;
+      _nurseNotifDedupe.add(key);
+      if (_nurseNotifDedupe.size > 300) {
+        _nurseNotifDedupe.delete(_nurseNotifDedupe.values().next().value);
+      }
+      window.playCarewellNotifSound?.();
+    }
+
     function connectNurseBookingStream() {
       try {
         const tok =
@@ -4113,26 +4162,41 @@
         if (!tok || typeof EventSource === 'undefined') return;
         if (NURSE_BOOKING_SSE) NURSE_BOOKING_SSE.close();
         const es = new EventSource(nurseApiUrl(`/api/bookings/stream?role=nurse&token=${encodeURIComponent(tok)}`));
-        ['new_booking_request', 'booking_accepted', 'booking_paid', 'treatment_started', 'treatment_completed', 'booking_update', 'support_ticket_raised', 'booking_cancelled', 'nurse_doctor_referral'].forEach(ev => {
+        ['new_booking_request', 'booking_accepted', 'booking_paid', 'booking_search_expired', 'treatment_started', 'treatment_completed', 'booking_update', 'support_ticket_raised', 'booking_cancelled', 'nurse_doctor_referral'].forEach(ev => {
           es.addEventListener(ev, (msg) => {
             if (ev === 'new_booking_request') {
               try {
                 const payload = JSON.parse(msg.data || '{}');
-                window.playCarewellNotifSound?.();
+                const bid = payload.booking?._id || payload.bookingId || '';
+                playNurseNotifOnce(bid ? `new_nurse_req:${bid}` : '');
                 if (payload.booking) {
                   showNurseToast(`LIVE Request: ${payload.booking.serviceName} — ₹${Number(payload.booking.clinicianPayout ?? payload.booking.price ?? 0)}`);
                 }
               } catch (e) {}
             } else if (ev === 'booking_paid') {
-              window.playCarewellNotifSound?.();
+              try {
+                const payload = JSON.parse(msg.data || '{}');
+                const bid = payload.bookingId || payload.booking?._id || '';
+                playNurseNotifOnce(bid ? `nurse_paid:${bid}` : '');
+              } catch { window.playCarewellNotifSound?.(); }
               showNurseToast('Patient payment confirmed (PREPAID)! Receipt sent to your email.');
             } else if (ev === 'treatment_completed' || ev === 'support_ticket_raised') {
-              window.playCarewellNotifSound?.();
+              try {
+                const payload = JSON.parse(msg.data || '{}');
+                const bid = payload.bookingId || payload.booking?._id || '';
+                playNurseNotifOnce(bid ? `${ev}:${bid}` : '');
+              } catch {}
             } else if (ev === 'nurse_doctor_referral') {
               loadNurseSentReferrals();
             }
             refreshNurseTelemetry();
           });
+        });
+        es.addEventListener('emergency_siren_updated', (msg) => {
+          try {
+            const payload = JSON.parse(msg.data || '{}');
+            window.CarewellSiren?.handleSseUpdate(payload);
+          } catch (e) {}
         });
         NURSE_BOOKING_SSE = es;
       } catch (e) {}
@@ -4340,6 +4404,14 @@
       initNurseAccountSection();
       refreshNurseTelemetry();
       connectNurseBookingStream();
+      window.CarewellSiren?.init({
+        role: 'nurse',
+        getAccountId: () => (FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {}).nurseId || (FULL_NURSE_RECORD || ACTIVE_NURSE_PROFILE || {}).username || 'nurse',
+        apiBase: nurseApiUrl(''),
+        headerMountEl: document.getElementById('nurseHeaderRight'),
+        sectionHostEl: document.getElementById('nurseEmergencyHost'),
+        onOpenEmergencyTab: () => switchSection('emergency'),
+      });
       setInterval(refreshNurseTelemetry, 4000);
     });
 

@@ -8,6 +8,7 @@ const { broadcastEvent } = require("../utils/sseHub");
 const {
   ELIGIBILITY_LABELS,
   purgeExpiredCoupons,
+  getPatientPurchaseStats,
   validateCouponForBooking,
 } = require("../utils/couponHelper");
 
@@ -152,6 +153,17 @@ couponsRouter.get("/", async (req, res) => {
   } catch (error) {
     console.error("Failed to fetch coupons:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch coupons." });
+  }
+});
+
+// GET current patient's verified purchase count & redeemed coupon codes for accurate UI locking
+couponsRouter.get("/my-status", requireAuth, async (req, res) => {
+  try {
+    const stats = await getPatientPurchaseStats(req.user._id);
+    return res.json({ ok: true, ...stats });
+  } catch (error) {
+    console.error("Failed to fetch coupon eligibility status:", error);
+    return res.status(500).json({ ok: false, message: "Unable to check coupon eligibility." });
   }
 });
 

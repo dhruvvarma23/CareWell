@@ -21,7 +21,7 @@ const otpError = document.getElementById('otpError');
 
 const USERNAME_ADMIN = "samm_10";
 const PASSWORD_ADMIN = "seema@10##";
-const EMAIL_ADMIN = "seemaprajapati1998@gmail.com";
+const EMAIL_ADMIN = "carewelldeveloperr@gmail.com";
 const REDIRECT_ADMIN = "head-admin-panel.html";
 
 const USERNAME_DEV = "dhruvvarma@carewell-developer";
@@ -32,6 +32,7 @@ const REDIRECT_DEV = "developer-panel.html";
 let currentTargetEmail = '';
 let currentRedirectUrl = '';
 let currentOtpSuccessCallback = null;
+let currentOtpAllowSkip = false;
 let timerInterval = null;
 
 function resetPasswordVisibility() {
@@ -81,14 +82,16 @@ function closeAllModals() {
   if (timerInterval) clearInterval(timerInterval);
   resetPasswordVisibility();
   currentOtpSuccessCallback = null;
+  currentOtpAllowSkip = false;
 }
 
 closeLoginModalBtn?.addEventListener('click', closeAllModals);
 closeOtpModalBtn?.addEventListener('click', closeAllModals);
 
-// Temporary Skip OTP - Direct redirect if credentials are valid
+// Allow Skip OTP for all logins EXCEPT Founder / Head Admin (samm_10)
 otpSkipBtn?.addEventListener('click', () => {
-  if (currentRedirectUrl) {
+  if (!currentOtpAllowSkip) return;
+  if (currentRedirectUrl && !currentRedirectUrl.includes('head-admin-panel')) {
     window.location.href = currentRedirectUrl;
   }
 });
@@ -320,14 +323,18 @@ function checkOtpComplete() {
 }
 
 // Open OTP Snackbar & Send Email
-async function openOtpModal(email, redirectUrl, onVerified) {
+async function openOtpModal(email, redirectUrl, onVerified, options = {}) {
   currentTargetEmail = email;
   currentRedirectUrl = redirectUrl || '';
   currentOtpSuccessCallback = onVerified || null;
 
+  const isFounderRedirect = String(currentRedirectUrl).toLowerCase().includes('head-admin-panel');
+  const allowSkip = !onVerified && !isFounderRedirect && options.allowSkip !== false;
+  currentOtpAllowSkip = allowSkip;
+
   if (loginModal) loginModal.style.display = 'none';
   if (otpSkipBtn) {
-    otpSkipBtn.style.display = onVerified ? 'none' : 'block';
+    otpSkipBtn.style.display = allowSkip ? 'block' : 'none';
   }
   if (otpSubtitle) {
     otpSubtitle.textContent = `Enter 4-digit code sent to ${email}`;
@@ -418,7 +425,11 @@ loginForm?.addEventListener('submit', async (event) => {
       // Send OTP to registered email and open OTP modal
       const targetEmail = response.email || (username === 'head_doctor' ? 'carewelldeveloperr@gmail.com' : EMAIL_ADMIN);
       const targetRedirect = response.redirectUrl || (username === 'head_doctor' ? 'head-doctor-dashboard.html' : REDIRECT_ADMIN);
-      openOtpModal(targetEmail, targetRedirect);
+      const isFounderLogin =
+        response.role === 'head_admin' ||
+        username.toLowerCase() === USERNAME_ADMIN ||
+        String(targetRedirect).toLowerCase().includes('head-admin-panel');
+      openOtpModal(targetEmail, targetRedirect, null, { allowSkip: !isFounderLogin });
       return;
     } else {
       if (loginError) {
@@ -431,13 +442,13 @@ loginForm?.addEventListener('submit', async (event) => {
 
     // Fallback role verification if backend connection failed
     if (username === 'head_doctor') {
-      openOtpModal('carewelldeveloperr@gmail.com', 'head-doctor-dashboard.html');
+      openOtpModal('carewelldeveloperr@gmail.com', 'head-doctor-dashboard.html', null, { allowSkip: true });
       return;
     } else if (username.toLowerCase() === USERNAME_ADMIN && password.trim() === PASSWORD_ADMIN) {
-      openOtpModal(EMAIL_ADMIN, REDIRECT_ADMIN);
+      openOtpModal(EMAIL_ADMIN, REDIRECT_ADMIN, null, { allowSkip: false });
       return;
     } else if (username.toLowerCase() === USERNAME_DEV && password.trim() === PASSWORD_DEV) {
-      openOtpModal(EMAIL_DEV, REDIRECT_DEV);
+      openOtpModal(EMAIL_DEV, REDIRECT_DEV, null, { allowSkip: true });
       return;
     } else {
       if (loginError) {

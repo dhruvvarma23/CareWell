@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="jsQR.js"></script>
   <script src="carewell-notif-sound.js"></script>
+<script src="carewell-emergency-siren.js"></script>
   <style>
     /* =========================================================
        CSS VARIABLES & THEME TOKENS — LIGHT BLUE MEDICAL THEME
@@ -2554,7 +2555,82 @@
       .hero-banner, .doc-hero-card { padding: 18px 14px; }
       .doc-svc-pill { font-size: 10.5px; }
     }
-  </style>
+      /* Header Duty ON / OFF / AUTO toggle (Doctor Portal parity with Nurse Portal) */
+    .doc-duty-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .doc-duty-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px 0 8px;
+      border-radius: 999px;
+      border: 1.5px solid #86efac;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 180ms ease;
+    }
+    .doc-duty-btn .doc-duty-track {
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: #10b981;
+      position: relative;
+      transition: background 180ms ease;
+      flex-shrink: 0;
+    }
+    .doc-duty-btn .doc-duty-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      left: 14px;
+      transition: left 180ms ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.22);
+    }
+    .doc-duty-btn.is-off {
+      border-color: #fca5a5;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .doc-duty-btn.is-off .doc-duty-track { background: #ef4444; }
+    .doc-duty-btn.is-off .doc-duty-thumb { left: 2px; }
+    .doc-duty-auto-btn {
+      display: none;
+      align-items: center;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .doc-duty-auto-btn:hover { background: #e2e8f0; }
+    .doc-earn-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 1024px) {
+      .doc-earn-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .doc-earn-grid-4 { grid-template-columns: 1fr; }
+    }
+    </style>
 </head>
 <body>
 
@@ -2612,6 +2688,25 @@
           </svg>
           <span>Home Visits &amp; Pay</span>
           <span class="doc-badge-live" id="sidebarHomeVisitCount">0</span>
+        </button>
+
+        <!-- 2b-ii. Real-Time Earnings -->
+        <button type="button" class="nav-item" data-page="earnings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+          </svg>
+          <span>Earnings</span>
+        </button>
+
+        <!-- 2b-iii. Emergency Siren Alerts -->
+        <button type="button" class="nav-item" data-page="emergency">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18v-6a5 5 0 1 1 10 0v6"/>
+            <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/>
+            <path d="M21 12h1M18.5 4.5l1-1M2 12h1M12 2v1M4.929 4.929l.707.707"/>
+          </svg>
+          <span>Emergency</span>
         </button>
 
         <!-- 2c. History (Patient Visits Tracking) -->
@@ -2771,7 +2866,16 @@
         </div>
 
         <!-- Right: Enter Patient Code, Notification Bell, Role Dropdown -->
-        <div class="header-controls">
+        <div class="header-controls" id="docHeaderControls">
+
+          <!-- Header Duty ON / OFF / AUTO Toggle -->
+          <div class="doc-duty-wrap" id="docHeaderDutyWrap">
+            <button type="button" class="doc-duty-btn" id="docHeaderDutyToggleBtn" title="Toggle Doctor Duty Availability">
+              <span class="doc-duty-track"><span class="doc-duty-thumb"></span></span>
+              <span id="docHeaderDutyLabel">Duty ON</span>
+            </button>
+            <button type="button" class="doc-duty-auto-btn" id="docHeaderDutyAutoBtn" title="Reset to automatic working shift schedule (IST)">Auto</button>
+          </div>
           
           <!-- Enter Patient Code Trigger -->
           <button type="button" class="enter-code-btn" id="enterPatientCodeBtn" title="Enter Patient Code">
@@ -3171,6 +3275,68 @@
             <h3 style="margin:8px 0 10px;font-size:15px;font-weight:800;color:var(--navy-dark);">Home Visit Earnings Ledger</h3>
             <div id="docEarningsLedgerHost" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- ═════════════════════════════════════════════════════════
+           DEDICATED REAL-TIME EARNINGS SECTION (SIDEBAR: EARNINGS)
+           ═════════════════════════════════════════════════════════ -->
+      <section class="page-content-section" data-page-content="earnings" style="display:none;">
+        <div class="doc-page-wrap">
+          <div class="doc-page-header">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h2 class="doc-page-title" style="margin:0;">Doctor Earnings &amp; Payouts</h2>
+                <span class="doc-svc-pill" style="background:#DCFCE7;color:#15803D;">LIVE LEDGER</span>
+              </div>
+              <p class="doc-page-sub">Real-time consultation payouts credited automatically after Patient Prepaid QR/Code verification on arrival.</p>
+            </div>
+            <button type="button" class="doc-primary-btn" onclick="window.fetchDoctorHomeVisits && fetchDoctorHomeVisits(false)" style="white-space:nowrap;">Refresh Earnings</button>
+          </div>
+
+          <div class="doc-earn-grid-4">
+            <div class="doc-earn-stat">
+              <div style="font-size:12px;font-weight:700;color:var(--slate-text);">Total Verified Earnings</div>
+              <div style="font-size:26px;font-weight:800;color:#059669;margin-top:4px;" id="docDedEarnTotal">&#8377;0</div>
+              <div style="font-size:11.5px;color:var(--slate-light);margin-top:3px;">Credited to Doctor account</div>
+            </div>
+            <div class="doc-earn-stat">
+              <div style="font-size:12px;font-weight:700;color:var(--slate-text);">Pending Verification</div>
+              <div style="font-size:26px;font-weight:800;color:#07529A;margin-top:4px;" id="docDedEarnPending">&#8377;0</div>
+              <div style="font-size:11.5px;color:var(--slate-light);margin-top:3px;" id="docDedEarnPendingMeta">0 prepaid visits awaiting arrival</div>
+            </div>
+            <div class="doc-earn-stat">
+              <div style="font-size:12px;font-weight:700;color:var(--slate-text);">Verified / Completed Visits</div>
+              <div style="font-size:26px;font-weight:800;color:var(--navy-dark);margin-top:4px;" id="docDedEarnVisits">0</div>
+              <div style="font-size:11.5px;color:var(--slate-light);margin-top:3px;" id="docDedEarnCompletedMeta">0 fully completed</div>
+            </div>
+            <div class="doc-earn-stat">
+              <div style="font-size:12px;font-weight:700;color:var(--slate-text);">Avg Payout / Visit</div>
+              <div style="font-size:26px;font-weight:800;color:#7c3aed;margin-top:4px;" id="docDedEarnAvg">&#8377;0</div>
+              <div style="font-size:11.5px;color:var(--slate-light);margin-top:3px;">Real-time calculated average</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin:8px 0 10px;font-size:15px;font-weight:800;color:var(--navy-dark);">Per-Visit Payout Ledger</h3>
+            <div id="docDedEarningsLedgerHost" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═════════════════════════════════════════════════════════
+           EMERGENCY SIREN BROADCAST SECTION (SIDEBAR: EMERGENCY)
+           ═════════════════════════════════════════════════════════ -->
+      <section class="page-content-section" data-page-content="emergency" style="display:none;">
+        <div class="doc-page-wrap">
+          <div class="doc-page-header">
+            <div>
+              <h2 class="doc-page-title">Emergency Siren Alerts</h2>
+              <p class="doc-page-sub">Live Hospital Code Red siren broadcasts from the Proprietor. Tap <strong>Show Note</strong> anytime to re-open the directive.</p>
+            </div>
+            <button type="button" class="doc-primary-btn" style="background:#ef4444;" onclick="window.CarewellSiren && window.CarewellSiren.showNote()">Show Note</button>
+          </div>
+          <div id="docEmergencyHost"></div>
         </div>
       </section>
 
@@ -3986,6 +4152,7 @@
         if (headerDoctorLocation) headerDoctorLocation.textContent = location;
         if (headerDoctorAvatar && avatar) headerDoctorAvatar.src = avatar;
         if (headerRoleLabel) headerRoleLabel.textContent = ACTIVE_DOC_PROFILE.role || 'Doctor';
+        if (typeof renderDoctorDutyUi === 'function') renderDoctorDutyUi();
 
         // Account card fields
         const accId = document.getElementById('doctorAccId');
@@ -4098,12 +4265,33 @@
           sidebarBadge.style.display = badgeCount > 0 ? 'inline-flex' : 'none';
         }
 
+        const totalEarn = Number(sum.totalEarnings || 0);
+        const verifiedCnt = Number(sum.verifiedVisitsCount ?? sum.completedVisitsCount ?? 0);
+        const completedCnt = Number(sum.completedVisitsCount ?? myBookings.filter(b => b.status === 'completed').length);
+        const pendingAmt = Number(sum.pendingAmount ?? sum.pendingEarnings ?? 0);
+        const pendingCnt = Number(sum.pendingVerificationCount ?? myBookings.filter(b => b.status === 'paid_awaiting_arrival').length);
+        const avgPayout = verifiedCnt > 0 ? Math.round(totalEarn / verifiedCnt) : 0;
+
         const totalEl = document.getElementById('docEarnTotalVal');
         const countEl = document.getElementById('docEarnVisitsCount');
         const pendEl = document.getElementById('docEarnPendingAmt');
-        if (totalEl) totalEl.textContent = `₹${Number(sum.totalEarnings || 0).toLocaleString('en-IN')}`;
-        if (countEl) countEl.textContent = String(Number(sum.verifiedVisitsCount ?? sum.completedVisitsCount ?? 0));
-        if (pendEl) pendEl.textContent = `₹${Number(sum.pendingAmount ?? sum.pendingEarnings ?? 0).toLocaleString('en-IN')}`;
+        if (totalEl) totalEl.textContent = `₹${totalEarn.toLocaleString('en-IN')}`;
+        if (countEl) countEl.textContent = String(verifiedCnt);
+        if (pendEl) pendEl.textContent = `₹${pendingAmt.toLocaleString('en-IN')}`;
+
+        // Dedicated Earnings Sidebar Section KPIs
+        const dTot = document.getElementById('docDedEarnTotal');
+        const dPend = document.getElementById('docDedEarnPending');
+        const dPendMeta = document.getElementById('docDedEarnPendingMeta');
+        const dVis = document.getElementById('docDedEarnVisits');
+        const dCompMeta = document.getElementById('docDedEarnCompletedMeta');
+        const dAvg = document.getElementById('docDedEarnAvg');
+        if (dTot) dTot.textContent = `₹${totalEarn.toLocaleString('en-IN')}`;
+        if (dPend) dPend.textContent = `₹${pendingAmt.toLocaleString('en-IN')}`;
+        if (dPendMeta) dPendMeta.textContent = `${pendingCnt} prepaid visit${pendingCnt === 1 ? '' : 's'} awaiting arrival`;
+        if (dVis) dVis.textContent = String(verifiedCnt);
+        if (dCompMeta) dCompMeta.textContent = `${completedCnt} fully completed`;
+        if (dAvg) dAvg.textContent = `₹${avgPayout.toLocaleString('en-IN')}`;
 
         const renderIncomingCard = (b, isCompact) => `
           <div class="doc-dispatch-card" style="${isCompact ? 'background:#F0F7FF;' : ''}">
@@ -4112,7 +4300,7 @@
                 <span class="doc-svc-pill" style="background:#DBEAFE;color:#07529A;">${escHtml(b.bookingCode || 'LIVE REQUEST')}</span>
                 <span class="doc-svc-pill" style="background:#FEF3C7;color:#B45309;">Your Payout: ₹${Number(b.clinicianPayout || b.basePrice || 300)}</span>
                 ${b.patientCode ? `<span class="doc-svc-pill" style="font-family:monospace;">User ID: ${escHtml(b.patientCode)}</span>` : ''}
-                ${b.preferredDoctorId ? `<span class="doc-svc-pill" style="background:#DCFCE7;color:#15803D;">Direct Request</span>` : ''}
+                ${b.preferredDoctorId ? `<span class="doc-svc-pill" style="background:#DCFCE7;color:#15803D;">Direct Request</span>` : `<span class="doc-svc-pill" style="background:#E0F2FE;color:#0369A1;">Broadcast • First to Accept</span>`}
               </div>
               <strong style="font-size:15px;color:var(--navy-dark);">${escHtml(b.patientName || 'CareWell Patient')} &bull; ${escHtml(b.serviceName || 'Doctor Home Consultation')}</strong>
               <div style="font-size:12.5px;color:var(--slate-text);"><strong>Address:</strong> ${escHtml(b.address || 'Patient Address')} &bull; <strong>Time:</strong> ${escHtml(b.bookedDay ? b.bookedDay + ', ' : '')}${escHtml(b.preferredTime || formatRelTime(b.createdAt))}</div>
@@ -4192,22 +4380,25 @@
           }
         }
 
-        if (ledgerHost) {
+        const ledgerMarkup = (() => {
           const creditedVisits = myBookings.filter(b => b.earningsCredited);
           if (!creditedVisits.length) {
-            ledgerHost.innerHTML = `<div class="doc-report-card" style="text-align:center;color:var(--slate-light);padding:20px;">No verified payouts credited yet. Verify patient QR / Code on arrival to credit ₹300 to your earnings.</div>`;
-          } else {
-            ledgerHost.innerHTML = creditedVisits.map(b => `
-              <div class="doc-notif-card">
-                <div>
-                  <strong style="color:var(--navy-dark);font-size:13.5px;">${escHtml(b.bookingCode || '')} &bull; ${escHtml(b.patientName || 'Patient')} (${escHtml(b.patientCode || '')})</strong>
-                  <div style="font-size:12px;color:var(--slate-text);margin-top:2px;">Verified via ${escHtml(b.verifiedMethod || 'Code/QR')} &bull; ${escHtml(formatRelTime(b.earningsCreditedAt || b.updatedAt))}</div>
-                </div>
-                <strong style="color:#059669;font-size:15px;">+₹${Number(b.nurseEarningAmount || b.clinicianPayout || b.basePrice || 300)}</strong>
-              </div>
-            `).join('');
+            return `<div class="doc-report-card" style="text-align:center;color:var(--slate-light);padding:20px;">No verified payouts credited yet. Verify patient QR / Code on arrival to credit payouts to your earnings.</div>`;
           }
-        }
+          return creditedVisits.map(b => `
+            <div class="doc-notif-card">
+              <div>
+                <strong style="color:var(--navy-dark);font-size:13.5px;">${escHtml(b.bookingCode || '')} &bull; ${escHtml(b.patientName || 'Patient')}${b.patientCode ? ` (${escHtml(b.patientCode)})` : ''}</strong>
+                <div style="font-size:12px;color:var(--slate-text);margin-top:2px;">${escHtml(b.serviceName || 'Doctor Home Visit')} &bull; Verified via ${escHtml(b.verifiedMethod === 'qr' ? 'QR Scan' : 'Alpha-Numeric Code')} &bull; ${escHtml(formatRelTime(b.earningsCreditedAt || b.updatedAt))}</div>
+                <div style="font-size:11px;color:var(--slate-light);margin-top:2px;">Status: <strong>${escHtml(b.status === 'completed' ? 'Completed' : 'In Consultation')}</strong></div>
+              </div>
+              <strong style="color:#059669;font-size:15px;">+₹${Number(b.nurseEarningAmount || b.clinicianPayout || b.basePrice || 300)}</strong>
+            </div>
+          `).join('');
+        })();
+        if (ledgerHost) ledgerHost.innerHTML = ledgerMarkup;
+        const dedLedgerHost = document.getElementById('docDedEarningsLedgerHost');
+        if (dedLedgerHost) dedLedgerHost.innerHTML = ledgerMarkup;
         renderNotifHomeVisitRequests();
         renderDoctorRequestPopup();
         renderDoctorHistorySection();
@@ -4421,8 +4612,8 @@
           if (docHomeVisitState.seenIncomingIds !== null && isBackgroundPoll) {
             const fresh = incoming.filter(b => !docHomeVisitState.seenIncomingIds.has(String(b._id)));
             if (fresh.length > 0) {
-              window.playCarewellNotifSound?.();
-              showDocToast(`New Home Visit Request (${fresh[0].patientName || 'Patient'} • ₹300)!`, 'success');
+              playDocNotifOnce(`new_doc_req:${fresh[0]._id}`);
+              showDocToast(`New Home Visit Request (${fresh[0].patientName || 'Patient'} • ₹${Number(fresh[0].clinicianPayout || fresh[0].basePrice || 300)})!`, 'success');
             }
           }
           docHomeVisitState.seenIncomingIds = new Set(incoming.map(b => String(b._id)));
@@ -4430,6 +4621,10 @@
           docHomeVisitState.myBookings = Array.isArray(data.myBookings) ? data.myBookings : [];
           docHomeVisitState.historyBookings = Array.isArray(data.historyBookings) ? data.historyBookings : docHomeVisitState.myBookings;
           docHomeVisitState.earningsSummary = data.earningsSummary || docHomeVisitState.earningsSummary;
+          if (typeof data.isOnDuty === 'boolean' && ACTIVE_DOC_PROFILE) {
+            ACTIVE_DOC_PROFILE.dutyStatus = data.isOnDuty ? 'ON' : 'OFF';
+            renderDoctorDutyUi();
+          }
 
           renderDoctorHomeVisits();
           renderLiveNotifications();
@@ -4437,6 +4632,7 @@
         } catch (err) {}
       }
 
+      window.fetchDoctorHomeVisits = fetchDoctorHomeVisits;
       window.acceptDoctorHomeVisit = async function (bookingId, btnEl) {
         if (!bookingId) return;
         const orig = btnEl ? btnEl.textContent : '';
@@ -4673,6 +4869,102 @@
         }
       });
 
+      const _docNotifDedupe = new Set();
+      function playDocNotifOnce(key) {
+        if (!key) { window.playCarewellNotifSound?.(); return; }
+        if (_docNotifDedupe.has(key)) return;
+        _docNotifDedupe.add(key);
+        if (_docNotifDedupe.size > 300) {
+          _docNotifDedupe.delete(_docNotifDedupe.values().next().value);
+        }
+        window.playCarewellNotifSound?.();
+      }
+
+      function computeDocShiftInShift(workTime) {
+        const raw = String(workTime || '').trim();
+        const lower = raw.toLowerCase();
+        if (!raw || lower.includes('24x7') || lower.includes('24/7') || lower.includes('full time') || lower.includes('available') || lower.includes('flexible')) {
+          return true;
+        }
+        const m = raw.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*(?:-|–|—|\bto\b)\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
+        if (!m) return true;
+        const toMin = (h, mm, mer) => {
+          let hr = parseInt(h, 10);
+          const min = parseInt(mm || '0', 10);
+          const up = String(mer || '').toUpperCase();
+          if (up === 'AM' && hr === 12) hr = 0;
+          if (up === 'PM' && hr < 12) hr += 12;
+          return hr * 60 + min;
+        };
+        const s = toMin(m[1], m[2], m[3]);
+        const e = toMin(m[4], m[5], m[6]);
+        if (s === e) return true;
+        let nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+          nowMin = (parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10) % 24) * 60 + parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
+        } catch {}
+        return e > s ? (nowMin >= s && nowMin < e) : (nowMin >= s || nowMin < e);
+      }
+
+      function renderDoctorDutyUi() {
+        const d = ACTIVE_DOC_PROFILE || {};
+        const workTime = d.workingTime || d.workingHours || d.availability || '24x7';
+        const isManual = Boolean(d.dutyManualOverride);
+        const isOn = isManual ? (String(d.dutyStatus || 'ON').toUpperCase() === 'ON') : computeDocShiftInShift(workTime);
+        const btn = document.getElementById('docHeaderDutyToggleBtn');
+        const lbl = document.getElementById('docHeaderDutyLabel');
+        const autoBtn = document.getElementById('docHeaderDutyAutoBtn');
+        if (btn) {
+          btn.classList.toggle('is-off', !isOn);
+          btn.title = `${isManual ? 'Manual override' : 'Auto schedule (IST)'} • Shift: ${workTime}`;
+        }
+        if (lbl) lbl.textContent = isOn ? 'Duty ON' : 'Duty OFF';
+        if (autoBtn) autoBtn.style.display = isManual ? 'inline-flex' : 'none';
+      }
+
+      async function updateDoctorDutyOnServer(mode) {
+        const id = getActiveDoctorId() || ACTIVE_DOC_PROFILE?._id || ACTIVE_DOC_PROFILE?.username;
+        if (!id) return;
+        const btn = document.getElementById('docHeaderDutyToggleBtn');
+        if (btn) btn.disabled = true;
+        try {
+          const payload = mode === 'AUTO' ? { dutyStatus: 'AUTO' } : { dutyStatus: mode, manualOverride: true };
+          let res = await fetch(docApiUrl(`/api/doctors/${encodeURIComponent(id)}/duty`), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (res.status === 404 || res.status === 405) {
+            res = await fetch(docApiUrl(`/api/doctors/${encodeURIComponent(id)}/duty`), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+          }
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || 'Unable to update duty status');
+          ACTIVE_DOC_PROFILE = { ...(ACTIVE_DOC_PROFILE || {}), dutyStatus: data.dutyStatus, dutyManualOverride: data.dutyManualOverride };
+          try {
+            sessionStorage.setItem('carewell_doctor_profile', JSON.stringify(ACTIVE_DOC_PROFILE));
+            localStorage.setItem('carewell_doctor_profile', JSON.stringify(ACTIVE_DOC_PROFILE));
+          } catch (e) {}
+          renderDoctorDutyUi();
+          showDocToast(mode === 'AUTO' ? `Auto schedule enabled: Duty ${data.dutyStatus}` : `Duty manually turned ${data.dutyStatus}`, 'success');
+          fetchDoctorHomeVisits(false);
+        } catch (err) {
+          showDocToast('Duty update failed: ' + err.message, 'error');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      document.getElementById('docHeaderDutyToggleBtn')?.addEventListener('click', () => {
+        const isOff = document.getElementById('docHeaderDutyToggleBtn')?.classList.contains('is-off');
+        updateDoctorDutyOnServer(isOff ? 'ON' : 'OFF');
+      });
+      document.getElementById('docHeaderDutyAutoBtn')?.addEventListener('click', () => updateDoctorDutyOnServer('AUTO'));
+
       function connectDoctorBookingStream() {
         try {
           const token = getDocSessionToken();
@@ -4681,30 +4973,46 @@
           if (docHomeVisitState.eventSource) docHomeVisitState.eventSource.close();
           const qs = new URLSearchParams({ role: 'doctor', doctorId: docId, token }).toString();
           const es = new EventSource(docApiUrl(`/api/bookings/stream?${qs}`));
-          ['new_doctor_booking_request', 'booking_paid', 'booking_accepted', 'booking_rejected', 'treatment_started', 'treatment_completed', 'booking_update', 'support_ticket_raised', 'booking_cancelled', 'booking_taken', 'nurse_doctor_referral'].forEach(evt => {
+          ['new_doctor_booking_request', 'booking_paid', 'booking_accepted', 'booking_rejected', 'booking_search_expired', 'treatment_started', 'treatment_completed', 'booking_update', 'support_ticket_raised', 'booking_cancelled', 'booking_taken', 'nurse_doctor_referral'].forEach(evt => {
             es.addEventListener(evt, (ev) => {
               if (evt === 'booking_paid') {
                 try {
                   const p = JSON.parse(ev.data || '{}');
-                  window.playCarewellNotifSound?.();
+                  const bid = p.bookingId || p.booking?._id || '';
+                  playDocNotifOnce(bid ? `doc_paid:${bid}` : '');
                   showDocToast(`Prepaid Received (₹${p.booking?.price || p.price || 300}) for ${p.booking?.bookingCode || 'Home Visit'}! Profile updated.`, 'success');
                 } catch {}
                 fetchFreshProfile();
               } else if (evt === 'new_doctor_booking_request') {
                 try {
                   const p = JSON.parse(ev.data || '{}');
-                  window.playCarewellNotifSound?.();
+                  const bid = p.bookingId || p.booking?._id || '';
+                  playDocNotifOnce(bid ? `new_doc_req:${bid}` : '');
                   if (p.booking) showDocToast(`New Patient Request: ${p.booking.patientName} (${p.booking.patientCode || ''})`, 'success');
                 } catch {}
               } else if (evt === 'nurse_doctor_referral') {
-                window.playCarewellNotifSound?.();
+                try {
+                  const p = JSON.parse(ev.data || '{}');
+                  const rid = p.referral?._id || p.referralId || '';
+                  playDocNotifOnce(rid ? `doc_ref:${rid}` : '');
+                } catch { window.playCarewellNotifSound?.(); }
                 fetchDoctorNurseReferrals(true);
                 return;
               } else if (evt === 'treatment_completed' || evt === 'support_ticket_raised') {
-                window.playCarewellNotifSound?.();
+                try {
+                  const p = JSON.parse(ev.data || '{}');
+                  const bid = p.bookingId || p.booking?._id || '';
+                  playDocNotifOnce(bid ? `${evt}:${bid}` : '');
+                } catch {}
               }
               fetchDoctorHomeVisits(true);
             });
+          });
+          es.addEventListener('emergency_siren_updated', (ev) => {
+            try {
+              const p = JSON.parse(ev.data || '{}');
+              window.CarewellSiren?.handleSseUpdate(p);
+            } catch {}
           });
           docHomeVisitState.eventSource = es;
         } catch {}
@@ -5857,9 +6165,12 @@
         }
 
         if (page === 'service') renderDoctorServices();
-        if (page === 'home-visits') {
+        if (page === 'home-visits' || page === 'earnings') {
           renderDoctorHomeVisits();
           fetchDoctorHomeVisits(false);
+        }
+        if (page === 'emergency') {
+          window.CarewellSiren?.renderEmergencySection(document.getElementById('docEmergencyHost'));
         }
         if (page === 'history') {
           renderDoctorHistorySection();
@@ -5947,8 +6258,17 @@
       // Boot live sync
       (async function bootLiveTelemetry() {
         await fetchFreshProfile();
+        renderDoctorDutyUi();
         await Promise.all([fetchDoctorDeployments(false), fetchDoctorServices(), fetchDoctorHomeVisits(false), fetchDoctorNurseReferrals(false)]);
         connectDoctorBookingStream();
+        window.CarewellSiren?.init({
+          role: 'doctor',
+          getAccountId: () => getActiveDoctorId() || ACTIVE_DOC_PROFILE?.username || 'doctor',
+          apiBase: docApiUrl(''),
+          headerMountEl: document.getElementById('docHeaderControls'),
+          sectionHostEl: document.getElementById('docEmergencyHost'),
+          onOpenEmergencyTab: () => switchDoctorPage('emergency'),
+        });
         if (docPollTimer) clearInterval(docPollTimer);
         docPollTimer = setInterval(() => {
           fetchDoctorDeployments(true);

@@ -630,7 +630,7 @@ const handleLoginAuth = async (req, res) => {
       return res.json({
         ok: true,
         role: "head_admin",
-        email: "seemaprajapati1998@gmail.com",
+        email: "carewelldeveloperr@gmail.com",
         redirectUrl: "head-admin-panel.html"
       });
     }
@@ -1237,25 +1237,111 @@ authRouter.post("/email/send-otp", async (req, res) => {
     await OtpVerification.deleteMany({ email, purpose: { $in: ["auth", "", null] } }); // clear old OTPs for this email
     await OtpVerification.create({ email, purpose: "auth", otp, expiresAt });
 
-    const htmlMessage = `
-      <div style="font-family: Arial, sans-serif; text-align: center;">
-        <h2 style="color: #0b4f8c;">CareWell Authentication</h2>
-        <p>Your One-Time Password (OTP) for verification is:</p>
-        <div style="font-size: 32px; font-weight: bold; letter-spacing: 4px; color: #ff9d00; margin: 20px 0;">
-          ${otp}
-        </div>
-        <p>This OTP is valid for 5 minutes. Do not share it with anyone.</p>
-      </div>
-    `;
+    const otpDigits = otp.split("");
+    const safeEmailHtml = String(email).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const requestedAtIst = new Date().toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    const digitCellsHtml = otpDigits
+      .map(
+        (d) =>
+          `<td align="center" style="padding:0 5px;">
+            <div style="width:52px;height:62px;line-height:62px;background:#f0f7ff;border:1.5px solid #bfdbfe;border-radius:14px;font-family:'SFMono-Regular',Consolas,'Courier New',monospace;font-size:30px;font-weight:800;color:#0b4f8c;text-align:center;">${d}</div>
+          </td>`
+      )
+      .join("");
+
+    const modernOtpHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Your CareWell Verification Code</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef4fb;font-family:'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef4fb;padding:32px 14px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #dbeafe;box-shadow:0 18px 44px rgba(11,79,140,0.10);">
+            <!-- Brand Header -->
+            <tr>
+              <td style="background:linear-gradient(135deg,#061c3d 0%,#0b4f8c 58%,#1896f2 100%);padding:28px 32px 26px;text-align:center;">
+                <div style="display:inline-block;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.24);border-radius:999px;padding:6px 14px;font-size:11px;font-weight:800;letter-spacing:0.14em;color:#e0f2fe;text-transform:uppercase;">CareWell &bull; Secure Sign-In</div>
+                <h1 style="margin:14px 0 6px;font-size:26px;line-height:1.2;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">Verification Code</h1>
+                <p style="margin:0;font-size:14px;line-height:1.5;color:#dbeafe;">Enter the 4-digit code below to finish signing in securely.</p>
+              </td>
+            </tr>
+
+            <!-- Main Content -->
+            <tr>
+              <td style="padding:32px 30px 26px;text-align:center;">
+                <p style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:#475569;">
+                  Hello, we received a sign-in verification request for your CareWell account:
+                  <br />
+                  <strong style="color:#0b4f8c;font-size:14px;">${safeEmailHtml}</strong>
+                </p>
+
+                <!-- 4-Digit OTP Tiles -->
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:6px auto 24px;">
+                  <tr>
+                    ${digitCellsHtml}
+                  </tr>
+                </table>
+
+                <!-- Expiry & Security Strip -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;margin:0 0 22px;">
+                  <tr>
+                    <td style="padding:12px 16px;text-align:center;font-size:12.5px;line-height:1.5;color:#334155;">
+                      <strong style="color:#0f172a;">&#9201; Expires in 5 minutes</strong>
+                      &nbsp;&bull;&nbsp;
+                      <span>One-time use only</span>
+                      <br />
+                      <span style="color:#64748b;font-size:11.5px;">Requested on ${requestedAtIst} IST</span>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Warning Note -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;">
+                  <tr>
+                    <td style="padding:11px 14px;font-size:12.5px;line-height:1.55;color:#9a3412;text-align:left;">
+                      <strong>Security Tip:</strong> CareWell will never call or message asking for this code. Never share this OTP with anyone. If you didn&rsquo;t request this, you can safely ignore this email.
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 28px;text-align:center;">
+                <p style="margin:0 0 4px;font-size:12.5px;font-weight:700;color:#0b4f8c;">CareWell Healthcare</p>
+                <p style="margin:0;font-size:11.5px;line-height:1.5;color:#64748b;">
+                  Quality Healthcare, Comfort of Home<br />
+                  Automated security message from <strong>carewellofficiall@gmail.com</strong>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
 
     try {
       await sendMail({
         to: email,
-        subject: "Your CareWell Verification Code",
-        title: "Verify your email",
-        heading: "Verification Code",
-        message: htmlMessage,
-        text: `Your CareWell verification code is: ${otp}. It is valid for 5 minutes.`,
+        subject: `${otp} is your CareWell verification code`,
+        html: modernOtpHtml,
+        text: `Your CareWell verification code is: ${otp}. It is valid for 5 minutes and can only be used once. If you did not request this, please ignore this email.`,
         redactLogs: true,
       });
       return res.json({ ok: true, message: "OTP sent successfully." });

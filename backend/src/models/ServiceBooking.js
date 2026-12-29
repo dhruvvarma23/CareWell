@@ -22,6 +22,10 @@ const serviceBookingSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
     },
+    rejectedDoctorIds: {
+      type: [String],
+      default: [],
+    },
     patientUserId: {
       type: String,
       required: true,
@@ -159,6 +163,7 @@ const serviceBookingSchema = new mongoose.Schema(
         "searching_doctor",
         "doctor_accepted",
         "doctor_rejected",
+        "no_provider_found",
         "paid_awaiting_arrival",
         "treatment_started",
         "awaiting_completion_code",
@@ -166,6 +171,17 @@ const serviceBookingSchema = new mongoose.Schema(
         "cancelled",
       ],
       default: "searching_nurse",
+      index: true,
+    },
+    searchExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    clientRequestId: {
+      type: String,
+      default: "",
+      trim: true,
       index: true,
     },
     paymentStatus: {

@@ -531,6 +531,7 @@
       nurse_accepted: { label: "Nurse Assigned — Pay to Confirm", cls: "accepted" },
       doctor_accepted: { label: `Doctor Confirmed — Pay ₹${Number(b.price || 300)}`, cls: "accepted" },
       doctor_rejected: { label: "Doctor Unavailable", cls: "cancelled" },
+      no_provider_found: { label: "No Clinician Available", cls: "cancelled" },
       paid_awaiting_arrival: { label: isDoc ? "Upcoming Treatment — Doctor En Route" : "Prepaid — Nurse En Route", cls: "prepaid" },
       treatment_started: { label: "Treatment In Progress", cls: "started" },
       awaiting_completion_code: { label: "End? — Share 3-Char Code", cls: "started" },
@@ -713,7 +714,7 @@
               <span>Waiting for Doctor Confirmation</span>
               <span class="wait-pulse-dots" style="padding:3px 9px;"><i></i><i></i><i></i></span>
             </div>
-            <div style="font-size:11.5px;color:#bae6fd;margin-top:2px;">Request sent to Doctor (${escapeHtml(b.preferredDoctorId || "Selected")}) via Portal &amp; Email &bull; &#8377;${Number(b.price || 300)}${Number(b.cutAmount || 0) > 0 ? ` (₹${Number(b.basePrice || 300)} + ₹${Number(b.cutAmount)} Platform Fee)` : ""}</div>
+            <div style="font-size:11.5px;color:#bae6fd;margin-top:2px;">Broadcasted to all on-duty Doctors &bull; First to accept wins &bull; &#8377;${Number(b.price || 300)}${Number(b.cutAmount || 0) > 0 ? ` (₹${Number(b.basePrice || 300)} + ₹${Number(b.cutAmount)} Platform Fee)` : ""}</div>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -749,6 +750,14 @@
       <div style="background:#fef2f2;border:1.5px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.48;font-weight:600;">
         ${escapeHtml(b.rejectionMessage || "It seems like Doctor is not able to take this request at this moment we will request you to check and book in some time")}
       </div>
+    ` : b.status === "no_provider_found" ? `
+      <div style="background:#fff7ed;border:1.5px solid #fed7aa;color:#9a3412;border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;flex-direction:column;gap:3px;max-width:520px;">
+          <strong style="font-size:13.5px;color:#7c2d12;">${b.bookingType === "doctor" ? "No CareWell Doctor Found Right Now" : "No CareWell Nurse Found Right Now"}</strong>
+          <span style="font-size:12.5px;line-height:1.45;">${escapeHtml(b.rejectionMessage || "We could not find an available on-duty clinician within 70 seconds. Please try booking again shortly.")}</span>
+        </div>
+        <button type="button" class="btn-blue retry-booking-btn" data-booking-type="${escapeHtml(b.bookingType || "nurse")}" style="background:#ea580c;white-space:nowrap;padding:8px 14px;font-size:12px;">Try Again &rarr;</button>
+      </div>
     ` : "";
 
     const isActiveBooking = ["searching_nurse", "searching_doctor", "nurse_accepted", "doctor_accepted", "paid_awaiting_arrival", "treatment_started", "awaiting_completion_code"].includes(b.status);
@@ -781,9 +790,18 @@
   }
 
   function getCouponEligibilityNote(c) {
-    const paidCount = (state.bookings || []).filter((bk) => bk.paymentStatus === "Prepaid").length;
+    const serverStats = state.couponStats;
+    const paidCount = serverStats
+      ? Number(serverStats.paidBookingsCount || 0)
+      : (state.bookings || []).filter((bk) => bk.paymentStatus === "Prepaid").length;
+    const usedCodes = new Set(Array.isArray(serverStats?.usedCouponCodes) ? serverStats.usedCouponCodes.map((x) => String(x).toUpperCase()) : []);
+    const codeUpper = String(c.code || "").toUpperCase();
     const elig = c.userEligibility || "any";
-    if (elig === "first" && paidCount !== 0) return { eligible: false, note: "1st booking only" };
+
+    if (usedCodes.has(codeUpper)) return { eligible: false, note: "Already used" };
+    if (elig === "first" && (paidCount > 0 || serverStats?.alreadyUsedFirstTimeCoupon)) {
+      return { eligible: false, note: "First purchase only" };
+    }
     if (elig === "second" && paidCount !== 1) return { eligible: false, note: "2nd booking only" };
     if (elig === "third" && paidCount !== 2) return { eligible: false, note: "3rd booking only" };
     return { eligible: true, note: c.eligibilityLabel || "All Users" };
@@ -965,10 +983,18 @@
   async function openBillingModal(booking) {
     if (!booking) return;
     state.activeBillingBookingId = String(booking._id || "");
-    // Ensure fresh active coupons whenever user enters billing
+    // Ensure fresh active coupons & server-verified purchase eligibility whenever user enters billing
     try {
-      const cpnRes = await api("/api/coupons?activeOnly=true");
-      if (Array.isArray(cpnRes?.coupons)) state.coupons = cpnRes.coupons;
+      const [cpnRes, statRes] = await Promise.allSettled([
+        api("/api/coupons?activeOnly=true"),
+        api("/api/coupons/my-status"),
+      ]);
+      if (cpnRes.status === "fulfilled" && Array.isArray(cpnRes.value?.coupons)) {
+        state.coupons = cpnRes.value.coupons;
+      }
+      if (statRes.status === "fulfilled" && statRes.value?.ok) {
+        state.couponStats = statRes.value;
+      }
     } catch {}
     renderBillingModalContent(booking);
     $("billingModal")?.classList.add("open");
@@ -1009,6 +1035,13 @@
         } catch (err) {
           showToast(err.message || "Unable to cancel booking.");
         }
+      });
+    });
+    rootEl.querySelectorAll(".retry-booking-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const type = btn.getAttribute("data-booking-type") || "nurse";
+        $("bookingTrackerModal")?.classList.remove("open");
+        switchView(type === "doctor" ? "doctors" : "services");
       });
     });
     rootEl.querySelectorAll(".copy-pass-code-btn").forEach((btn) => {
@@ -1071,19 +1104,28 @@
     }
   }
 
-  function formatElapsedCounter(createdAt) {
-    const startMs = createdAt ? new Date(createdAt).getTime() : Date.now();
-    const diffSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-    const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
-    const ss = String(diffSec % 60).padStart(2, "0");
-    return `${mm}:${ss}`;
+  function formatSearchRemaining(bOrCreatedAt, searchExpiresAt) {
+    const SEARCH_MS = 70 * 1000;
+    const expiresMs = searchExpiresAt
+      ? new Date(searchExpiresAt).getTime()
+      : (bOrCreatedAt ? new Date(bOrCreatedAt).getTime() : Date.now()) + SEARCH_MS;
+    const remSec = Math.max(0, Math.ceil((expiresMs - Date.now()) / 1000));
+    const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+    const ss = String(remSec % 60).padStart(2, "0");
+    return { text: `${mm}:${ss}`, remSec };
   }
 
-  function startTrackerElapsedClock(createdAt) {
+  function startTrackerElapsedClock(createdAt, searchExpiresAt) {
     if (startTrackerElapsedClock._t) clearInterval(startTrackerElapsedClock._t);
+    let triggeredRefresh = false;
     const update = () => {
+      const rem = formatSearchRemaining(createdAt, searchExpiresAt);
       const el = $("findNurseElapsedVal");
-      if (el) el.textContent = formatElapsedCounter(createdAt);
+      if (el) el.textContent = `${rem.text} left`;
+      if (rem.remSec === 0 && !triggeredRefresh) {
+        triggeredRefresh = true;
+        refreshBookingsAndWallet().catch(() => {});
+      }
     };
     update();
     startTrackerElapsedClock._t = setInterval(update, 1000);
@@ -1096,7 +1138,7 @@
       <div class="wait-doctor-stage">
         <span class="find-elapsed-pill">
           <span class="pass-live-dot" style="width:8px;height:8px;"></span>
-          <span>Request Sent &bull; Waiting <strong id="findNurseElapsedVal">${formatElapsedCounter(b.createdAt)}</strong></span>
+          <span>Time Limit &bull; <strong id="findNurseElapsedVal">${formatSearchRemaining(b.createdAt, b.searchExpiresAt).text} left</strong></span>
         </span>
 
         <div class="wait-doctor-hub" aria-hidden="true">
@@ -1116,8 +1158,8 @@
         </div>
 
         <div style="display:flex;flex-direction:column;gap:4px;">
-          <strong style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">Waiting for ${escapeHtml(b.serviceName || "Selected Doctor")}</strong>
-          <span style="font-size:12.5px;color:#bae6fd;max-width:340px;">Direct notification &amp; email delivered to Doctor (${escapeHtml(b.preferredDoctorId || "")}). Please wait while the doctor confirms your visit.</span>
+          <strong style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">Finding Available CareWell Doctor...</strong>
+          <span style="font-size:12.5px;color:#bae6fd;max-width:340px;">Live request &amp; email sent to all on-duty Home-Visit doctors simultaneously. The first doctor to accept will be assigned to you.</span>
         </div>
 
         <div class="wait-progress-shimmer" aria-hidden="true"></div>
@@ -1134,8 +1176,8 @@
         <div class="find-step-row">
           <span class="find-step-icon active">&#8226;</span>
           <div>
-            <strong style="color:#0369a1;display:block;">Waiting for Doctor (${escapeHtml(b.preferredDoctorId || "")}) Confirmation</strong>
-            <span style="font-size:11.5px;color:#475569;">Notified via Doctor Portal &amp; Email &bull; ${escapeHtml(b.address)}</span>
+            <strong style="color:#0369a1;display:block;">Alerting All On-Duty Home-Visit Doctors</strong>
+            <span style="font-size:11.5px;color:#475569;">First doctor to accept gets assigned &bull; ${escapeHtml(b.address)}</span>
           </div>
         </div>
         <div class="find-step-row">
@@ -1168,7 +1210,7 @@
         <div class="find-nurse-grid-bg" aria-hidden="true"></div>
         <span class="find-elapsed-pill">
           <span class="pass-live-dot" style="width:8px;height:8px;"></span>
-          <span>Live Search &bull; <strong id="findNurseElapsedVal">${formatElapsedCounter(b.createdAt)}</strong></span>
+          <span>Live Search &bull; <strong id="findNurseElapsedVal">${formatSearchRemaining(b.createdAt, b.searchExpiresAt).text} left</strong></span>
         </span>
 
         <div class="find-radar-hub" aria-hidden="true">
@@ -1186,7 +1228,7 @@
 
         <div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:4px;">
           <strong style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">${isDoc ? "Waiting for Selected Doctor Response..." : "Finding Nearby CareWell Nurse..."}</strong>
-          <span style="font-size:12.5px;color:#bae6fd;max-width:340px;">${isDoc ? `Direct request sent to Doctor (${escapeHtml(b.preferredDoctorId || "")}) on CareWell Portal &amp; Email.` : "Real-time alerts sent to verified CareWell Nurses around your address."}</span>
+          <span style="font-size:12.5px;color:#bae6fd;max-width:340px;">${isDoc ? "Live request broadcasted to all on-duty Home-Visit CareWell Doctors simultaneously." : "Real-time alerts sent to all on-duty CareWell Nurses simultaneously."}</span>
         </div>
       </div>
 
@@ -1255,7 +1297,9 @@
         ? "Find CareWell Nurse"
         : status === "doctor_rejected"
           ? "Doctor Unavailable"
-          : status === "doctor_accepted"
+          : status === "no_provider_found"
+            ? (isDoc ? "No Doctor Available Right Now" : "No Nurse Available Right Now")
+            : status === "doctor_accepted"
             ? `Doctor Confirmed! Pay ₹${Number(b.price || 300)}`
             : status === "nurse_accepted"
               ? "Nurse Found! Complete Payment"
@@ -1269,10 +1313,10 @@
 
     if (status === "searching_doctor") {
       body.innerHTML = buildWaitingForDoctorModalStageHtml(b);
-      startTrackerElapsedClock(b.createdAt);
+      startTrackerElapsedClock(b.createdAt, b.searchExpiresAt);
     } else if (status === "searching_nurse") {
       body.innerHTML = buildFindNurseModalStageHtml(b);
-      startTrackerElapsedClock(b.createdAt);
+      startTrackerElapsedClock(b.createdAt, b.searchExpiresAt);
     } else {
       body.innerHTML = renderBookingCardHtml(b);
     }
@@ -1465,31 +1509,51 @@
     });
   }
 
+  const _patientNotifDedupe = new Set();
+  function playPatientNotifOnce(key) {
+    const cleanKey = String(key || "");
+    if (!cleanKey) {
+      window.playCarewellNotifSound?.();
+      return;
+    }
+    if (_patientNotifDedupe.has(cleanKey)) return;
+    _patientNotifDedupe.add(cleanKey);
+    if (_patientNotifDedupe.size > 300) {
+      const first = _patientNotifDedupe.values().next().value;
+      _patientNotifDedupe.delete(first);
+    }
+    window.playCarewellNotifSound?.();
+  }
+
   async function refreshBookingsAndWallet() {
     const [bkRes, walRes] = await Promise.allSettled([api("/api/bookings/me"), api("/api/wallet")]);
     if (bkRes.status === "fulfilled" && Array.isArray(bkRes.value?.bookings)) {
       const prevMap = new Map(state.bookings.map((x) => [String(x._id), x.status]));
       state.bookings = bkRes.value.bookings;
       state.bookings.forEach((b) => {
-        const prev = prevMap.get(String(b._id));
+        const bId = String(b._id);
+        const prev = prevMap.get(bId);
         if (prev && prev !== b.status) {
           if (b.status === "nurse_accepted") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:nurse_accepted`);
             showToast(`Nurse ${b.nurseName} accepted! Pay via Razorpay to confirm.`, "success");
           } else if (b.status === "doctor_accepted") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:doctor_accepted`);
             showToast(`${b.doctorName || "Doctor"} confirmed! Pay ₹${Number(b.price || 300)} via Razorpay to receive your Upcoming Treatment Ticket.`, "success");
           } else if (b.status === "doctor_rejected") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:doctor_rejected`);
             showToast(b.rejectionMessage || "It seems like Doctor is not able to take this request at this moment we will request you to check and book in some time");
+          } else if (b.status === "no_provider_found") {
+            playPatientNotifOnce(`${bId}:no_provider_found`);
+            showToast(b.rejectionMessage || "No CareWell clinician was available within 70 seconds. Please try again shortly.");
           } else if (b.status === "treatment_started") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:treatment_started`);
             showToast(`${b.bookingType === "doctor" ? "Doctor" : "Nurse"} verified your Prepaid Pass — treatment started!`, "success");
           } else if (b.status === "awaiting_completion_code") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:awaiting_completion_code`);
             showToast(`End? Check your 3-character code (${b.completionCode || ""}) to confirm completion, or tap Service Not Ended Now?`, "info");
           } else if (b.status === "completed") {
-            window.playCarewellNotifSound?.();
+            playPatientNotifOnce(`${bId}:completed`);
             showToast(`Visit ${b.bookingCode || ""} completed!`, "success");
           }
         }
@@ -1572,10 +1636,25 @@
       if (token && typeof EventSource !== "undefined") {
         if (state.eventSource) state.eventSource.close();
         const es = new EventSource(`${base}/api/bookings/stream?role=patient&token=${encodeURIComponent(token)}`);
-        ["booking_accepted", "booking_rejected", "booking_paid", "treatment_started", "completion_code_requested", "support_ticket_raised", "treatment_completed", "booking_cancelled"].forEach((evt) => {
-          es.addEventListener(evt, () => {
-            if (["booking_accepted", "booking_rejected", "treatment_started", "completion_code_requested", "treatment_completed", "support_ticket_raised"].includes(evt)) {
-              window.playCarewellNotifSound?.();
+        ["booking_accepted", "booking_rejected", "booking_search_expired", "booking_paid", "treatment_started", "completion_code_requested", "support_ticket_raised", "treatment_completed", "booking_cancelled"].forEach((evt) => {
+          es.addEventListener(evt, (msg) => {
+            if (["booking_accepted", "booking_rejected", "booking_search_expired", "treatment_started", "completion_code_requested", "treatment_completed", "support_ticket_raised"].includes(evt)) {
+              try {
+                const payload = JSON.parse(msg?.data || "{}");
+                const bid = payload.bookingId || payload.booking?._id || "";
+                const statusMap = {
+                  booking_accepted: payload.booking?.status || "nurse_accepted",
+                  booking_rejected: "doctor_rejected",
+                  booking_search_expired: "no_provider_found",
+                  treatment_started: "treatment_started",
+                  completion_code_requested: "awaiting_completion_code",
+                  treatment_completed: "completed",
+                  support_ticket_raised: "support_ticket_raised",
+                };
+                playPatientNotifOnce(bid ? `${bid}:${statusMap[evt] || evt}` : "");
+              } catch {
+                window.playCarewellNotifSound?.();
+              }
             }
             refreshBookingsAndWallet().catch(() => {});
           });
@@ -2013,12 +2092,12 @@
       const docPct = Number(state.selectedService.platformFeePercent || 0);
       const nurseFinal = Number(state.selectedService.finalPrice ?? state.selectedService.price ?? 0);
       $("bookConfirmPromptTitle").textContent = isDoc
-        ? `Send Request to ${state.selectedDoctor?.name || "Doctor"} (₹${docTotal})?`
+        ? `Broadcast Request to All On-Duty Doctors (₹${docTotal})?`
         : `Confirm ${state.selectedService.serviceName} (₹${nurseFinal})?`;
       $("bookConfirmPromptSub").textContent = isDoc
-        ? `Only ${state.selectedDoctor?.name || "your chosen doctor"} will receive this request via CareWell Notification & Email for ${addr}. ${docFee > 0 ? `Fee: ₹${docBase} + ₹${docFee} Platform Fee (${docPct}%) = ₹${docTotal} total` : `Fixed fee is ₹${docTotal}`} — pay via Razorpay once the doctor confirms.`
-        : `All active CareWell Nurses will receive your request for ${addr}. Payment of ₹${nurseFinal} will be collected once a nurse accepts.`;
-      $("confirmDispatchBtn").innerHTML = isDoc ? "Yes, Send Request to Doctor &rarr;" : "Yes, Find CareWell Nurse &rarr;";
+        ? `All on-duty Home-Visit CareWell Doctors will receive this request simultaneously for ${addr} — the first doctor to accept will be assigned to you. ${docFee > 0 ? `Fee: ₹${docBase} + ₹${docFee} Platform Fee (${docPct}%) = ₹${docTotal} total` : `Fixed fee is ₹${docTotal}`} — pay via Razorpay once accepted.`
+        : `All on-duty CareWell Nurses will receive your request simultaneously for ${addr} — the first nurse to accept will be assigned to you. Payment of ₹${nurseFinal} will be collected once a nurse accepts.`;
+      $("confirmDispatchBtn").innerHTML = isDoc ? "Yes, Broadcast to Doctors &rarr;" : "Yes, Broadcast to Nurses &rarr;";
       $("confirmBookBtn").classList.add("hidden");
       $("bookConfirmPromptBox").classList.remove("hidden");
     });
@@ -2026,18 +2105,22 @@
       $("bookConfirmPromptBox").classList.add("hidden");
       $("confirmBookBtn").classList.remove("hidden");
     });
+    let _dispatchInFlight = false;
     $("confirmDispatchBtn")?.addEventListener("click", async () => {
-      if (!state.selectedService) return;
+      if (!state.selectedService || _dispatchInFlight) return;
+      _dispatchInFlight = true;
       const isDoc = state.bookingMode === "doctor";
       const btn = $("confirmDispatchBtn");
       btn.disabled = true;
       btn.textContent = isDoc ? "Notifying Home-Visit Doctors..." : "Notifying Nurses...";
+      const clientRequestId = `CWREQ-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       try {
         const res = await api("/api/bookings", {
           method: "POST",
           body: {
+            clientRequestId,
             bookingType: isDoc ? "doctor" : "nurse",
-            preferredDoctorId: isDoc && state.selectedDoctor?.doctorId ? state.selectedDoctor.doctorId : "",
+            preferredDoctorId: "",
             serviceId: state.selectedService._id || "",
             serviceName: state.selectedService.serviceName,
             category: state.selectedService.category,
@@ -2049,16 +2132,19 @@
           },
         });
         $("serviceModal").classList.remove("open");
-        showToast(
-          isDoc ? "Request sent to selected Doctor via CareWell Portal & Email." : "Finding nearby CareWell Nurses... Alerts sent in real time.",
-          "searching"
-        );
+        if (!res.deduped) {
+          showToast(
+            isDoc ? "Request broadcasted to all on-duty Home-Visit doctors. First to accept wins!" : "Request broadcasted to all on-duty CareWell nurses. First to accept wins!",
+            "searching"
+          );
+        }
         await refreshBookingsAndWallet();
         switchView("bookings");
         if (res.booking) openBookingTrackerModal(res.booking);
       } catch (err) {
         showToast(err.message || "Unable to submit booking request.");
       } finally {
+        _dispatchInFlight = false;
         btn.disabled = false;
         btn.innerHTML = isDoc ? "Yes, Send Request to Doctor &rarr;" : "Yes, Find CareWell Nurse &rarr;";
       }
@@ -2102,16 +2188,20 @@
       state.profile = profile;
       updateHeaderAddress();
 
-      const [svcRes, cpnRes, docRes] = await Promise.allSettled([
+      const [svcRes, cpnRes, docRes, cpnStatRes] = await Promise.allSettled([
         api("/api/services"),
         api("/api/coupons?activeOnly=true"),
         api("/api/bookings/doctors/home-visit"),
+        api("/api/coupons/my-status"),
       ]);
       if (svcRes.status === "fulfilled" && Array.isArray(svcRes.value?.services)) {
         state.services = svcRes.value.services;
       }
       if (cpnRes.status === "fulfilled" && Array.isArray(cpnRes.value?.coupons)) {
         state.coupons = cpnRes.value.coupons;
+      }
+      if (cpnStatRes.status === "fulfilled" && cpnStatRes.value?.ok) {
+        state.couponStats = cpnStatRes.value;
       }
       if (docRes.status === "fulfilled" && Array.isArray(docRes.value?.doctors)) {
         state.doctors = docRes.value.doctors;

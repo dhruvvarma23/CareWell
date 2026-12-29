@@ -21,6 +21,11 @@ const {
 } = require("../utils/commission");
 const { addSseClient, removeSseClient, broadcastEvent } = require("../utils/sseHub");
 const { validateCouponForBooking } = require("../utils/couponHelper");
+const { isClinicianOnDuty } = require("../utils/dutySchedule");
+
+const SEARCH_TIMEOUT_MS = 70 * 1000;
+const NO_PROVIDER_FOUND_MSG =
+  "No CareWell clinician is currently available to accept your request within 70 seconds. Please try again in a few moments.";
 
 const DOCTOR_REJECTED_USER_MSG =
   "It seems like Doctor is not able to take this request at this moment we will request you to check and book in some time";
@@ -29,6 +34,123 @@ const bookingsRouter = express.Router();
 
 function broadcastBookingEvent(eventName, payload, targetFilter = null) {
   broadcastEvent(eventName, payload, targetFilter);
+}
+
+/**
+ * Expires searching_nurse / searching_doctor bookings that have exceeded the 70-second limit.
+ * Safe to call repeatedly (atomic updateMany/findOneAndUpdate per expired booking).
+ */
+async function expireTimedOutSearches() {
+  try {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - SEARCH_TIMEOUT_MS);
+    const candidates = await ServiceBooking.find({
+      status: { $in: ["searching_nurse", "searching_doctor"] },
+      $or: [
+        { searchExpiresAt: { $ne: null, $lte: now } },
+        { searchExpiresAt: null, createdAt: { $lte: cutoff } },
+        { searchExpiresAt: { $exists: false }, createdAt: { $lte: cutoff } },
+      ],
+    })
+      .limit(50)
+      .lean();
+
+    for (const c of candidates) {
+      const roleLabel = c.bookingType === "doctor" ? "doctor" : "nurse";
+      const msg =
+        c.bookingType === "doctor"
+          ? "No CareWell doctor accepted your home-visit request within 70 seconds. The doctor may be busy or off duty — please try again shortly."
+          : "No CareWell nurse accepted your request within 70 seconds. All nearby nurses may be busy or off duty — please try again shortly.";
+
+      const expired = await ServiceBooking.findOneAndUpdate(
+        { _id: c._id, status: { $in: ["searching_nurse", "searching_doctor"] } },
+        {
+          $set: {
+            status: "no_provider_found",
+            rejectionMessage: msg,
+            doctorActionToken: "",
+            rejectedAt: now,
+          },
+        },
+        { new: true }
+      );
+      if (!expired) continue;
+
+      broadcastBookingEvent(
+        "booking_search_expired",
+        {
+          bookingId: String(expired._id),
+          bookingType: roleLabel,
+          message: msg,
+          booking: formatPatientBooking(expired),
+        },
+        (client) =>
+          (client.role === "patient" && client.patientUserId === String(expired.patientUserId)) ||
+          client.role === "nurse" ||
+          (client.role === "doctor" && (!expired.preferredDoctorId || client.doctorId === expired.preferredDoctorId))
+      );
+    }
+  } catch (err) {
+    // Silent guard so interval never crashes server
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("[SEARCH EXPIRY SWEEP WARN]", err.message);
+    }
+  }
+}
+
+const _searchExpiryTimer = setInterval(expireTimedOutSearches, 4000);
+if (typeof _searchExpiryTimer.unref === "function") _searchExpiryTimer.unref();
+
+/**
+ * Broadcast a new nurse booking ONLY to nurses who are currently ON DUTY
+ * (manual ON or Auto-in-shift in IST). Off-duty nurses NEVER receive it.
+ */
+async function broadcastToOnDutyNurses(providerPayload) {
+  try {
+    const now = new Date();
+    const nurses = await Nurse.find(
+      { status: { $nin: ["Suspended", "Terminated", "Pending"] } },
+      "nurseId status dutyStatus dutyManualOverride workTime"
+    ).lean();
+    const onDutyIds = new Set(
+      nurses.filter((n) => isClinicianOnDuty(n, now)).map((n) => String(n.nurseId || ""))
+    );
+    if (!onDutyIds.size) return 0;
+    broadcastBookingEvent(
+      "new_booking_request",
+      { booking: providerPayload },
+      (c) => c.role === "nurse" && onDutyIds.has(String(c.nurseId || ""))
+    );
+    return onDutyIds.size;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Broadcast a new doctor home-visit booking simultaneously to ALL on-duty
+ * home-visit doctors. First doctor to accept wins atomically.
+ */
+async function broadcastToOnDutyDoctors(providerPayload) {
+  try {
+    const now = new Date();
+    const docs = await Doctor.find(
+      { homeVisit: true, status: { $nin: ["Suspended", "Terminated", "Pending"] } },
+      "doctorId name email status dutyStatus dutyManualOverride workingTime workingHours availability"
+    ).lean();
+    const onDutyDocs = docs.filter((d) => isClinicianOnDuty(d, now));
+    const onDutyIds = new Set(onDutyDocs.map((d) => String(d.doctorId || "")));
+    if (onDutyIds.size > 0) {
+      broadcastBookingEvent(
+        "new_doctor_booking_request",
+        { booking: providerPayload },
+        (c) => c.role === "doctor" && onDutyIds.has(String(c.doctorId || ""))
+      );
+    }
+    return onDutyDocs;
+  } catch {
+    return [];
+  }
 }
 
 async function resolveActiveTunnelUrl() {
@@ -297,21 +419,23 @@ bookingsRouter.get("/stream", async (req, res) => {
   });
 });
 
-// ── PATIENT: LIST ONLY HOME-VISIT DOCTORS (FIXED ₹300 BASE + PLATFORM FEE %) ───
+// ── PATIENT: LIST ONLY ON-DUTY HOME-VISIT DOCTORS (FIXED ₹300 BASE + PLATFORM FEE %) ───
 bookingsRouter.get("/doctors/home-visit", requireAuth, async (req, res) => {
   try {
+    const now = new Date();
     const [docs, cutConfig] = await Promise.all([
       Doctor.find(
-        { homeVisit: true, status: { $nin: ["Suspended", "Terminated"] } },
-        "doctorId name specialty experience clinicName clinicAddress nearestStation workingTime workingHours availability doctorPhoto photo gender role homeVisit status"
+        { homeVisit: true, status: { $nin: ["Suspended", "Terminated", "Pending"] } },
+        "doctorId name specialty experience clinicName clinicAddress nearestStation workingTime workingHours availability doctorPhoto photo gender role homeVisit status dutyStatus dutyManualOverride"
       )
         .sort({ createdAt: -1 })
         .lean(),
       getCommissionConfig(),
     ]);
     const docFee = calculateDoctorFeeBreakdown(cutConfig);
+    const onDutyDocs = docs.filter((d) => isClinicianOnDuty(d, now));
 
-    const safeDoctors = docs.map((d) => ({
+    const safeDoctors = onDutyDocs.map((d) => ({
       _id: String(d._id),
       doctorId: d.doctorId,
       name: d.name ? (String(d.name).toLowerCase().startsWith("dr") ? d.name : `Dr. ${d.name}`) : "CareWell Doctor",
@@ -324,6 +448,7 @@ bookingsRouter.get("/doctors/home-visit", requireAuth, async (req, res) => {
       photo: d.doctorPhoto || d.photo || "head_doctor_avatar_2x.png",
       role: d.role || "Medical Doctor",
       homeVisit: true,
+      onDuty: true,
       baseFee: docFee.baseFee,
       platformFeePercent: docFee.platformFeePercent,
       platformFee: docFee.platformFee,
@@ -375,7 +500,6 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
     let finalPriceUnit = "Visit";
     let preferredDoctorId = "";
 
-    let targetDoc = null;
     if (bookingType === "doctor") {
       const docFee = calculateDoctorFeeBreakdown(cutConfig);
       basePrice = docFee.baseFee;
@@ -386,30 +510,23 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
       platformFeeMode = "platform_fee";
       finalPriceUnit = "Home Visit";
       finalCategory = "Doctor Home Visit";
-      finalServiceName = String(serviceName || "Doctor Home Visit Consultation").trim();
+      finalServiceName = "Doctor Home Visit Consultation";
+      // Broadcast to ALL on-duty home-visit doctors simultaneously (first-to-accept wins)
+      preferredDoctorId = "";
 
-      const cleanDocId = String(rawPreferredDoctorId || "").trim().toUpperCase();
-      if (!cleanDocId) {
-        return res.status(400).json({
+      const nowCheck = new Date();
+      const eligibleDocs = await Doctor.find(
+        { homeVisit: true, status: { $nin: ["Suspended", "Terminated", "Pending"] } },
+        "doctorId status dutyStatus dutyManualOverride workingTime workingHours availability"
+      ).lean();
+      const anyOnDuty = eligibleDocs.some((d) => isClinicianOnDuty(d, nowCheck));
+      if (!anyOnDuty) {
+        return res.status(409).json({
           ok: false,
-          message: "Please choose a specific Home-Visit CareWell Doctor before sending a request.",
+          code: "NO_DOCTOR_ON_DUTY",
+          message: "No Home-Visit CareWell doctors are currently on duty. Please try again in a few moments.",
         });
       }
-
-      targetDoc = await Doctor.findOne({
-        doctorId: cleanDocId,
-        homeVisit: true,
-        status: { $nin: ["Suspended", "Terminated"] },
-      }).lean();
-      if (!targetDoc) {
-        return res.status(400).json({
-          ok: false,
-          message: "Selected doctor is not available for Home Visits. Please choose a Home-Visit verified doctor.",
-        });
-      }
-      preferredDoctorId = targetDoc.doctorId;
-      const docDisplay = targetDoc.name.toLowerCase().startsWith("dr") ? targetDoc.name : `Dr. ${targetDoc.name}`;
-      finalServiceName = `Doctor Home Visit — ${docDisplay}`;
     } else {
       if (serviceId && mongoose.Types.ObjectId.isValid(String(serviceId))) {
         svc = await Service.findById(serviceId).lean();
@@ -434,6 +551,41 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
       platformFeeMode = "included_final_price";
     }
 
+    const cleanClientRequestId = String(req.body?.clientRequestId || "").trim().slice(0, 80);
+    const patientIdStr = String(req.user._id);
+
+    // Prevent duplicate booking requests & double notifications (by clientRequestId or 10s window)
+    if (cleanClientRequestId) {
+      const existingByReq = await ServiceBooking.findOne({
+        patientUserId: patientIdStr,
+        clientRequestId: cleanClientRequestId,
+      });
+      if (existingByReq) {
+        return res.status(200).json({
+          ok: true,
+          deduped: true,
+          message: "Booking request already submitted.",
+          booking: formatPatientBooking(existingByReq),
+        });
+      }
+    }
+    const recentDup = await ServiceBooking.findOne({
+      patientUserId: patientIdStr,
+      bookingType,
+      serviceName: finalServiceName,
+      preferredDoctorId,
+      status: bookingType === "doctor" ? "searching_doctor" : "searching_nurse",
+      createdAt: { $gte: new Date(Date.now() - 10 * 1000) },
+    });
+    if (recentDup) {
+      return res.status(200).json({
+        ok: true,
+        deduped: true,
+        message: "Your request is already live and searching for a CareWell clinician.",
+        booking: formatPatientBooking(recentDup),
+      });
+    }
+
     const p1 = req.user.personalInformation || {};
     const p2 = req.user.contactInformation || {};
     const patientCode = await ensureUserPatientCode(req.user);
@@ -447,6 +599,7 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
     }
 
     const now = new Date();
+    const searchExpiresAt = new Date(now.getTime() + SEARCH_TIMEOUT_MS);
     const bookedAtStr = now.toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       day: "2-digit",
@@ -464,7 +617,9 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
       bookingCode,
       bookingType,
       preferredDoctorId,
-      patientUserId: String(req.user._id),
+      patientUserId: patientIdStr,
+      clientRequestId: cleanClientRequestId,
+      searchExpiresAt,
       patientCode,
       patientName,
       patientPhone,
@@ -489,19 +644,16 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
     });
 
     const providerPayload = formatNurseBooking(booking);
-    if (bookingType === "doctor" && targetDoc) {
-      // Level 1 & Level 3: Push live SSE event exclusively to the selected doctor
-      broadcastBookingEvent(
-        "new_doctor_booking_request",
-        { booking: providerPayload },
-        (c) => c.role === "doctor" && c.doctorId === preferredDoctorId
-      );
+    if (bookingType === "doctor") {
+      // Broadcast simultaneously to ALL on-duty Home-Visit doctors (first-to-accept wins)
+      const onDutyDocs = await broadcastToOnDutyDoctors(providerPayload);
 
-      // Level 2: Email selected doctor with Confirm & Reject action links
-      if (targetDoc.email) {
-        const { primaryBase, localFallbackBase } = await getEmailActionBaseUrls(req);
-        const queryQs = `token=${encodeURIComponent(doctorActionToken)}`;
-        const actionPath = `/api/bookings/${encodeURIComponent(String(booking._id))}/doctor-email-action`;
+      // Email all on-duty Home-Visit doctors with one-click Confirm / Reject links
+      const { primaryBase, localFallbackBase } = await getEmailActionBaseUrls(req);
+      const actionPath = `/api/bookings/${encodeURIComponent(String(booking._id))}/doctor-email-action`;
+      for (const docRec of onDutyDocs) {
+        if (!docRec.email) continue;
+        const queryQs = `token=${encodeURIComponent(doctorActionToken)}&doctorId=${encodeURIComponent(docRec.doctorId)}`;
         const confirmUrl = `${primaryBase}${actionPath}?action=confirm&${queryQs}`;
         const rejectUrl = `${primaryBase}${actionPath}?action=reject&${queryQs}`;
         const localConfirmUrl = localFallbackBase && localFallbackBase !== primaryBase
@@ -510,15 +662,15 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
         const localRejectUrl = localFallbackBase && localFallbackBase !== primaryBase
           ? `${localFallbackBase}${actionPath}?action=reject&${queryQs}`
           : "";
-        const docDisplay = targetDoc.name.toLowerCase().startsWith("dr") ? targetDoc.name : `Dr. ${targetDoc.name}`;
+        const docDisplay = String(docRec.name || "Doctor").toLowerCase().startsWith("dr") ? docRec.name : `Dr. ${docRec.name}`;
         sendMail({
-          to: targetDoc.email,
+          to: docRec.email,
           subject: `New CareWell Home Visit Request from ${patientName} (${patientCode || bookingCode})`,
           title: "New Patient Home Visit Request",
           heading: `Request from ${patientName}`,
           message: `
             <p>Hello <strong>${docDisplay}</strong>,</p>
-            <p>A CareWell patient has requested a <strong>Home Visit Consultation (Fixed ₹${finalPrice})</strong> directly with you.</p>
+            <p>A CareWell patient has requested a <strong>Home Visit Consultation (₹${finalPrice})</strong>. This request has been sent to all on-duty Home-Visit doctors — <strong>the first doctor to accept will be assigned.</strong></p>
             <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:18px 20px;margin:18px 0;">
               <p style="margin:5px 0;"><strong>Patient Name:</strong> ${patientName}</p>
               <p style="margin:5px 0;"><strong>User Unique ID:</strong> ${patientCode || "N/A"}</p>
@@ -529,11 +681,11 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
               <p style="margin:5px 0;"><strong>Consultation Fee:</strong> ₹${basePrice} (Your Payout)${cutAmount > 0 ? ` • Patient Total with ${cutPercent}% Platform Fee: ₹${finalPrice}` : ""}</p>
             </div>
             <div style="margin:24px 0;display:flex;gap:12px;flex-wrap:wrap;">
-              <a href="${confirmUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;margin-right:10px;">Confirm Request ✓</a>
-              <a href="${rejectUrl}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;">Reject Request ✕</a>
+              <a href="${confirmUrl}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;margin-right:10px;">Confirm First ✓</a>
+              <a href="${rejectUrl}" style="display:inline-block;background:#dc2626;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;">Decline ✕</a>
             </div>
-            ${localConfirmUrl ? `<p style="font-size:12px;color:#475569;margin-top:8px;">Opening on the server computer itself? Use <a href="${localConfirmUrl}" style="color:#059669;font-weight:700;">Local Confirm</a> or <a href="${localRejectUrl}" style="color:#dc2626;font-weight:700;">Local Reject</a>.</p>` : ""}
-            <p style="font-size:12px;color:#64748b;">You can also accept or reject directly inside your CareWell Doctor Dashboard Notifications section.</p>
+            ${localConfirmUrl ? `<p style="font-size:12px;color:#475569;margin-top:8px;">Opening on the server computer itself? Use <a href="${localConfirmUrl}" style="color:#059669;font-weight:700;">Local Confirm</a> or <a href="${localRejectUrl}" style="color:#dc2626;font-weight:700;">Local Decline</a>.</p>` : ""}
+            <p style="font-size:12px;color:#64748b;">You can also accept directly inside your CareWell Doctor Dashboard (first to accept wins).</p>
           `,
           redactLogs: false,
         })
@@ -548,19 +700,15 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
           });
       }
     } else {
-      broadcastBookingEvent(
-        "new_booking_request",
-        { booking: providerPayload },
-        (c) => c.role === "nurse"
-      );
+      await broadcastToOnDutyNurses(providerPayload);
     }
 
     return res.status(201).json({
       ok: true,
       message:
-        bookingType === "doctor" && targetDoc
-          ? `Request sent to ${targetDoc.name.toLowerCase().startsWith("dr") ? targetDoc.name : "Dr. " + targetDoc.name}! Waiting for doctor confirmation.`
-          : "Booking confirmed! Finding nearby verified CareWell nurses...",
+        bookingType === "doctor"
+          ? "Request broadcasted to all on-duty Home-Visit doctors! First doctor to accept will be assigned."
+          : "Booking confirmed! Broadcasted to all on-duty CareWell nurses...",
       booking: formatPatientBooking(booking),
     });
   } catch (err) {
@@ -571,6 +719,7 @@ bookingsRouter.post("/", requireAuth, async (req, res) => {
 // ── PATIENT: LIST OWN BOOKINGS ───────────────────────────────────────────────
 bookingsRouter.get("/me", requireAuth, async (req, res) => {
   try {
+    await expireTimedOutSearches();
     const list = await ServiceBooking.find({ patientUserId: String(req.user._id) })
       .sort({ createdAt: -1 })
       .limit(50);
@@ -646,6 +795,21 @@ bookingsRouter.post("/:id/pay", requireAuth, async (req, res) => {
     });
     if (!couponCheck.ok) {
       return res.status(400).json(couponCheck);
+    }
+    if (couponCheck.applied && couponCheck.coupon?.code) {
+      const concurrentDup = await ServiceBooking.exists({
+        _id: { $ne: booking._id },
+        patientUserId: String(req.user._id),
+        couponCode: couponCheck.coupon.code,
+        paymentStatus: "Prepaid",
+      });
+      if (concurrentDup) {
+        return res.status(400).json({
+          ok: false,
+          code: "COUPON_ALREADY_USED",
+          message: `You have already redeemed coupon "${couponCheck.coupon.code}" on this CareWell account.`,
+        });
+      }
     }
     const amount = couponCheck.payableAmount;
     const appliedCouponCode = couponCheck.applied ? couponCheck.coupon.code : "";
@@ -831,8 +995,18 @@ bookingsRouter.post("/:id/pay", requireAuth, async (req, res) => {
 // ── NURSE: LIVE INCOMING REQUESTS + ASSIGNED VISITS + EARNINGS ───────────────
 bookingsRouter.get("/nurse/feed", requireNurseAuth, async (req, res) => {
   try {
+    await expireTimedOutSearches();
+    const now = new Date();
+    const nurseOnDuty = isClinicianOnDuty(req.nurse, now);
     const [incomingRequests, myBookings] = await Promise.all([
-      ServiceBooking.find({ status: "searching_nurse" }).sort({ createdAt: -1 }).limit(30),
+      nurseOnDuty
+        ? ServiceBooking.find({
+            status: "searching_nurse",
+            $or: [{ searchExpiresAt: null }, { searchExpiresAt: { $exists: false } }, { searchExpiresAt: { $gt: now } }],
+          })
+            .sort({ createdAt: -1 })
+            .limit(30)
+        : Promise.resolve([]),
       ServiceBooking.find({ nurseId: req.nurse.nurseId }).sort({ createdAt: -1 }).limit(50),
     ]);
 
@@ -840,16 +1014,20 @@ bookingsRouter.get("/nurse/feed", requireNurseAuth, async (req, res) => {
     const pendingPaidVisits = myBookings.filter((b) => b.status === "paid_awaiting_arrival");
     const totalEarnings = verifiedVisits.reduce((sum, b) => sum + Number(b.nurseEarningAmount || b.providerPayoutAmount || b.basePrice || b.price || 0), 0);
     const pendingAmount = pendingPaidVisits.reduce((sum, b) => sum + Number(b.providerPayoutAmount || b.basePrice || b.price || 0), 0);
+    const completedVisitsCount = myBookings.filter((b) => b.status === "completed").length;
 
     return res.json({
       ok: true,
+      isOnDuty: nurseOnDuty,
       incomingRequests: incomingRequests.map(formatNurseBooking),
       myBookings: myBookings.map(formatNurseBooking),
       earningsSummary: {
         totalEarnings,
         verifiedVisitsCount: verifiedVisits.length,
+        completedVisitsCount,
         pendingVerificationCount: pendingPaidVisits.length,
         pendingAmount,
+        averagePayout: verifiedVisits.length > 0 ? Math.round(totalEarnings / verifiedVisits.length) : 0,
         ledger: verifiedVisits.map((b) => ({
           bookingId: String(b._id),
           bookingCode: b.bookingCode,
@@ -872,8 +1050,21 @@ bookingsRouter.get("/nurse/feed", requireNurseAuth, async (req, res) => {
 bookingsRouter.post("/:id/accept", requireNurseAuth, async (req, res) => {
   try {
     const nurse = req.nurse;
+    const now = new Date();
+    if (!isClinicianOnDuty(nurse, now)) {
+      return res.status(403).json({
+        ok: false,
+        code: "NURSE_OFF_DUTY",
+        message: "You are currently Off Duty or outside your shift schedule. Turn Duty ON to accept requests.",
+      });
+    }
+    await expireTimedOutSearches();
     const accepted = await ServiceBooking.findOneAndUpdate(
-      { _id: req.params.id, status: "searching_nurse" },
+      {
+        _id: req.params.id,
+        status: "searching_nurse",
+        $or: [{ searchExpiresAt: null }, { searchExpiresAt: { $exists: false } }, { searchExpiresAt: { $gt: now } }],
+      },
       {
         $set: {
           status: "nurse_accepted",
@@ -1139,14 +1330,21 @@ bookingsRouter.post("/:id/complete", requireNurseAuth, async (req, res) => {
 // ── DOCTOR: LIVE INCOMING HOME-VISIT REQUESTS + ASSIGNED VISITS + HISTORY ────
 bookingsRouter.get("/doctor/feed", requireDoctorAuth, async (req, res) => {
   try {
+    await expireTimedOutSearches();
     const doc = req.doctor;
+    const now = new Date();
     const isHomeVisitEnabled = doc.homeVisit === true;
+    const isDoctorOnDuty = isClinicianOnDuty(doc, now);
     const [incomingRequests, myBookings, historyBookings] = await Promise.all([
-      isHomeVisitEnabled
+      isHomeVisitEnabled && isDoctorOnDuty
         ? ServiceBooking.find({
             bookingType: "doctor",
             status: "searching_doctor",
-            preferredDoctorId: doc.doctorId,
+            rejectedDoctorIds: { $ne: doc.doctorId },
+            $and: [
+              { $or: [{ preferredDoctorId: "" }, { preferredDoctorId: { $exists: false } }, { preferredDoctorId: doc.doctorId }] },
+              { $or: [{ searchExpiresAt: null }, { searchExpiresAt: { $exists: false } }, { searchExpiresAt: { $gt: now } }] },
+            ],
           })
             .sort({ createdAt: -1 })
             .limit(30)
@@ -1166,10 +1364,12 @@ bookingsRouter.get("/doctor/feed", requireDoctorAuth, async (req, res) => {
     const pendingPaidVisits = myBookings.filter((b) => b.status === "paid_awaiting_arrival");
     const totalEarnings = verifiedVisits.reduce((sum, b) => sum + Number(b.nurseEarningAmount || b.providerPayoutAmount || b.basePrice || FIXED_DOCTOR_HOME_VISIT_FEE), 0);
     const pendingAmount = pendingPaidVisits.reduce((sum, b) => sum + Number(b.providerPayoutAmount || b.basePrice || FIXED_DOCTOR_HOME_VISIT_FEE), 0);
+    const completedVisitsCount = myBookings.filter((b) => b.status === "completed").length;
 
     return res.json({
       ok: true,
       homeVisitEnabled: isHomeVisitEnabled,
+      isOnDuty: isDoctorOnDuty,
       fixedFee: FIXED_DOCTOR_HOME_VISIT_FEE,
       incomingRequests: incomingRequests.map(formatNurseBooking),
       myBookings: myBookings.map(formatNurseBooking),
@@ -1177,8 +1377,10 @@ bookingsRouter.get("/doctor/feed", requireDoctorAuth, async (req, res) => {
       earningsSummary: {
         totalEarnings,
         verifiedVisitsCount: verifiedVisits.length,
+        completedVisitsCount,
         pendingVerificationCount: pendingPaidVisits.length,
         pendingAmount,
+        averagePayout: verifiedVisits.length > 0 ? Math.round(totalEarnings / verifiedVisits.length) : 0,
         ledger: verifiedVisits.map((b) => ({
           bookingId: String(b._id),
           bookingCode: b.bookingCode,
@@ -1205,17 +1407,47 @@ async function executeDoctorDecision(bookingId, doc, action) {
     err.status = 403;
     throw err;
   }
+  const now = new Date();
+  if (action === "confirm" && !isClinicianOnDuty(doc, now)) {
+    const err = new Error("You are currently Off Duty or outside your working hours. Turn Duty ON to confirm requests.");
+    err.status = 403;
+    throw err;
+  }
+  await expireTimedOutSearches();
   const docName = doc.name
     ? (String(doc.name).toLowerCase().startsWith("dr") ? doc.name : `Dr. ${doc.name}`)
     : "CareWell Doctor";
 
   if (action === "reject") {
+    const existing = await ServiceBooking.findOne({ _id: bookingId, bookingType: "doctor", status: "searching_doctor" });
+    if (!existing) {
+      const err = new Error("This home visit request was already handled or cancelled.");
+      err.status = 409;
+      throw err;
+    }
+
+    // For broadcast doctor requests (no single preferredDoctorId), only hide it for this doctor
+    // so all OTHER on-duty doctors keep seeing it and can still accept!
+    if (!existing.preferredDoctorId) {
+      const updatedBroadcast = await ServiceBooking.findOneAndUpdate(
+        { _id: bookingId, status: "searching_doctor" },
+        { $addToSet: { rejectedDoctorIds: doc.doctorId } },
+        { new: true }
+      );
+      broadcastBookingEvent(
+        "booking_update",
+        { bookingId: String(existing._id), declinedByDoctorId: doc.doctorId },
+        (c) => c.role === "doctor" && c.doctorId === doc.doctorId
+      );
+      return updatedBroadcast || existing;
+    }
+
     const rejected = await ServiceBooking.findOneAndUpdate(
       {
         _id: bookingId,
         bookingType: "doctor",
         status: "searching_doctor",
-        $or: [{ preferredDoctorId: "" }, { preferredDoctorId: { $exists: false } }, { preferredDoctorId: doc.doctorId }],
+        preferredDoctorId: doc.doctorId,
       },
       {
         $set: {
@@ -1257,7 +1489,10 @@ async function executeDoctorDecision(bookingId, doc, action) {
       _id: bookingId,
       bookingType: "doctor",
       status: "searching_doctor",
-      $or: [{ preferredDoctorId: "" }, { preferredDoctorId: { $exists: false } }, { preferredDoctorId: doc.doctorId }],
+      $and: [
+        { $or: [{ preferredDoctorId: "" }, { preferredDoctorId: { $exists: false } }, { preferredDoctorId: doc.doctorId }] },
+        { $or: [{ searchExpiresAt: null }, { searchExpiresAt: { $exists: false } }, { searchExpiresAt: { $gt: now } }] },
+      ],
     },
     {
       $set: {
@@ -1284,6 +1519,7 @@ async function executeDoctorDecision(bookingId, doc, action) {
     throw err;
   }
 
+  // Notify ALL doctors (so incoming card disappears immediately from every other doctor's screen!) and the target Patient
   broadcastBookingEvent(
     "booking_accepted",
     {
@@ -1293,7 +1529,7 @@ async function executeDoctorDecision(bookingId, doc, action) {
     },
     (c) =>
       (c.role === "patient" && c.patientUserId === accepted.patientUserId) ||
-      (c.role === "doctor" && c.doctorId === doc.doctorId)
+      c.role === "doctor"
   );
   return accepted;
 }
@@ -1341,7 +1577,8 @@ bookingsRouter.get("/:id/doctor-email-action", async (req, res) => {
       return res.status(400).send(renderHtml("Link Expired or Already Used", "You have already responded to this request, or the token is no longer active.", "#d97706"));
     }
 
-    const doc = await Doctor.findOne({ doctorId: booking.preferredDoctorId });
+    const targetDoctorId = String(req.query?.doctorId || booking.preferredDoctorId || "").trim().toUpperCase();
+    const doc = targetDoctorId ? await Doctor.findOne({ doctorId: targetDoctorId }) : null;
     if (!doc) {
       return res.status(404).send(renderHtml("Doctor Not Found", "Target doctor record could not be located.", "#dc2626"));
     }

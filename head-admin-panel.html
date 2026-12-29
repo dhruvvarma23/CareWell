@@ -17822,7 +17822,42 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
     }
 
 
-    function toggleAlertMode(forceState, skipSound) {
+    function getAdminSirenApiBase() {
+      const origin = window.location.origin;
+      if (origin && /^https?:\/\//i.test(origin) && !/file:\/\//i.test(origin)) {
+        return origin.replace(/\/$/, '');
+      }
+      if (window.CAREWELL_API_BASE) return String(window.CAREWELL_API_BASE).replace(/\/$/, '');
+      return 'http://localhost:3000';
+    }
+
+    async function syncSirenWithBackend(action, noteText, updateNoteOnly = false) {
+      try {
+        const base = getAdminSirenApiBase();
+        if (action === 'trigger') {
+          await fetch(`${base}/api/support/siren/trigger`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              note: noteText || '',
+              codeLabel: 'CODE RED',
+              language: currentAlertLang || 'en',
+              updateNoteOnly: Boolean(updateNoteOnly),
+            }),
+          });
+        } else if (action === 'stop') {
+          await fetch(`${base}/api/support/siren/stop`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+          });
+        }
+      } catch (e) {
+        console.warn('Siren backend broadcast failed:', e.message);
+      }
+    }
+
+    function toggleAlertMode(forceState, skipSound, skipBackendSync) {
       let isCurrentlyActive = localStorage.getItem('carewell_alert_active') === 'true';
       let newState = (typeof forceState === 'boolean') ? forceState : !isCurrentlyActive;
 
@@ -17856,15 +17891,22 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
         }
 
         if (btnText) btnText.textContent = 'Deactivate Alert Mode';
-        if (desc) desc.textContent = 'EMERGENCY CODE RED BROADCAST IS ACTIVE. All Doctor and Nurse portals are displaying the mandatory compliance pop-up with standard protocols.';
+        if (desc) desc.textContent = 'EMERGENCY CODE RED BROADCAST IS ACTIVE. All Doctor and Nurse portals are displaying the live siren and emergency directive.';
         if (ribbon) ribbon.classList.add('visible');
         if (topBtn) topBtn.style.display = 'inline-flex';
         if (timeEl) timeEl.textContent = 'Activated today at ' + (localStorage.getItem('carewell_alert_time') || 'Just Now');
 
-        saveAndBroadcastAlert(false);
+        if (!skipBackendSync) {
+          const input = document.getElementById('alertCustomDirectiveInput');
+          const noteText = input ? input.value.trim() : (localStorage.getItem('carewell_alert_custom_text') || '');
+          saveAndBroadcastAlert(false, true);
+          syncSirenWithBackend('trigger', noteText, false);
+        }
         if (!skipSound) playSirenSound();
         updateHeaderSirenIndicator(true);
-        showTrackNotice('🚨 Alert Mode Activated! Mandatory pop-up broadcasted to all doctors and nurses.', 'err');
+        if (!skipBackendSync) {
+          showTrackNotice('🚨 Alert Mode Activated! Live siren & note broadcasted to all doctors and nurses.', 'err');
+        }
       }
  else {
         // Deactivate Alert Mode
@@ -17894,14 +17936,17 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
 
         closeEmergencyAlertModal();
         updateHeaderSirenIndicator(false);
-        showTrackNotice('Stand Down executed. Alert Mode deactivated and systems restored.', 'success');
+        if (!skipBackendSync) {
+          syncSirenWithBackend('stop');
+          showTrackNotice('Stand Down executed. Alert Mode deactivated across all doctor and nurse portals.', 'success');
+        }
       }
 
       safeCreateIcons();
     }
 
 
-    function saveAndBroadcastAlert(openModalAfterSave = true) {
+    function saveAndBroadcastAlert(openModalAfterSave = true, skipBackendSync = false) {
       const input = document.getElementById('alertCustomDirectiveInput');
       const text = input ? input.value.trim() : '';
       if (text) {
@@ -17910,15 +17955,18 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
 
       syncModalCustomText();
 
-      // Ensure Alert Mode is active when broadcasting
-      if (localStorage.getItem('carewell_alert_active') !== 'true') {
-        toggleAlertMode(true);
+      const wasActive = localStorage.getItem('carewell_alert_active') === 'true';
+      if (!wasActive && !skipBackendSync) {
+        toggleAlertMode(true, false, true);
       }
 
+      if (!skipBackendSync) {
+        syncSirenWithBackend('trigger', text, false);
+      }
 
       if (openModalAfterSave) {
         openEmergencyAlertModal();
-        showTrackNotice('Emergency Directive saved & live broadcast preview launched!', 'success');
+        showTrackNotice('Emergency Directive saved & broadcasted to all doctors and nurses!', 'success');
       }
 
     }
@@ -17989,11 +18037,33 @@ CareWell Healthcare Nursing Services Pvt. Ltd. provides professional nursing car
 
         const isActive = localStorage.getItem('carewell_alert_active') === 'true';
         if (isActive) {
-          toggleAlertMode(true, true); // true = skipSound on page load
+          toggleAlertMode(true, true, true); // skipSound + skipBackendSync on page load
         }
  else {
-          toggleAlertMode(false, true);
+          toggleAlertMode(false, true, true);
         }
+
+        // Sync live siren state from backend so reloads reflect the real global state
+        fetch(`${getAdminSirenApiBase()}/api/support/siren/active`)
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (!data || !data.ok) return;
+            if (data.active && data.alert) {
+              try {
+                localStorage.setItem('carewell_alert_active', 'true');
+                if (data.alert.note) {
+                  localStorage.setItem('carewell_alert_custom_text', data.alert.note);
+                  if (input) input.value = data.alert.note;
+                }
+              } catch (e) {}
+              syncModalCustomText();
+              toggleAlertMode(true, true, true);
+            } else {
+              try { localStorage.setItem('carewell_alert_active', 'false'); } catch (e) {}
+              toggleAlertMode(false, true, true);
+            }
+          })
+          .catch(() => {});
 
       }
  catch (e) {

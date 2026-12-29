@@ -120,16 +120,77 @@ async function backfillDoctorIds() {
   }
 }
 
-// Route: Get all doctors
+// Route: Get all doctors (auto-evaluates dutyStatus in IST unless manually overridden)
 doctorsRouter.get('/', async (req, res) => {
   try {
     await backfillDoctorIds();
+    const { isWithinShiftHours, getClinicianWorkTimeText } = require('../utils/dutySchedule');
+    const now = new Date();
     const doctors = await Doctor.find().sort({ createdAt: -1 });
+    for (const d of doctors) {
+      if (['Suspended', 'Terminated', 'Pending'].includes(d.status)) continue;
+      if (!d.dutyManualOverride) {
+        const shiftCheck = isWithinShiftHours(getClinicianWorkTimeText(d), now);
+        const expectedDuty = shiftCheck.inShift ? 'ON' : 'OFF';
+        if (d.dutyStatus !== expectedDuty) {
+          d.dutyStatus = expectedDuty;
+          await Doctor.updateOne({ _id: d._id }, { $set: { dutyStatus: expectedDuty } }).catch(() => {});
+        }
+      }
+    }
     res.json({ success: true, doctors });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
+// PATCH & POST /:id/duty — Toggle Doctor Duty ON/OFF or reset to automatic working schedule (IST)
+async function handleUpdateDoctorDuty(req, res) {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    if (!cleanId) {
+      return res.status(400).json({ success: false, message: 'Doctor identifier is required.' });
+    }
+    const isObjectId = mongoose.Types.ObjectId.isValid(cleanId);
+    const query = isObjectId
+      ? { $or: [{ _id: cleanId }, { doctorId: cleanId.toUpperCase() }, { username: cleanId }] }
+      : { $or: [{ doctorId: cleanId.toUpperCase() }, { doctorId: new RegExp(`^${cleanId}$`, 'i') }, { username: cleanId }] };
+
+    const doc = await Doctor.findOne(query);
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Doctor not found.' });
+    }
+
+    const { isWithinShiftHours, getClinicianWorkTimeText } = require('../utils/dutySchedule');
+    const reqDuty = String(req.body?.dutyStatus || '').trim().toUpperCase();
+    const shiftCheck = isWithinShiftHours(getClinicianWorkTimeText(doc), new Date());
+
+    if (reqDuty === 'AUTO') {
+      doc.dutyManualOverride = false;
+      doc.dutyStatus = shiftCheck.inShift ? 'ON' : 'OFF';
+    } else if (reqDuty === 'ON' || reqDuty === 'OFF') {
+      doc.dutyStatus = reqDuty;
+      doc.dutyManualOverride = req.body?.manualOverride !== undefined ? Boolean(req.body.manualOverride) : true;
+    } else {
+      return res.status(400).json({ success: false, message: 'dutyStatus must be ON, OFF, or AUTO.' });
+    }
+    doc.dutyUpdatedAt = new Date();
+    await doc.save();
+
+    return res.json({
+      success: true,
+      dutyStatus: doc.dutyStatus,
+      dutyManualOverride: Boolean(doc.dutyManualOverride),
+      shiftCheck,
+      message: `Duty status updated to ${doc.dutyStatus}.`,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+}
+
+doctorsRouter.patch('/:id/duty', handleUpdateDoctorDuty);
+doctorsRouter.post('/:id/duty', handleUpdateDoctorDuty);
 
 // Route: Get next Doctor ID preview
 doctorsRouter.get('/next-id', async (req, res) => {

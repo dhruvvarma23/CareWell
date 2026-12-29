@@ -2,10 +2,12 @@ const express = require("express");
 const crypto = require("crypto");
 const { sendMail, OFFICIAL_SENDER_EMAIL } = require("../services/mailService");
 const { EmergencyAlert } = require("../models/EmergencyAlert");
+const { GlobalSirenAlert } = require("../models/GlobalSirenAlert");
 const SupportTicket = require("../models/SupportTicket");
 const { ServiceBooking } = require("../models/ServiceBooking");
 const { User } = require("../models/User");
 const { requireAuth } = require("../middleware/requireAuth");
+const { broadcastEvent } = require("../utils/sseHub");
 
 const supportRouter = express.Router();
 
@@ -661,6 +663,115 @@ supportRouter.patch("/tickets/:id", async (req, res) => {
   } catch (error) {
     console.error("Update support ticket error:", error);
     return res.status(500).json({ ok: false, message: "Failed to update ticket." });
+  }
+});
+
+// ── PROPRIETOR HOSPITAL-WIDE EMERGENCY SIREN BROADCAST (ALL DOCTORS & NURSES) ──
+supportRouter.get("/siren/active", async (req, res) => {
+  try {
+    const active = await GlobalSirenAlert.findOne({ active: true }).sort({ triggeredAt: -1 }).lean();
+    return res.json({
+      ok: true,
+      active: Boolean(active),
+      alert: active
+        ? {
+            alertId: active.alertId,
+            active: true,
+            codeLabel: active.codeLabel || "CODE RED",
+            note: active.note || "",
+            language: active.language || "en",
+            triggeredBy: active.triggeredBy || "Proprietor — Seema Prajapati",
+            triggeredAt: active.triggeredAt || active.createdAt,
+          }
+        : null,
+    });
+  } catch (error) {
+    console.error("Siren active fetch error:", error);
+    return res.status(500).json({ ok: false, message: "Failed to check emergency siren status." });
+  }
+});
+
+supportRouter.post("/siren/trigger", async (req, res) => {
+  try {
+    const rawNote = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 2000) : "";
+    const note =
+      rawNote ||
+      "Attention All Clinical Staff: High Alert Emergency Protocol has been initiated. All registered doctors and nurses must report to active standby immediately.";
+    const codeLabel = typeof req.body?.codeLabel === "string" && req.body.codeLabel.trim()
+      ? req.body.codeLabel.trim().slice(0, 60)
+      : "CODE RED";
+    const lang = ["en", "hi", "mr"].includes(req.body?.language) ? req.body.language : "en";
+    const reuseActive = Boolean(req.body?.updateNoteOnly);
+
+    let alertDoc = null;
+    if (reuseActive) {
+      alertDoc = await GlobalSirenAlert.findOne({ active: true }).sort({ triggeredAt: -1 });
+    }
+
+    if (alertDoc) {
+      alertDoc.note = note;
+      alertDoc.codeLabel = codeLabel;
+      alertDoc.language = lang;
+      alertDoc.alertId = `SRN-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+      alertDoc.triggeredAt = new Date();
+      await alertDoc.save();
+    } else {
+      await GlobalSirenAlert.updateMany({ active: true }, { $set: { active: false, stoppedAt: new Date() } });
+      const alertId = `SRN-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
+      alertDoc = await GlobalSirenAlert.create({
+        alertId,
+        active: true,
+        codeLabel,
+        note,
+        language: lang,
+        triggeredBy: "Proprietor — Seema Prajapati",
+        triggeredAt: new Date(),
+      });
+    }
+
+    const payload = {
+      active: true,
+      alert: {
+        alertId: alertDoc.alertId,
+        active: true,
+        codeLabel: alertDoc.codeLabel,
+        note: alertDoc.note,
+        language: alertDoc.language,
+        triggeredBy: alertDoc.triggeredBy,
+        triggeredAt: alertDoc.triggeredAt,
+      },
+    };
+
+    // Broadcast live to ALL doctors and nurses (and any connected dashboard)
+    broadcastEvent("emergency_siren_updated", payload, (c) => c.role === "doctor" || c.role === "nurse");
+
+    return res.status(201).json({
+      ok: true,
+      ...payload,
+      message: "Emergency siren broadcast sent to all doctors and nurses!",
+    });
+  } catch (error) {
+    console.error("Siren trigger error:", error);
+    return res.status(500).json({ ok: false, message: "Failed to trigger emergency siren." });
+  }
+});
+
+supportRouter.post("/siren/stop", async (req, res) => {
+  try {
+    await GlobalSirenAlert.updateMany(
+      { active: true },
+      { $set: { active: false, stoppedAt: new Date() } }
+    );
+    const payload = { active: false, alert: null, stoppedAt: new Date().toISOString() };
+    broadcastEvent("emergency_siren_updated", payload, (c) => c.role === "doctor" || c.role === "nurse");
+    return res.json({
+      ok: true,
+      ...payload,
+      message: "Emergency siren deactivated across all doctor and nurse portals.",
+    });
+  } catch (error) {
+    console.error("Siren stop error:", error);
+    return res.status(500).json({ ok: false, message: "Failed to stop emergency siren." });
   }
 });
 

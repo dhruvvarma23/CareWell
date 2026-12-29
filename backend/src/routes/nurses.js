@@ -387,38 +387,10 @@ function parseClockTokenToMinutes(token) {
   return hour * 60 + min;
 }
 
+const { isWithinShiftHours } = require("../utils/dutySchedule");
+
 function isNurseWithinShiftHours(workTime, now = new Date()) {
-  const raw = String(workTime || "").trim();
-  const lower = raw.toLowerCase();
-  if (!raw || lower.includes("24x7") || lower.includes("24 hour") || lower.includes("full time")) {
-    return { inShift: true, scheduleType: "24x7", label: raw || "Full Time (24x7)" };
-  }
-  if (lower.includes("flexible") || lower.includes("part time")) {
-    return { inShift: true, scheduleType: "flexible", label: raw };
-  }
-
-  const rangeMatch = raw.match(/(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*[-–to]+\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)/i);
-  if (rangeMatch) {
-    const startMins = parseClockTokenToMinutes(rangeMatch[1]);
-    const endMins = parseClockTokenToMinutes(rangeMatch[2]);
-    if (startMins !== null && endMins !== null && startMins !== endMins) {
-      const nowMins = now.getHours() * 60 + now.getMinutes();
-      const inShift = endMins > startMins
-        ? nowMins >= startMins && nowMins < endMins
-        : nowMins >= startMins || nowMins < endMins;
-      return { inShift, scheduleType: "window", label: raw, startMins, endMins };
-    }
-  }
-
-  if (lower.includes("day")) {
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-    return { inShift: nowMins >= 8 * 60 && nowMins < 20 * 60, scheduleType: "window", label: raw };
-  }
-  if (lower.includes("night")) {
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-    return { inShift: nowMins >= 20 * 60 || nowMins < 8 * 60, scheduleType: "window", label: raw };
-  }
-  return { inShift: true, scheduleType: "default", label: raw };
+  return isWithinShiftHours(workTime, now);
 }
 
 // PATCH & POST /:id/duty — Toggle Duty ON/OFF or reset to automatic workTime schedule
